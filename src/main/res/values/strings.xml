@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Yomeru</string>
+    <string name="intro">Pick a light novel PDF. Yomeru turns it into an EPUB and opens it in your reader.</string>
+    <string name="pick">Pick a PDF</string>
+    <string name="converting">Converting. Keep Yomeru open, a long book takes a while.</string>
+    <string name="done">Done. The book is saved in Downloads.</string>
+    <string name="open">Open book</string>
+    <string name="failed">Couldn\'t convert this PDF. %1$s</string>
+    <string name="scan">It has almost no text, so it is probably a scan. Scans aren\'t supported.</string>
+    <string name="unreadable">The file couldn\'t be opened.</string>
+    <string name="no_reader">The book is saved in Downloads, but no app here opens EPUB books. Install Tsundoku, then tap Open book.</string>
+</resources>
