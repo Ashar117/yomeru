@@ -20,6 +20,15 @@ Needs Android 8.0 or later. Yomeru comes with no sources and hosts no content.
 
 Scanned PDFs, which are only pictures of pages, can't be converted.
 
+## Versions
+
+Each link opens the code exactly as it was at that point.
+
+- **[1.0.0](https://github.com/Ashar117/yomeru/tree/73f07fdfa2699094282f138131f8d3119a48ae48)**, 24 December 2026: the next chapter follows the one you are reading by itself.
+- **[First full build](https://github.com/Ashar117/yomeru/tree/43ae2d2bc751332d7682c481b690438d07ab3fe0)**, 24 December 2026: Tsundoku turned into Yomeru, with PDF import, the night mode button and the reader fixes.
+- **[The base](https://github.com/Ashar117/yomeru/tree/1d5a1092c8c6df917f04a9c25c41504ad77b71d9)**, 23 December 2026: Tsundoku v0.3.4, unchanged.
+- **[0.1.0](https://github.com/Ashar117/yomeru/tree/4dd485a76ce1f57066f984d3d81fbbcbd5f7de09)**, 23 December 2026: the first try, a PDF to EPUB converter that needed another app to read with.
+
 ## Build
 
 With JDK 17 or later, the Android SDK installed and `ANDROID_HOME` set:
