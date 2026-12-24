@@ -106,3 +106,6 @@
     public <init>();
     public void destroy();
 }
+
+# PDFBox asks for this JPEG 2000 decoder only if an app adds it
+-dontwarn com.gemalto.jp2.**

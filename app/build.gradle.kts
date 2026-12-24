@@ -30,10 +30,10 @@ android {
     namespace = "eu.kanade.tachiyomi"
 
     defaultConfig {
-        applicationId = "app.tsundoku"
+        applicationId = "app.yomeru"
 
-        versionCode = 24
-        versionName = "0.3.4"
+        versionCode = 25
+        versionName = "1.0.0"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getLatestCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getLatestCommitSha()}\"")
@@ -290,6 +290,9 @@ dependencies {
 
     // HTML parser
     implementation(libs.jsoup)
+
+    // PDF import
+    implementation(libs.pdfbox)
 
     // JavaScript engine (for JS plugins)
     // implementation(libs.bundles.js.engine)

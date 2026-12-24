@@ -2,9 +2,12 @@ package eu.kanade.domain.manga.interactor
 
 import android.content.Context
 import android.net.Uri
+import app.yomeru.pdf.pdfToEpub
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import mihon.core.archive.EpubReader
 import mihon.core.archive.epubReader
 import org.jsoup.nodes.Element
@@ -13,6 +16,8 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+
+private val PDF_EXTENSION = Regex("(?i)\\.pdf$")
 
 class ParseEpubPreview {
 
@@ -45,22 +50,41 @@ class ParseEpubPreview {
         val errors: List<String>,
     )
 
-    suspend fun parseSelected(context: Context, uris: List<Uri>): Result {
+    /** A PDF comes back as an EPUB in the cache, which [ImportEpub] deletes once it is in the library. */
+    suspend fun parseSelected(
+        context: Context,
+        uris: List<Uri>,
+        onPdfPage: (fileName: String, page: Int, pages: Int) -> Unit = { _, _, _ -> },
+    ): Result {
+        val caller = currentCoroutineContext()
         val errors = mutableListOf<String>()
         val files = uris.mapNotNull { uri ->
             runCatching {
                 val inputStream = context.contentResolver.openInputStream(uri) ?: return@mapNotNull null
                 val fileName = getFileNameFromUri(context, uri) ?: "unknown.epub"
 
-                if (!fileName.endsWith(".epub", ignoreCase = true)) {
-                    errors += "Skipped non-EPUB file: $fileName"
+                val isPdf = fileName.endsWith(".pdf", ignoreCase = true) ||
+                    context.contentResolver.getType(uri) == "application/pdf"
+                if (!isPdf && !fileName.endsWith(".epub", ignoreCase = true)) {
+                    errors += "Skipped file that is neither PDF nor EPUB: $fileName"
                     inputStream.close()
                     return@mapNotNull null
                 }
 
-                val tempFile = File.createTempFile("epub_import_", ".epub", context.cacheDir)
-                tempFile.outputStream().use { out -> inputStream.copyTo(out) }
-                inputStream.close()
+                val pdfName = fileName.replace(PDF_EXTENSION, "")
+                val tempFile = if (isPdf) {
+                    inputStream.use {
+                        pdfToEpub(context, it, pdfName) { page, pages ->
+                            caller.ensureActive()
+                            onPdfPage(fileName, page, pages)
+                        }
+                    }
+                } else {
+                    File.createTempFile("epub_import_", ".epub", context.cacheDir).also {
+                        it.outputStream().use { out -> inputStream.copyTo(out) }
+                        inputStream.close()
+                    }
+                }
 
                 val uniFile = UniFile.fromFile(tempFile)
                 val epubReader = uniFile!!.epubReader(context)
@@ -84,11 +108,11 @@ class ParseEpubPreview {
                 }.getOrDefault(emptyList())
 
                 epubReader.close()
-                tempFile.delete()
+                if (!isPdf) tempFile.delete()
 
                 PreviewFile(
-                    uri = uri,
-                    fileName = fileName,
+                    uri = if (isPdf) Uri.fromFile(tempFile) else uri,
+                    fileName = if (isPdf) "$pdfName.epub" else fileName,
                     title = title,
                     author = manga.author,
                     description = manga.description,
@@ -99,7 +123,7 @@ class ParseEpubPreview {
                     tableOfContents = tableOfContents,
                 )
             }.onFailure {
-                errors += "Failed to parse EPUB: ${it.message}"
+                errors += "Failed to read the file: ${it.message}"
             }.getOrNull()
         }
 

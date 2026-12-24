@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.data.updater
 
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.util.system.isFossBuildType
-import eu.kanade.tachiyomi.util.system.isNightlyBuildType
 import eu.kanade.tachiyomi.util.system.isPreviewBuildType
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.release.interactor.GetApplicationRelease
@@ -35,15 +34,7 @@ class AppUpdateChecker {
     }
 }
 
-val GITHUB_REPO: String by lazy {
-    if (isNightlyBuildType) {
-        "tsundoku-otaku/tsundoku-nightly"
-    } else if (isPreviewBuildType) {
-        "tsundoku-otaku/tsundoku-preview"
-    } else {
-        "tsundoku-otaku/tsundoku"
-    }
-}
+const val GITHUB_REPO = "Ashar117/yomeru"
 
 val RELEASE_TAG: String by lazy {
     if (isPreviewBuildType) {

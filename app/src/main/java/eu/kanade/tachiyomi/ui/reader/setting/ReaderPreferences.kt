@@ -233,6 +233,24 @@ class ReaderPreferences(
     val novelFontSize: Preference<Int> = preferenceStore.getInt("pref_novel_font_size", 16)
     val novelFontFamily: Preference<String> = preferenceStore.getString("pref_novel_font_family", "sans-serif")
     val novelTheme: Preference<String> = preferenceStore.getString("pref_novel_theme", "app")
+
+    // The theme the night mode button changes back to
+    val novelOtherTheme: Preference<String> = preferenceStore.getString("pref_novel_other_theme", "dark")
+
+    /** Switches between the light and the dark theme that were last in use. */
+    fun toggleNovelNightMode(isDark: (theme: String) -> Boolean) {
+        val current = novelTheme.get()
+        val other = novelOtherTheme.get()
+        novelOtherTheme.set(current)
+        novelTheme.set(
+            when {
+                isDark(other) != isDark(current) -> other
+                isDark(current) -> "light"
+                else -> "dark"
+            },
+        )
+    }
+
     val novelLineHeight: Preference<Float> = preferenceStore.getFloat("pref_novel_line_height", 1.6f)
     val novelTextAlign: Preference<String> = preferenceStore.getString("pref_novel_text_align", "left")
 

@@ -133,6 +133,7 @@ class ImportEpubScreen(
         var categoryMenuExpanded by remember { mutableStateOf(false) }
         var autoAddToLibrary by remember { mutableStateOf(true) }
         var isParsing by remember { mutableStateOf(false) }
+        var pdfProgress by remember { mutableStateOf<PdfProgress?>(null) }
 
         var importProgress by remember { mutableStateOf<ImportProgress?>(null) }
         var importResult by remember { mutableStateOf<ImportResult?>(null) }
@@ -175,10 +176,13 @@ class ImportEpubScreen(
             successfullyImportedUris = emptyList()
 
             val parsed = withContext(Dispatchers.IO) {
-                parseEpubPreview.parseSelected(context, uris)
+                parseEpubPreview.parseSelected(context, uris) { fileName, page, pages ->
+                    pdfProgress = PdfProgress(fileName, page, pages)
+                }
             }
 
             isParsing = false
+            pdfProgress = null
 
             parsed.errors.forEach { snackbarHostState.showSnackbar(it) }
 
@@ -209,10 +213,10 @@ class ImportEpubScreen(
 
             if (allFiles.isNotEmpty()) {
                 snackbarHostState.showSnackbar(
-                    "Loaded ${allFiles.size} EPUB file(s) into ${volumeGroups.size} novel group(s)",
+                    "Loaded ${allFiles.size} file(s) into ${volumeGroups.size} novel group(s)",
                 )
             } else if (parsed.errors.isEmpty()) {
-                snackbarHostState.showSnackbar("No valid EPUB files were parsed")
+                snackbarHostState.showSnackbar("No valid files were found")
             }
         }
 
@@ -458,6 +462,7 @@ class ImportEpubScreen(
                         volumeGroups = volumeGroups,
                         expandedTocByVolume = expandedTocByVolume,
                         isParsing = isParsing,
+                        pdfProgress = pdfProgress,
                         autoAddToLibrary = autoAddToLibrary,
                         onToggleAutoAddToLibrary = { autoAddToLibrary = !autoAddToLibrary },
                         categories = categories,
@@ -466,7 +471,7 @@ class ImportEpubScreen(
                         onCategoryMenuExpandedChange = { categoryMenuExpanded = it },
                         onCategorySelected = { selectedCategoryId = it },
                         onPickFiles = {
-                            filePickerLauncher.launch(arrayOf("application/epub+zip"))
+                            filePickerLauncher.launch(arrayOf("application/pdf", "application/epub+zip"))
                         },
                         onMoveGroupUp = { groupId -> moveGroup(groupId, -1) },
                         onMoveGroupDown = { groupId -> moveGroup(groupId, 1) },
@@ -493,7 +498,7 @@ class ImportEpubScreen(
                             scope.launch {
                                 val groupsToImport = volumeGroups.filter { it.volumes.isNotEmpty() }
                                 if (groupsToImport.isEmpty()) {
-                                    snackbarHostState.showSnackbar("Select at least one EPUB file")
+                                    snackbarHostState.showSnackbar("Select at least one file")
                                     return@launch
                                 }
 
@@ -597,6 +602,7 @@ private fun ImportSelectionContent(
     volumeGroups: List<VolumeGroupState>,
     expandedTocByVolume: Map<String, Boolean>,
     isParsing: Boolean,
+    pdfProgress: PdfProgress?,
     autoAddToLibrary: Boolean,
     onToggleAutoAddToLibrary: () -> Unit,
     categories: List<Category>,
@@ -640,8 +646,16 @@ private fun ImportSelectionContent(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text("Parsing EPUB files...")
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    if (pdfProgress == null) {
+                        Text("Reading files...")
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    } else {
+                        Text("Converting ${pdfProgress.fileName}: page ${pdfProgress.page} of ${pdfProgress.pages}")
+                        LinearProgressIndicator(
+                            progress = { pdfProgress.page / pdfProgress.pages.toFloat() },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         }
@@ -1220,6 +1234,8 @@ private class VolumeGroupState(
     var title by mutableStateOf(initialTitle)
     val volumes = mutableStateListOf<VolumeItemState>().apply { addAll(volumes) }
 }
+
+private data class PdfProgress(val fileName: String, val page: Int, val pages: Int)
 
 private data class TocSection(
     val title: String,

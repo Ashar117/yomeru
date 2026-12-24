@@ -13,6 +13,7 @@ enum class BottomBarItem(val id: String) {
     TTS_VIEWPORT("tts_viewport"),
     TTS_PREV_PARAGRAPH("tts_prev_paragraph"),
     TTS_NEXT_PARAGRAPH("tts_next_paragraph"),
+    NIGHT_MODE("night_mode"),
     ORIENTATION("orientation"),
     SETTINGS("settings"),
     EDIT("edit"),
@@ -21,19 +22,20 @@ enum class BottomBarItem(val id: String) {
 
 data class BottomBarItemState(
     val item: BottomBarItem,
-    val enabled: Boolean = true, // whether it appears in the bar
     val defaultEnabled: Boolean = true, // default visibility state for reset
+    val enabled: Boolean = defaultEnabled, // whether it appears in the bar
 )
 
 // Default ordering & visibility
 // Items with defaultEnabled = false are hidden by default and won't appear when resetting to default
 val DefaultBottomBarItems = listOf(
     BottomBarItemState(BottomBarItem.PREV_CHAPTER, defaultEnabled = true),
-    BottomBarItemState(BottomBarItem.SCROLL_TO_TOP, defaultEnabled = true),
+    BottomBarItemState(BottomBarItem.SCROLL_TO_TOP, defaultEnabled = false),
     BottomBarItemState(BottomBarItem.TRANSLATE, defaultEnabled = false),
-    BottomBarItemState(BottomBarItem.AUTO_SCROLL, defaultEnabled = false),
+    BottomBarItemState(BottomBarItem.AUTO_SCROLL, defaultEnabled = true),
     BottomBarItemState(BottomBarItem.TTS, defaultEnabled = true),
     BottomBarItemState(BottomBarItem.QUOTES, defaultEnabled = true),
+    BottomBarItemState(BottomBarItem.NIGHT_MODE, defaultEnabled = true),
     BottomBarItemState(BottomBarItem.ORIENTATION, defaultEnabled = false),
     BottomBarItemState(BottomBarItem.SETTINGS, defaultEnabled = true),
     BottomBarItemState(BottomBarItem.EDIT, defaultEnabled = false),
@@ -56,7 +58,7 @@ fun String.deserializeBottomBarItems(): List<BottomBarItemState> {
     val savedIds = serialized.map { it.id }
     val savedItems = serialized.mapNotNull { s ->
         val item = BottomBarItem.entries.find { it.id == s.id } ?: return@mapNotNull null
-        BottomBarItemState(item, s.enabled)
+        BottomBarItemState(item, enabled = s.enabled)
     }
     val newItems = DefaultBottomBarItems.filter { it.item.id !in savedIds }
     return savedItems + newItems

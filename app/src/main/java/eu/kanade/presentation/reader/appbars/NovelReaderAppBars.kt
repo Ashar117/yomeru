@@ -36,10 +36,12 @@ import androidx.compose.material.icons.automirrored.outlined.NavigateBefore
 import androidx.compose.material.icons.automirrored.outlined.NavigateNext
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FastForward
 import androidx.compose.material.icons.outlined.FastRewind
 import androidx.compose.material.icons.outlined.FormatQuote
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.RecordVoiceOver
@@ -155,6 +157,8 @@ fun NovelReaderAppBars(
     onToggleEdit: () -> Unit = {},
     isWebView: Boolean = true,
     onQuotes: () -> Unit,
+    isNightMode: Boolean,
+    onToggleNightMode: () -> Unit,
 
     // Toolbar customization
     bottomBarItems: List<BottomBarItemState>,
@@ -310,6 +314,8 @@ fun NovelReaderAppBars(
                         isWebView = isWebView,
                         onToggleEdit = onToggleEdit,
                         onQuotes = onQuotes,
+                        isNightMode = isNightMode,
+                        onToggleNightMode = onToggleNightMode,
                     )
                 }
             }
@@ -441,6 +447,8 @@ private fun NovelReaderBottomBar(
     isWebView: Boolean,
     onToggleEdit: () -> Unit,
     onQuotes: () -> Unit,
+    isNightMode: Boolean,
+    onToggleNightMode: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val enabledItems = remember(items, isWebView, hideAutoScroll) {
@@ -624,6 +632,18 @@ private fun NovelReaderBottomBar(
                         )
                     }
 
+                    // Night mode for the page only, the app keeps its own theme
+                    BottomBarItem.NIGHT_MODE -> IconButton(
+                        onClick = onToggleNightMode,
+                        modifier = Modifier.size(buttonSize),
+                    ) {
+                        Icon(
+                            if (isNightMode) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                            contentDescription = stringResource(TDMR.strings.action_night_mode),
+                            modifier = Modifier.size(iconSize),
+                        )
+                    }
+
                     // Edit
                     BottomBarItem.EDIT -> androidx.compose.material3.Surface(
                         modifier = Modifier
@@ -724,6 +744,7 @@ internal fun bottomBarItemInfo(
     BottomBarItem.TTS_PREV_PARAGRAPH -> Icons.Outlined.FastRewind to stringResource(TDMR.strings.tts_prev_paragraph)
     BottomBarItem.TTS_NEXT_PARAGRAPH -> Icons.Outlined.FastForward to stringResource(TDMR.strings.tts_next_paragraph)
     BottomBarItem.QUOTES -> Icons.Outlined.FormatQuote to stringResource(TDMR.strings.action_quotes)
+    BottomBarItem.NIGHT_MODE -> Icons.Outlined.DarkMode to stringResource(TDMR.strings.action_night_mode)
     BottomBarItem.ORIENTATION -> orientation.icon to stringResource(MR.strings.rotation_type)
     BottomBarItem.SETTINGS -> Icons.Outlined.Settings to stringResource(MR.strings.action_settings)
     BottomBarItem.EDIT -> Icons.Outlined.Edit to stringResource(MR.strings.action_edit)

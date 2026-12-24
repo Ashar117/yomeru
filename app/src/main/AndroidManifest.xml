@@ -131,7 +131,7 @@
                 <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\..*\\.tachibk" />
             </intent-filter>
 
-            <!-- Open EPUB files via file manager / "Open with…" -->
+            <!-- Open PDF and EPUB files via file manager / "Open with…" -->
             <intent-filter android:label="@string/epub_import_title">
                 <action android:name="android.intent.action.VIEW" />
 
@@ -143,6 +143,7 @@
                 <data android:host="*" />
                 <data android:mimeType="application/epub+zip" />
                 <data android:mimeType="application/epub" />
+                <data android:mimeType="application/pdf" />
             </intent-filter>
 
             <!-- Fallback for file managers that report octet-stream / no mime -->
@@ -170,7 +171,7 @@
                 <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\..*\\.epub" />
             </intent-filter>
 
-            <!-- Share-target: a single EPUB sent via the system share sheet -->
+            <!-- Share-target: a single PDF or EPUB sent via the system share sheet -->
             <intent-filter android:label="@string/epub_import_title">
                 <action android:name="android.intent.action.SEND" />
 
@@ -178,9 +179,10 @@
 
                 <data android:mimeType="application/epub+zip" />
                 <data android:mimeType="application/epub" />
+                <data android:mimeType="application/pdf" />
             </intent-filter>
 
-            <!-- Share-target: multiple EPUBs sent via the system share sheet -->
+            <!-- Share-target: multiple PDFs or EPUBs sent via the system share sheet -->
             <intent-filter android:label="@string/epub_import_title">
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
 
@@ -188,6 +190,7 @@
 
                 <data android:mimeType="application/epub+zip" />
                 <data android:mimeType="application/epub" />
+                <data android:mimeType="application/pdf" />
             </intent-filter>
 
             <!--suppress AndroidDomInspection -->

@@ -452,7 +452,7 @@ object SettingsDataScreen : SearchableSettings {
                 options = exportOptions,
                 onConfirm = { options ->
                     exportOptions = options
-                    saveFileLauncher.launch("tsundoku_library.csv")
+                    saveFileLauncher.launch("yomeru_library.csv")
                 },
                 onDismissRequest = { showDialog = false },
             )

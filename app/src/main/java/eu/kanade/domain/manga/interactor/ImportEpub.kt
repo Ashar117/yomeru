@@ -18,6 +18,7 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.storage.service.StorageManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.io.File
 import java.util.UUID
 
 class ImportEpub(
@@ -105,7 +106,7 @@ class ImportEpub(
 
                         if (copied) {
                             copiedCount++
-                            importedUris += file.uri
+                            if (!deleteConvertedPdf(context, file.uri)) importedUris += file.uri
                         }
                     }
 
@@ -168,7 +169,7 @@ class ImportEpub(
 
                         if (copied) {
                             importedNovelUrls.add(novelFolderName)
-                            importedUris += file.uri
+                            if (!deleteConvertedPdf(context, file.uri)) importedUris += file.uri
 
                             file.coverUri?.let {
                                 copyCoverToNovelDir(context, novelDir, it)
@@ -205,6 +206,12 @@ class ImportEpub(
             errors = errors,
             importedUris = importedUris.distinct(),
         )
+    }
+
+    /** A PDF arrives as an EPUB made in our cache, so it is ours to clear and no original to offer for deletion. */
+    private fun deleteConvertedPdf(context: Context, uri: Uri): Boolean {
+        val file = File(uri.path.orEmpty())
+        return uri.scheme == "file" && file.parentFile == context.cacheDir && file.delete()
     }
 
     private suspend fun registerImportedLocalNovels(

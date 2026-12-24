@@ -8,7 +8,12 @@ import android.text.Spanned
 import android.text.style.LeadingMarginSpan
 import android.text.style.LineBackgroundSpan
 import android.text.style.LineHeightSpan
+import tachiyomi.core.common.preference.Preference
 
+/**
+ * Html.fromHtml separates paragraphs with a blank line. That line becomes as tall as the spacing,
+ * instead of adding a whole line of text to it.
+ */
 internal class ParagraphSpacingSpan(private val spacingPx: Int) : LineHeightSpan {
     override fun chooseHeight(
         text: CharSequence,
@@ -18,10 +23,33 @@ internal class ParagraphSpacingSpan(private val spacingPx: Int) : LineHeightSpan
         lineHeight: Int,
         fm: Paint.FontMetricsInt,
     ) {
-        if (end > 0 && end <= text.length && text[end - 1] == '\n') {
-            fm.descent += spacingPx
-            fm.bottom += spacingPx
+        if (end !in 1..text.length || text[end - 1] != '\n') return
+        when {
+            end - start == 1 -> {
+                // A chunk starts with the line break of the paragraph that ended the chunk before it
+                fm.ascent = if (start == 0) 0 else -spacingPx
+                fm.descent = 0
+            }
+            text.getOrNull(end) != '\n' -> fm.descent += spacingPx
         }
+        fm.top = fm.ascent
+        fm.bottom = fm.descent
+    }
+}
+
+/** Android multiplies the height of a picture by the line height too, which leaves a big gap above it. */
+internal class PictureLineSpan(private val lineHeight: Preference<Float>) : LineHeightSpan {
+    override fun chooseHeight(
+        text: CharSequence,
+        start: Int,
+        end: Int,
+        spanstartv: Int,
+        lineHeight: Int,
+        fm: Paint.FontMetricsInt,
+    ) {
+        if ((text as Spanned).getSpanStart(this) !in start until end) return
+        fm.ascent = (fm.ascent / this.lineHeight.get()).toInt()
+        fm.top = fm.ascent
     }
 }
 

@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.ui.reader.viewer.text.shared
 
 import android.app.Activity
+import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.ColorUtils
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 
 object ThemeUtils {
@@ -10,6 +12,9 @@ object ThemeUtils {
         val jsObject: String,
     )
 
+    fun isDark(activity: Activity, preferences: ReaderPreferences, theme: String): Boolean =
+        ColorUtils.calculateLuminance(getThemeColors(activity, preferences, theme).first) < 0.5
+
     fun getThemeColors(activity: Activity, preferences: ReaderPreferences, theme: String): Pair<Int, Int> {
         val backgroundColor = preferences.novelBackgroundColor.get()
         val fontColor = preferences.novelFontColor.get()
@@ -17,39 +22,21 @@ object ThemeUtils {
         return when (theme) {
             "app" -> {
                 val typedValue = android.util.TypedValue()
-                val actTheme = activity.theme
-                val bgColor = if (actTheme.resolveAttribute(
-                        com.google.android.material.R.attr.colorSurface,
-                        typedValue,
-                        true,
-                    )
-                ) {
-                    typedValue.data
-                } else {
-                    val nightMode = activity.resources.configuration.uiMode and
-                        android.content.res.Configuration.UI_MODE_NIGHT_MASK
-                    if (nightMode == android.content.res.Configuration.UI_MODE_NIGHT_YES) {
-                        0xFF121212.toInt()
-                    } else {
-                        0xFFFFFFFF.toInt()
-                    }
-                }
-                val textColor = if (actTheme.resolveAttribute(
-                        com.google.android.material.R.attr.colorOnSurface,
-                        typedValue,
-                        true,
-                    )
-                ) {
-                    typedValue.data
-                } else {
-                    val nightMode = activity.resources.configuration.uiMode and
-                        android.content.res.Configuration.UI_MODE_NIGHT_MASK
-                    if (nightMode == android.content.res.Configuration.UI_MODE_NIGHT_YES) {
-                        0xFFE0E0E0.toInt()
-                    } else {
-                        0xFF000000.toInt()
-                    }
-                }
+                val nightMode = activity.resources.configuration.uiMode and
+                    android.content.res.Configuration.UI_MODE_NIGHT_MASK
+                val isNight = nightMode == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                val bgColor = resolveColorAttribute(
+                    activity.theme,
+                    typedValue,
+                    com.google.android.material.R.attr.colorSurface,
+                    if (isNight) 0xFF121212 else 0xFFFFFFFF,
+                )
+                val textColor = resolveColorAttribute(
+                    activity.theme,
+                    typedValue,
+                    com.google.android.material.R.attr.colorOnSurface,
+                    if (isNight) 0xFFE0E0E0 else 0xFF000000,
+                )
                 bgColor to textColor
             }
             "dark" -> 0xFF121212.toInt() to 0xFFE0E0E0.toInt()
@@ -281,10 +268,11 @@ object ThemeUtils {
         attr: Int,
         fallback: Long,
     ): Int {
-        return if (theme.resolveAttribute(attr, typedValue, true)) {
-            typedValue.data
-        } else {
-            fallback.toInt()
+        return when {
+            !theme.resolveAttribute(attr, typedValue, true) -> fallback.toInt()
+            // Dynamic colors are color state lists, and data is not a color for those
+            typedValue.resourceId != 0 -> ResourcesCompat.getColor(theme.resources, typedValue.resourceId, theme)
+            else -> typedValue.data
         }
     }
 }

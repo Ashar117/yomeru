@@ -510,7 +510,7 @@ class MainActivity : BaseActivity() {
             )
         }
 
-        // Open / share-target EPUB files from outside the app. Detected by
+        // Open / share-target PDF and EPUB files from outside the app. Detected by
         // intent action + MIME (or filename extension) before the regular
         // action dispatch so an EPUB ACTION_VIEW doesn't fall through to the
         // backup-file branch and an EPUB ACTION_SEND doesn't trigger the
@@ -615,8 +615,8 @@ class MainActivity : BaseActivity() {
     }
 
     /**
-     * Return the URIs of any EPUB files attached to [intent], or an empty list
-     * when the intent isn't an EPUB open/share request.
+     * Return the URIs of any PDF or EPUB files attached to [intent], or an empty list
+     * when the intent isn't a request to open or share one.
      *
      * Handles three shapes:
      *  - `ACTION_VIEW` with a single URI in [Intent.getData]. Triggered by the
@@ -626,17 +626,19 @@ class MainActivity : BaseActivity() {
      *  - `ACTION_SEND_MULTIPLE` with a list of URIs under
      *    [Intent.EXTRA_STREAM]. Same share sheet, multiple files selected.
      *
-     * The MIME-type check is loose (any type containing `"epub"`) because
+     * The EPUB MIME-type check is loose (any type containing `"epub"`) because
      * different senders report `application/epub+zip`, `application/epub`, or
      * even `application/octet-stream`. The filename-extension fallback
      * catches the octet-stream case.
      */
     private fun extractIncomingEpubUris(intent: Intent): List<android.net.Uri> {
-        fun isEpubMime(type: String?): Boolean = type?.contains("epub", ignoreCase = true) == true
-        fun looksLikeEpub(uri: android.net.Uri?): Boolean {
+        fun isBookMime(type: String?): Boolean =
+            type == "application/pdf" || type?.contains("epub", ignoreCase = true) == true
+        fun isBookName(name: String): Boolean = name.endsWith(".epub") || name.endsWith(".pdf")
+        fun looksLikeBook(uri: android.net.Uri?): Boolean {
             if (uri == null) return false
             val path = (uri.lastPathSegment ?: uri.path ?: uri.toString()).lowercase()
-            if (path.endsWith(".epub")) return true
+            if (isBookName(path)) return true
             // Fallback for content URIs where the path has no extension (e.g. Downloads provider
             // uses numeric IDs like content://…/document/12345). Query the display name instead.
             if (uri.scheme == "content") {
@@ -651,7 +653,7 @@ class MainActivity : BaseActivity() {
                         if (cursor.moveToFirst()) cursor.getString(0) else null
                     }
                 }.getOrNull()
-                if (displayName?.lowercase()?.endsWith(".epub") == true) return true
+                if (displayName != null && isBookName(displayName.lowercase())) return true
             }
             return false
         }
@@ -659,10 +661,10 @@ class MainActivity : BaseActivity() {
         return when (intent.action) {
             Intent.ACTION_VIEW -> {
                 val uri = intent.data ?: return emptyList()
-                if (isEpubMime(intent.type) || looksLikeEpub(uri)) listOf(uri) else emptyList()
+                if (isBookMime(intent.type) || looksLikeBook(uri)) listOf(uri) else emptyList()
             }
             Intent.ACTION_SEND -> {
-                if (!isEpubMime(intent.type)) return emptyList()
+                if (!isBookMime(intent.type)) return emptyList()
                 val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
                 } else {
@@ -672,7 +674,7 @@ class MainActivity : BaseActivity() {
                 listOfNotNull(uri)
             }
             Intent.ACTION_SEND_MULTIPLE -> {
-                if (!isEpubMime(intent.type)) return emptyList()
+                if (!isBookMime(intent.type)) return emptyList()
                 val list = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
                 } else {

@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.reader.viewer.text.textview
 
+import android.graphics.Paint
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -93,5 +94,23 @@ class NovelTextRendererTest {
         NovelTextRenderer.unwrapPictureSources(doc)
 
         assertTrue(doc.select("picture, source, img").isEmpty())
+    }
+
+    @Test
+    fun `the blank line between two paragraphs is as tall as the spacing`() {
+        fun lineHeight(text: String, start: Int, end: Int): Int {
+            val fm = Paint.FontMetricsInt().apply {
+                ascent = -20
+                descent = 5
+            }
+            ParagraphSpacingSpan(8).chooseHeight(text, start, end, 0, 0, fm)
+            return fm.descent - fm.ascent
+        }
+
+        assertEquals(25, lineHeight("One\n\nTwo", 0, 4), "a line before a blank line stays as it is")
+        assertEquals(8, lineHeight("One\n\nTwo", 4, 5), "a blank line")
+        assertEquals(25, lineHeight("One\n\nTwo", 5, 8), "a line without a line break stays as it is")
+        assertEquals(33, lineHeight("One\nTwo", 0, 4), "a single line break adds the spacing")
+        assertEquals(0, lineHeight("\n\nTwo", 0, 1), "the line break left over from the chunk before")
     }
 }

@@ -27,6 +27,7 @@ import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -394,7 +395,24 @@ class ReaderActivity : BaseActivity() {
             .launchIn(lifecycleScope)
     }
 
-    private fun ReaderActivityBinding.setComposeOverlay(): Unit = composeOverlay.setComposeContent {
+    /** The bars and sheets of a novel follow its page, so that they don't glare over it at night. */
+    @Composable
+    private fun isPageDark(): Boolean {
+        val state by viewModel.state.collectAsState()
+        val novelTheme by readerPreferences.novelTheme.collectAsState()
+        val isDark = if (state.viewer is NovelViewer || state.viewer is NovelWebViewViewer) {
+            ThemeUtils.isDark(this, readerPreferences, novelTheme)
+        } else {
+            isSystemInDarkTheme()
+        }
+        LaunchedEffect(isDark) {
+            windowInsetsController.isAppearanceLightStatusBars = !isDark
+            windowInsetsController.isAppearanceLightNavigationBars = !isDark
+        }
+        return isDark
+    }
+
+    private fun ReaderActivityBinding.setComposeOverlay(): Unit = composeOverlay.setComposeContent({ isPageDark() }) {
         val state by viewModel.state.collectAsState()
         val showPageNumber by readerPreferences.showPageNumber.collectAsState()
         val autoTranslateEnabled by readerPreferences.autoTranslate.collectAsState()
@@ -675,6 +693,8 @@ class ReaderActivity : BaseActivity() {
         unregisterReceiver(ttsNotificationControlReceiver)
         super.onDestroy()
         viewModel.state.value.viewer?.destroy()
+        // The view model outlives this screen, and updateViewer() would keep the destroyed viewer
+        viewModel.onViewerLoaded(null)
         config = null
         menuToggleToast?.cancel()
         readingModeToast?.cancel()
@@ -946,6 +966,7 @@ class ReaderActivity : BaseActivity() {
             }
 
             val bottomBarItems by viewModel.bottomBarItems.collectAsState()
+            val novelTheme by readerPreferences.novelTheme.collectAsState()
             var showBottomBarEditor by remember { mutableStateOf(false) }
             var showEditSaveDialog by remember { mutableStateOf(false) }
             var isEditing by remember { mutableStateOf(false) }
@@ -1233,6 +1254,10 @@ class ReaderActivity : BaseActivity() {
                 isWebView = state.viewer is NovelWebViewViewer,
                 bottomBarItems = bottomBarItems,
                 onQuotes = ::onQuotesClicked,
+                isNightMode = ThemeUtils.isDark(this, readerPreferences, novelTheme),
+                onToggleNightMode = {
+                    readerPreferences.toggleNovelNightMode { ThemeUtils.isDark(this, readerPreferences, it) }
+                },
                 ttsOverlayBottomPadding = ttsOverlayBottomPadding,
                 onTopBarHeight = onTopBarHeight,
                 onBottomBarHeight = onBottomBarHeight,

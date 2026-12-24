@@ -5,6 +5,7 @@ import android.text.Selection
 import android.text.Spannable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.style.ImageSpan
 import android.widget.TextView
 import androidx.core.text.PrecomputedTextCompat
 import androidx.core.widget.TextViewCompat
@@ -69,7 +70,16 @@ internal class NovelTextRenderer(
                     val cleanHtmlContent = normalizeHtmlForRendering(processedContent)
                     Html.fromHtml(cleanHtmlContent, Html.FROM_HTML_MODE_LEGACY, imageGetter, null)
                 }
-                SpannableStringBuilder(spanned)
+                SpannableStringBuilder(spanned).apply {
+                    getSpans(0, length, ImageSpan::class.java).forEach {
+                        setSpan(
+                            PictureLineSpan(preferences.novelLineHeight),
+                            getSpanStart(it),
+                            getSpanEnd(it),
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                        )
+                    }
+                }
             }
 
             val spacingPx = (paragraphSpacing * fontSize * density).toInt()
@@ -78,7 +88,7 @@ internal class NovelTextRenderer(
             val chunks = withContext(Dispatchers.Default) {
                 chunkRanges(spannable).map { (start, end) ->
                     SpannableStringBuilder(spannable.subSequence(start, end)).also {
-                        if (spacingPx > 0 || indentPx > 0) {
+                        if (!rawHtmlMode) {
                             applyParagraphSpans(it, spacingPx, indentPx)
                         }
                     }
@@ -143,7 +153,8 @@ internal class NovelTextRenderer(
             if (end < length) {
                 var newline = end
                 while (newline < length && text[newline] != '\n') newline++
-                end = if (newline < length) newline + 1 else length
+                // Without the line break, because a text that ends with one gets an extra empty line
+                end = newline
             }
             ranges.add(start to end)
             start = end
@@ -204,14 +215,12 @@ internal class NovelTextRenderer(
         while (i < spannable.length) {
             if (spannable[i] == '\n' || i == spannable.length - 1) {
                 val paragraphEnd = i + 1
-                if (spacingPx > 0 && paragraphEnd <= spannable.length) {
-                    spannable.setSpan(
-                        ParagraphSpacingSpan(spacingPx),
-                        paragraphStart,
-                        paragraphEnd,
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-                    )
-                }
+                spannable.setSpan(
+                    ParagraphSpacingSpan(spacingPx),
+                    paragraphStart,
+                    paragraphEnd,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
                 if (indentPx > 0 && paragraphEnd <= spannable.length) {
                     spannable.setSpan(
                         ParagraphIndentSpan(indentPx),

@@ -349,16 +349,18 @@
     <string name="selector_review_desc">Check the captured selectors, run a full test, then save.</string>
     <string name="selector_review_none">Not captured</string>
 
+    <string name="extensions_empty">No extensions yet. Add the link of an extension store to see what it offers.</string>
+
     <!-- EPUB Export/Import (novel-specific) -->
     <string name="epub_chapters_export_count">%d chapter(s) will be exported.</string>
     <string name="epub_filename">Filename</string>
     <string name="epub_export_note">Note: Downloaded chapters will be included. Chapters not yet downloaded will be fetched from the source.</string>
-    <string name="epub_import_title">Import EPUB</string>
-    <string name="epub_select_files">Select EPUB files</string>
+    <string name="epub_import_title">Import PDF or EPUB</string>
+    <string name="epub_select_files">Select PDF or EPUB files</string>
     <string name="epub_selected_files">Selected files:</string>
     <string name="epub_novel_title">Novel title</string>
     <string name="epub_combine_files">Combine all files into one novel</string>
-    <string name="epub_auto_add_to_category">Automatically add imported EPUBs to this category</string>
+    <string name="epub_auto_add_to_category">Automatically add imported books to this category</string>
     <string name="epub_select_category">Select category</string>
     <string name="epub_local_novels_note">This novel will be under "Local novels" after import in Browse.</string>
     <string name="epub_importing_progress">Importing %1$d/%2$d</string>
@@ -886,8 +888,8 @@
     <string name="skip_recently_updated_subtitle">Skip entries that were recently updated during bulk updates</string>
     <string name="skip_update_no_restriction">No restriction</string>
     <string name="skip_update_days">Skip if updated in last %d day(s)</string>
-    <string name="novel_ext_repos_js_header">JS Plugin Repos</string>
-    <string name="novel_ext_repos_kt_header">Kotlin Extension Repos</string>
+    <string name="novel_ext_repos_js_header">LNReader stores</string>
+    <string name="novel_ext_repos_kt_header">Mihon and Tsundoku stores</string>
 
     <!-- Library clear notifications -->
     <string name="channel_library_clear">Library Clear</string>
@@ -956,6 +958,7 @@
     <string name="error_saving_edits">Failed to save edited chapter</string>
     <string name="error_decoding_edits">Failed to decode edited content</string>
     <string name="action_quotes">Quotes</string>
+    <string name="action_night_mode">Night mode</string>
     <string name="action_remember">Remember</string>
     <string name="quotes_empty">No quotes saved for this novel</string>
     <string name="quotes_delete_confirm">Delete this quote?</string>

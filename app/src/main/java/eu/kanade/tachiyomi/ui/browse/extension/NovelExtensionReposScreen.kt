@@ -103,7 +103,7 @@ class NovelExtensionReposScreen(
 
             if (successState.isEmpty) {
                 EmptyScreen(
-                    stringRes = MR.strings.information_empty_repos,
+                    stringRes = MR.strings.extensionStoresScreen_emptyLabel,
                     modifier = Modifier.padding(contentPadding),
                 )
             } else {
@@ -305,7 +305,7 @@ private fun NovelRepoCreateDialog(
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        title = { Text(text = stringResource(MR.strings.action_add_repo)) },
+        title = { Text(text = stringResource(MR.strings.extensionStoresScreen_addStore_title)) },
         text = {
             androidx.compose.foundation.layout.Column {
                 OutlinedTextField(
@@ -472,7 +472,7 @@ private fun KotlinRepoCreateDialog(
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        title = { Text(text = "Add Kotlin extension repo") },
+        title = { Text(text = stringResource(MR.strings.extensionStoresScreen_addStore_title)) },
         text = {
             OutlinedTextField(
                 value = url,
@@ -506,16 +506,16 @@ private fun RepoTypeChooserDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        title = { Text(text = "Add Repository") },
-        text = { Text(text = "Choose the type of repository to add:") },
+        title = { Text(text = stringResource(MR.strings.extensionStoresScreen_addStore_title)) },
+        text = { Text(text = "Which app is it made for?") },
         confirmButton = {
             TextButton(onClick = onChooseKotlin) {
-                Text(text = "Kotlin Extension")
+                Text(text = "Mihon or Tsundoku")
             }
         },
         dismissButton = {
             TextButton(onClick = onChooseJs) {
-                Text(text = "JS Plugin")
+                Text(text = "LNReader")
             }
         },
     )

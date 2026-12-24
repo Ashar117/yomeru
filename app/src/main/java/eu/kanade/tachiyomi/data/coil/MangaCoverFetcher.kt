@@ -78,7 +78,7 @@ class MangaCoverFetcher(
             throw IOException("No cover URL available")
         }
         return when (getResourceType(url)) {
-            Type.File -> fileLoader(File(url.substringAfter("file://")))
+            Type.File -> fileLoader(File(url))
             Type.URI -> fileUriLoader(url)
             Type.URL -> httpLoader()
             null -> throw IOException("Invalid cover URL format")
@@ -299,8 +299,8 @@ class MangaCoverFetcher(
         return when {
             cover.isNullOrEmpty() -> null
             cover.startsWith("http", true) || cover.startsWith("Custom-", true) -> Type.URL
-            cover.startsWith("/") || cover.startsWith("file://") -> Type.File
-            cover.startsWith("content") -> Type.URI
+            cover.startsWith("/") -> Type.File
+            cover.startsWith("content") || cover.startsWith("file://") -> Type.URI
             else -> null
         }
     }

@@ -141,8 +141,13 @@ class JsPluginManager(
      * Refresh available plugins from all repositories
      */
     suspend fun refreshAvailablePlugins(forceRefresh: Boolean = false) {
-        // Skip if another refresh is already in progress — result flows through _availablePlugins StateFlow
-        if (!refreshMutex.tryLock()) return
+        if (forceRefresh) {
+            // Wait, a refresh already in progress may have missed the latest change to the repositories
+            refreshMutex.lock()
+        } else if (!refreshMutex.tryLock()) {
+            // Skip if another refresh is already in progress — result flows through _availablePlugins StateFlow
+            return
+        }
         try {
             _isLoading.value = true
             try {
@@ -172,15 +177,15 @@ class JsPluginManager(
 
                 // Save to cache file
                 saveCachedPluginList(dedupedPlugins)
-
-                // Cache icons to avoid re-fetching each time
-                cacheIcons(dedupedPlugins)
             } finally {
                 _isLoading.value = false
             }
         } finally {
             refreshMutex.unlock()
         }
+
+        // Cache icons to avoid re-fetching each time
+        cacheIcons(_availablePlugins.value)
     }
 
     /**
@@ -399,7 +404,6 @@ class JsPluginManager(
             }
         }
         saveRepositories()
-        scope.launch { refreshAvailablePlugins() }
     }
 
     /**
@@ -628,6 +632,7 @@ class JsPluginManager(
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Failed to save repositories to SharedPreferences" }
         }
+        scope.launch { refreshAvailablePlugins(forceRefresh = true) }
     }
 
     /**

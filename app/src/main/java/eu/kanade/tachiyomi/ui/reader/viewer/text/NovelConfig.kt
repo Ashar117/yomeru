@@ -42,7 +42,7 @@ class NovelConfig(
             .launchIn(scope)
     }
 
-    override var navigator: ViewerNavigation = defaultNavigation()
+    override var navigator: ViewerNavigation = navigationFor(readerPreferences.navigationModeNovel.get())
         set(value) {
             field = value.also { it.invertMode = tappingInverted }
         }
@@ -53,24 +53,26 @@ class NovelConfig(
 
     override fun updateNavigation(navigationMode: Int) {
         coerceInvertForZoneOnlyMode(navigationMode)
-        this.navigator = when (navigationMode) {
-            0 -> defaultNavigation()
-            1 -> LNavigation()
-            2 -> KindlishNavigation()
-            3 -> EdgeNavigation()
-            4 -> RightAndLeftNavigation()
-            ReaderPreferences.TAPZONE_CENTER_INDEX -> CenterNavigation()
-            ReaderPreferences.TAPZONE_CENTER_LARGE_INDEX -> CenterNavigation(large = true)
-            ReaderPreferences.TAPZONE_BOTTOM_INDEX ->
-                BottomNavigation(readerPreferences.novelBottomZoneHeight.get() / 100f)
-            ReaderPreferences.TAPZONE_DISABLED_INDEX -> DisabledNavigation()
-            else -> defaultNavigation()
-        }
+        this.navigator = navigationFor(navigationMode)
         if (initialNavigationConsumed) {
             navigationModeChangedListener?.invoke()
         } else {
             initialNavigationConsumed = true
         }
+    }
+
+    private fun navigationFor(navigationMode: Int): ViewerNavigation = when (navigationMode) {
+        0 -> defaultNavigation()
+        1 -> LNavigation()
+        2 -> KindlishNavigation()
+        3 -> EdgeNavigation()
+        4 -> RightAndLeftNavigation()
+        ReaderPreferences.TAPZONE_CENTER_INDEX -> CenterNavigation()
+        ReaderPreferences.TAPZONE_CENTER_LARGE_INDEX -> CenterNavigation(large = true)
+        ReaderPreferences.TAPZONE_BOTTOM_INDEX ->
+            BottomNavigation(readerPreferences.novelBottomZoneHeight.get() / 100f)
+        ReaderPreferences.TAPZONE_DISABLED_INDEX -> DisabledNavigation()
+        else -> defaultNavigation()
     }
 
     /**

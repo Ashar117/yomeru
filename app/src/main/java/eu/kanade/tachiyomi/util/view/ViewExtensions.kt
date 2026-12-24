@@ -40,11 +40,12 @@ inline fun ComponentActivity.setComposeContent(
 }
 
 fun ComposeView.setComposeContent(
+    isDark: @Composable () -> Boolean,
     content: @Composable () -> Unit,
 ) {
     setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
     setContent {
-        TachiyomiTheme {
+        TachiyomiTheme(isDark = isDark()) {
             CompositionLocalProvider(
                 LocalTextStyle provides MaterialTheme.typography.bodySmall,
                 LocalContentColor provides MaterialTheme.colorScheme.onBackground,

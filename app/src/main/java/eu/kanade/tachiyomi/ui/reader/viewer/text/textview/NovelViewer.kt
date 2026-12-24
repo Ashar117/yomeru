@@ -3,6 +3,7 @@
 package eu.kanade.tachiyomi.ui.reader.viewer.text.textview
 
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.graphics.text.LineBreaker
 import android.text.Spanned
 import android.text.style.BackgroundColorSpan
@@ -250,6 +251,12 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
                 gestureDetector.onTouchEvent(ev)
                 return super.dispatchTouchEvent(ev)
+            }
+
+            // A tap leaves a cursor in the text, and TextView asks to scroll back to it after every restyle
+            override fun requestChildRectangleOnScreen(child: View, rectangle: Rect, immediate: Boolean): Boolean {
+                if (!immediate && loadedChapters.none { it.block.hasSelection() }) return false
+                return super.requestChildRectangleOnScreen(child, rectangle, immediate)
             }
 
             override fun draw(canvas: Canvas) {
@@ -1664,10 +1671,10 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             text = activity.stringResource(TDMR.strings.novel_chapter_next)
             isAllCaps = false
             textSize = 16f
-            setTextColor(android.graphics.Color.BLACK)
+            // Muted, so that it neither glares on a dark page nor fades on a light one
+            setTextColor("#E0E0E0".toColorInt())
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor("#ADD8E6".toColorInt())
-                setStroke(2, android.graphics.Color.BLACK)
+                setColor("#4A6572".toColorInt())
                 cornerRadius = 12f
             }
             setPadding(32, 24, 32, 24)
@@ -1733,6 +1740,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             pendingRestoreProgress = progress
         } else {
             lastSavedProgress = 0f
+            activity.onNovelProgressChanged(0f)
             scrollView.post {
                 isRestoringScroll = true
                 scrollView.scrollTo(0, 0)
