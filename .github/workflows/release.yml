@@ -1,0 +1,43 @@
+name: Release
+
+# Start it by hand on the Actions page. Every app on the downloads branch becomes a release, with the text and the
+# commit from its line under "Versions" in the README. Then the README links there and the branch is removed.
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Move the apps to releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --depth 1 origin downloads
+          git worktree add ../downloads FETCH_HEAD
+
+          for apk in $(printf '%s\n' ../downloads/Yomeru-*.apk | sort -V); do
+            file=$(basename "$apk")
+            version=${file#Yomeru-}
+            version=${version%.apk}
+            [[ $(grep -F -- "- **$version**" README.md) =~ :\ (.*)\.\ \[App\].*/tree/([0-9a-f]{40}) ]]
+            notes=${BASH_REMATCH[1]}
+            commit=${BASH_REMATCH[2]}
+
+            # A second run goes on where the first one stopped
+            gh release view "v$version" > /dev/null 2>&1 ||
+              gh release create "v$version" "$apk" --target "$commit" --title "Yomeru $version" --notes "${notes^}."
+            gh release download "v$version" --pattern "$file" --output - | cmp - "$apk"
+            sed -i "s#/raw/downloads/$file#/releases/download/v$version/$file#" README.md
+          done
+
+          git diff --quiet ||
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit --all --message 'Link the downloads to the releases'
+          git push
+          git push origin --delete downloads
