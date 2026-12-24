@@ -230,6 +230,7 @@ class MangaScreen(
             },
             onChapterSwipe = viewModel::chapterSwipe,
             onChapterSelected = viewModel::toggleSelection,
+            onChapterReached = viewModel::selectUpTo,
             onAllChapterSelected = viewModel::toggleAllSelection,
             onInvertSelection = viewModel::invertSelection,
         )

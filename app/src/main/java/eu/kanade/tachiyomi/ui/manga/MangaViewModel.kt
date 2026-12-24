@@ -197,6 +197,10 @@ class MangaViewModel(
     private val selectedPositions: Array<Int> = arrayOf(-1, -1) // first and last selected index in list
     private val selectedChapterIds: HashSet<Long> = HashSet()
 
+    // The chapter of the last long press and the selection, both as they were before it
+    private var heldChapter: ChapterList.Item? = null
+    private var selectedBeforeHold: Set<Long> = emptySet()
+
     override fun onCleared() {
         val currentManga = manga
         if (currentManga != null && currentManga.favorite) {
@@ -1235,6 +1239,10 @@ class MangaViewModel(
         selected: Boolean,
         fromLongPress: Boolean = false,
     ) {
+        if (fromLongPress) {
+            heldChapter = item
+            selectedBeforeHold = selectedChapterIds.toSet()
+        }
         updateSuccessState { successState ->
             val newChapters = successState.processedChapters.toMutableList().apply {
                 val selectedIndex = successState.processedChapters.indexOfFirst { it.id == item.chapter.id }
@@ -1289,6 +1297,27 @@ class MangaViewModel(
                     }
                 }
             }
+            successState.copy(chapters = newChapters)
+        }
+    }
+
+    /** The finger holding a chapter moved to [chapterId]: everything up to there follows the held chapter. */
+    fun selectUpTo(chapterId: Long) {
+        val held = heldChapter ?: return
+        updateSuccessState { successState ->
+            val chapters = successState.processedChapters
+            val selection = selectBetween(
+                ids = chapters.map { it.id },
+                before = selectedBeforeHold,
+                from = held.id,
+                to = chapterId,
+                selected = !held.selected,
+            )
+            selectedChapterIds.retainAll(selection)
+            selectedChapterIds.addAll(selection)
+            val newChapters = chapters.map { it.copy(selected = it.id in selection) }
+            selectedPositions[0] = newChapters.indexOfFirst { it.selected }
+            selectedPositions[1] = newChapters.indexOfLast { it.selected }
             successState.copy(chapters = newChapters)
         }
     }
@@ -1913,6 +1942,15 @@ class MangaViewModel(
             }
         }
     }
+}
+
+/** The selection [before] the drag, with everything between [from] and [to] now [selected] or not. */
+internal fun selectBetween(ids: List<Long>, before: Set<Long>, from: Long, to: Long, selected: Boolean): Set<Long> {
+    val start = ids.indexOf(from)
+    val end = ids.indexOf(to)
+    if (start < 0 || end < 0) return before
+    val between = ids.subList(minOf(start, end), maxOf(start, end) + 1).toSet()
+    return if (selected) before + between else before - between
 }
 
 @Immutable

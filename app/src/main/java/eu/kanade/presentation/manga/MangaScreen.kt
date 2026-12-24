@@ -30,10 +30,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -49,6 +51,7 @@ import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastMap
 import eu.kanade.presentation.components.relativeDateText
+import eu.kanade.presentation.manga.components.CHAPTER_KEY
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.manga.components.ChapterHeader
 import eu.kanade.presentation.manga.components.ExpandableMangaDescription
@@ -58,6 +61,7 @@ import eu.kanade.presentation.manga.components.MangaChapterListItem
 import eu.kanade.presentation.manga.components.MangaInfoBox
 import eu.kanade.presentation.manga.components.MangaToolbar
 import eu.kanade.presentation.manga.components.MissingChapterCountListItem
+import eu.kanade.presentation.manga.components.dragToSelect
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
@@ -146,6 +150,7 @@ fun MangaScreen(
 
     // Chapter selection
     onChapterSelected: (ChapterList.Item, Boolean, Boolean) -> Unit,
+    onChapterReached: (Long) -> Unit,
     onAllChapterSelected: (Boolean) -> Unit,
     onInvertSelection: () -> Unit,
 ) {
@@ -205,6 +210,7 @@ fun MangaScreen(
             onRetranslateSelectedClicked = onRetranslateSelectedClicked,
             onChapterSwipe = onChapterSwipe,
             onChapterSelected = onChapterSelected,
+            onChapterReached = onChapterReached,
             onAllChapterSelected = onAllChapterSelected,
             onInvertSelection = onInvertSelection,
         )
@@ -257,6 +263,7 @@ fun MangaScreen(
             onRetranslateSelectedClicked = onRetranslateSelectedClicked,
             onChapterSwipe = onChapterSwipe,
             onChapterSelected = onChapterSelected,
+            onChapterReached = onChapterReached,
             onAllChapterSelected = onAllChapterSelected,
             onInvertSelection = onInvertSelection,
         )
@@ -325,6 +332,7 @@ private fun MangaScreenSmallImpl(
 
     // Chapter selection
     onChapterSelected: (ChapterList.Item, Boolean, Boolean) -> Unit,
+    onChapterReached: (Long) -> Unit,
     onAllChapterSelected: (Boolean) -> Unit,
     onInvertSelection: () -> Unit,
 ) {
@@ -337,6 +345,7 @@ private fun MangaScreenSmallImpl(
     }
 
     val chapterListState = rememberLazyListState()
+    val isChapterHeld = remember { mutableStateOf(false) }
     val scrollScope = rememberCoroutineScope()
 
     BackHandler(enabled = isAnySelected) {
@@ -469,7 +478,9 @@ private fun MangaScreenSmallImpl(
                 endContentPadding = contentPadding.calculateEndPadding(layoutDirection),
             ) {
                 LazyColumn(
-                    modifier = Modifier.fillMaxHeight(),
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .dragToSelect(chapterListState, topPadding, isChapterHeld, onChapterReached),
                     state = chapterListState,
                     contentPadding = PaddingValues(
                         start = contentPadding.calculateStartPadding(layoutDirection),
@@ -562,6 +573,7 @@ private fun MangaScreenSmallImpl(
                         onChapterClicked = onChapterClicked,
                         onDownloadChapter = onDownloadChapter,
                         onChapterSelected = onChapterSelected,
+                        isChapterHeld = isChapterHeld,
                         onChapterSwipe = onChapterSwipe,
                         isNovel = state.isNovel,
                     )
@@ -633,6 +645,7 @@ fun MangaScreenLargeImpl(
 
     // Chapter selection
     onChapterSelected: (ChapterList.Item, Boolean, Boolean) -> Unit,
+    onChapterReached: (Long) -> Unit,
     onAllChapterSelected: (Boolean) -> Unit,
     onInvertSelection: () -> Unit,
 ) {
@@ -651,6 +664,7 @@ fun MangaScreenLargeImpl(
     var topBarHeight by remember { mutableIntStateOf(0) }
 
     val chapterListState = rememberLazyListState()
+    val isChapterHeld = remember { mutableStateOf(false) }
     val scrollScope = rememberCoroutineScope()
 
     BackHandler(enabled = isAnySelected) {
@@ -834,7 +848,14 @@ fun MangaScreenLargeImpl(
                         topContentPadding = contentPadding.calculateTopPadding(),
                     ) {
                         LazyColumn(
-                            modifier = Modifier.fillMaxHeight(),
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .dragToSelect(
+                                    chapterListState,
+                                    contentPadding.calculateTopPadding(),
+                                    isChapterHeld,
+                                    onChapterReached,
+                                ),
                             state = chapterListState,
                             contentPadding = PaddingValues(
                                 top = contentPadding.calculateTopPadding(),
@@ -865,6 +886,7 @@ fun MangaScreenLargeImpl(
                                 onChapterClicked = onChapterClicked,
                                 onDownloadChapter = onDownloadChapter,
                                 onChapterSelected = onChapterSelected,
+                                isChapterHeld = isChapterHeld,
                                 onChapterSwipe = onChapterSwipe,
                                 isNovel = state.isNovel,
                             )
@@ -957,6 +979,7 @@ private fun LazyListScope.sharedChapterItems(
     onChapterClicked: (Chapter) -> Unit,
     onDownloadChapter: ((List<ChapterList.Item>, ChapterDownloadAction) -> Unit)?,
     onChapterSelected: (ChapterList.Item, Boolean, Boolean) -> Unit,
+    isChapterHeld: MutableState<Boolean>,
     onChapterSwipe: (ChapterList.Item, LibraryPreferences.ChapterSwipeAction) -> Unit,
     isNovel: Boolean = false,
 ) {
@@ -965,7 +988,7 @@ private fun LazyListScope.sharedChapterItems(
         key = { item ->
             when (item) {
                 is ChapterList.MissingCount -> "missing-count-${item.id}"
-                is ChapterList.Item -> "chapter-${item.id}"
+                is ChapterList.Item -> "$CHAPTER_KEY${item.id}"
             }
         },
         contentType = { MangaScreenItem.CHAPTER },
@@ -1027,6 +1050,7 @@ private fun LazyListScope.sharedChapterItems(
                     chapterSwipeEndAction = chapterSwipeEndAction,
                     onLongClick = {
                         onChapterSelected(item, !item.selected, true)
+                        isChapterHeld.value = true
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     },
                     onClick = {
