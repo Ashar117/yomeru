@@ -54,6 +54,7 @@ internal class DrawableWrapper : Drawable() {
 internal class CoilImageGetter(
     private val activity: ReaderActivity,
     private val scope: CoroutineScope,
+    private val loader: PageLoader?,
     contentWidthPx: Int,
     private val resolveView: (Drawable) -> TextView?,
 ) : Html.ImageGetter {
@@ -100,7 +101,6 @@ internal class CoilImageGetter(
 
     // must run on Main
     fun startLoading() {
-        val loader = activity.viewModel.state.value.viewerChapters?.currChapter?.pageLoader
         outstandingLoads.set(pendingLoads.size)
         for ((source, wrapper) in pendingLoads) {
             when {

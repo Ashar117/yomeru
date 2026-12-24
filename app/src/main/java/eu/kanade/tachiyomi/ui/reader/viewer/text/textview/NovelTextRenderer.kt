@@ -11,6 +11,7 @@ import androidx.core.text.PrecomputedTextCompat
 import androidx.core.widget.TextViewCompat
 import eu.kanade.tachiyomi.data.translation.TranslationHtmlUtils
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
+import eu.kanade.tachiyomi.ui.reader.loader.PageLoader
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.ProcessedContent
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +28,7 @@ internal class NovelTextRenderer(
     fun render(
         block: ChapterTextBlock,
         processed: ProcessedContent,
+        loader: PageLoader?,
         onTextSet: () -> Unit,
     ) {
         val rawHtmlMode = preferences.novelShowRawHtml.get()
@@ -58,7 +60,7 @@ internal class NovelTextRenderer(
                     ?.let { it.width - it.paddingLeft - it.paddingRight }
                     ?.takeIf { it > 0 }
                     ?: activity.resources.displayMetrics.widthPixels
-                CoilImageGetter(activity, scope, widthPx, block::chunkViewFor)
+                CoilImageGetter(activity, scope, loader, widthPx, block::chunkViewFor)
             } else {
                 null
             }

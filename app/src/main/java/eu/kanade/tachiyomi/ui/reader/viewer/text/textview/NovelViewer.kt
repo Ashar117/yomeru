@@ -1849,6 +1849,9 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         textRenderer.render(
             block = loaded.block,
             processed = processed,
+            // The next chapter is added while this one is current, and its pictures are in its own file.
+            // Chapters far behind have given up their loader.
+            loader = loaded.chapter.pageLoader ?: currentChapters?.currChapter?.pageLoader,
             onTextSet = { onChapterTextSet(loaded) },
         )
     }
@@ -2102,7 +2105,12 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         }
     }
 
+    /** With infinite scroll, the chapter to move to can already be on the page. */
     override fun moveToPage(page: ReaderPage) {
+        if (loadedChapters.size <= 1) return
+        val loaded = loadedChapters.firstOrNull { it.chapter.chapter.id == page.chapter.chapter.id } ?: return
+        scrollView.scrollTo(0, loaded.block.container.top)
+        activity.onNovelProgressChanged(0f)
     }
 
     override fun handleKeyEvent(event: KeyEvent): Boolean {

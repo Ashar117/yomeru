@@ -1869,7 +1869,13 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         webView.loadDataWithBaseURL(null, errorHtml, "text/html", "UTF-8", null)
     }
 
+    /** With infinite scroll, the chapter to move to can already be on the page. */
     override fun moveToPage(page: ReaderPage) {
+        if (loadedChapters.size <= 1) return
+        val id = page.chapter.chapter.id
+        evaluateJavascriptSafe(
+            """document.querySelector('$CHAPTER_TAG_NAME[$CHAPTER_ID_ATTR="$id"]')?.scrollIntoView();""",
+        )
     }
 
     override fun handleKeyEvent(event: KeyEvent): Boolean {

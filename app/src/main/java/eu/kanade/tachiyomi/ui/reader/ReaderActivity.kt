@@ -1765,13 +1765,7 @@ class ReaderActivity : BaseActivity() {
             resetNovelPageInfoIfPaged()
             if (!viewModel.loadNextChapter()) return@launch
             (viewModel.state.value.viewer as? NovelWebViewViewer)?.onChapterNavigate("next")
-            // Only reset to page 0 if NOT using infinite scroll for novel viewers
-            val isNovelViewer = viewModel.state.value.viewer is NovelViewer ||
-                viewModel.state.value.viewer is NovelWebViewViewer
-            val infiniteScrollEnabled = readerPreferences.novelInfiniteScroll.get()
-            if (!(isNovelViewer && infiniteScrollEnabled)) {
-                moveToPageIndex(0)
-            }
+            moveToPageIndex(0)
         }
     }
 
@@ -1798,13 +1792,7 @@ class ReaderActivity : BaseActivity() {
             resetNovelPageInfoIfPaged()
             if (!viewModel.loadPreviousChapter()) return@launch
             (viewModel.state.value.viewer as? NovelWebViewViewer)?.onChapterNavigate("prev")
-            // Only reset to page 0 if NOT using infinite scroll for novel viewers
-            val isNovelViewer = viewModel.state.value.viewer is NovelViewer ||
-                viewModel.state.value.viewer is NovelWebViewViewer
-            val infiniteScrollEnabled = readerPreferences.novelInfiniteScroll.get()
-            if (!(isNovelViewer && infiniteScrollEnabled)) {
-                moveToPageIndex(0)
-            }
+            moveToPageIndex(0)
         }
     }
 

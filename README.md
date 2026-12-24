@@ -4,7 +4,7 @@ One Android app for light novels, manga and manhwa.
 
 - **Your own books:** import a PDF or EPUB. PDFs are rebuilt with real chapters, real paragraphs and their illustrations, so they read like an e-book and not like a picture of a page.
 - **Online:** add extensions the way you do in Mihon or Tachiyomi, then browse, read and download novels and manga. LNReader plugins work too.
-- **Reader:** scrolling and auto-scroll, a night mode button, fonts, sizes and themes, read aloud, translation, and it remembers where you stopped. Page turning is there too, but still experimental.
+- **Reader:** scroll straight from one chapter into the next, auto-scroll, a night mode button, fonts, sizes and themes, read aloud, translation, and it remembers where you stopped. Page turning is there too, but still experimental.
 - **Library:** categories, reading history, new chapter checks, trackers, and backups you can restore on another phone.
 
 Needs Android 8.0 or later. Yomeru comes with no sources and hosts no content.
