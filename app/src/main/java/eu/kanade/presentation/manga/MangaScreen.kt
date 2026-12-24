@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -51,8 +52,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastMap
+import eu.kanade.presentation.components.dragToSelect
 import eu.kanade.presentation.components.relativeDateText
-import eu.kanade.presentation.manga.components.CHAPTER_KEY
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.manga.components.ChapterHeader
 import eu.kanade.presentation.manga.components.ExpandableMangaDescription
@@ -62,7 +63,6 @@ import eu.kanade.presentation.manga.components.MangaChapterListItem
 import eu.kanade.presentation.manga.components.MangaInfoBox
 import eu.kanade.presentation.manga.components.MangaToolbar
 import eu.kanade.presentation.manga.components.MissingChapterCountListItem
-import eu.kanade.presentation.manga.components.dragToSelect
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
@@ -476,7 +476,7 @@ private fun MangaScreenSmallImpl(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .dragToSelect(chapterListState, topPadding, isChapterHeld, onChapterReached),
+                        .dragToSelect(chapterListState, topPadding, isChapterHeld, ::chapterOf, onChapterReached),
                     state = chapterListState,
                     contentPadding = PaddingValues(
                         start = contentPadding.calculateStartPadding(layoutDirection),
@@ -844,6 +844,7 @@ fun MangaScreenLargeImpl(
                                     chapterListState,
                                     contentPadding.calculateTopPadding(),
                                     isChapterHeld,
+                                    ::chapterOf,
                                     onChapterReached,
                                 ),
                             state = chapterListState,
@@ -965,6 +966,11 @@ private suspend fun LazyListState.scrollToChapter(chapter: Chapter?, items: List
     val index = items.indexOfFirst { it is ChapterList.Item && it.chapter.id == chapter?.id }
     if (index != -1) animateScrollToItem(index + itemsAbove, scrollOffset = -layoutInfo.viewportSize.height / 2)
 }
+
+private const val CHAPTER_KEY = "chapter-"
+
+private fun chapterOf(row: LazyListItemInfo): Long? =
+    (row.key as? String)?.takeIf { it.startsWith(CHAPTER_KEY) }?.removePrefix(CHAPTER_KEY)?.toLongOrNull()
 
 private fun LazyListScope.sharedChapterItems(
     manga: Manga,

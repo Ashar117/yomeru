@@ -35,11 +35,13 @@ import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.fastAny
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.components.dragToSelect
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.manga.components.MangaBottomActionMenu
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.ui.updates.UpdatesFilter
 import eu.kanade.tachiyomi.ui.updates.UpdatesItem
+import eu.kanade.tachiyomi.ui.updates.UpdatesNovelGroup
 import eu.kanade.tachiyomi.ui.updates.UpdatesViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -70,6 +72,8 @@ fun UpdateScreen(
     onMultiMarkAsReadClicked: (List<UpdatesItem>, read: Boolean) -> Unit,
     onMultiDeleteClicked: (List<UpdatesItem>) -> Unit,
     onUpdateSelected: (UpdatesItem, Boolean, Boolean) -> Unit,
+    onGroupSelected: (UpdatesNovelGroup, Boolean) -> Unit,
+    onUpdateReached: (Long) -> Unit,
     onOpenChapter: (UpdatesItem) -> Unit,
     onFilterSelected: (UpdatesFilter) -> Unit = {},
     onFilterClicked: () -> Unit,
@@ -133,6 +137,7 @@ fun UpdateScreen(
                     indicatorPadding = contentPadding,
                 ) {
                     val lazyListState = rememberLazyListState()
+                    val isUpdateHeld = remember { mutableStateOf(false) }
 
                     // Trigger loadMore when near end of list
                     LaunchedEffect(lazyListState) {
@@ -149,6 +154,13 @@ fun UpdateScreen(
                     }
 
                     FastScrollLazyColumn(
+                        modifier = Modifier.dragToSelect(
+                            lazyListState,
+                            contentPadding.calculateTopPadding(),
+                            isUpdateHeld,
+                            ::idOfUpdate,
+                            onUpdateReached,
+                        ),
                         contentPadding = contentPadding,
                         state = lazyListState,
                     ) {
@@ -205,6 +217,9 @@ fun UpdateScreen(
                             // Show updates grouped by novel
                             updatesNovelGroups(
                                 groups = state.getNovelGroups(),
+                                selectionMode = state.selectionMode,
+                                onGroupSelected = onGroupSelected,
+                                isUpdateHeld = isUpdateHeld,
                                 onClickGroup = onClickNovelGroup,
                             )
                         } else {
@@ -213,6 +228,7 @@ fun UpdateScreen(
                                 uiModels = state.getUiModel(),
                                 selectionMode = state.selectionMode,
                                 onUpdateSelected = onUpdateSelected,
+                                isUpdateHeld = isUpdateHeld,
                                 onClickCover = onClickCover,
                                 onClickUpdate = onOpenChapter,
                                 onDownloadChapter = onDownloadChapter,

@@ -30,6 +30,8 @@ import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
+import eu.kanade.tachiyomi.ui.reader.quote.Quote
+import eu.kanade.tachiyomi.ui.reader.quote.findHighlights
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.text.NovelConfig
@@ -795,7 +797,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
 
     @Volatile private var handoffState: TtsHandoffState<LoadedChapter> = TtsHandoffState.Idle
 
-    private val ttsController = TtsController(
+    val ttsController = TtsController(
         context = activity,
         preferences = preferences,
         scope = scope,
@@ -1858,6 +1860,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
 
     private fun onChapterTextSet(loaded: LoadedChapter) {
         loaded.isTextSet = true
+        showHighlights(loaded)
 
         if (loaded.chapter.chapter.id == pendingRestoreChapterId) {
             pendingRestoreChapterId = null
@@ -2161,35 +2164,37 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         return false
     }
 
-    fun getSelectedText(): String? {
-        val loaded = loadedChapters.getOrNull(currentChapterIndex) ?: return null
-        return loaded.block.selectedText()
-    }
-
-    fun getSelectedParagraphIndex(): Int? {
-        val loaded = loadedChapters.getOrNull(currentChapterIndex) ?: return null
-        return loaded.block.selectedParagraphIndex()
-    }
-
-    fun getCurrentChapterName(): String? {
-        val loaded = loadedChapters.getOrNull(currentChapterIndex) ?: return null
-        return loaded.chapter.chapter.name
-    }
-
-    fun clearTextSelection() {
-        val loaded = loadedChapters.getOrNull(currentChapterIndex) ?: return
-        loaded.block.clearSelections()
-    }
-
     private fun onRememberSelectedText() {
-        val selectedText = getSelectedText()
-        val chapterName = getCurrentChapterName()
+        val loaded = loadedChapters.firstOrNull { it.block.hasSelection() } ?: return
+        val block = loaded.block
+        val content = block.selectedText()?.trim().orEmpty()
+        if (content.isNotEmpty()) {
+            val selected = Quote(
+                chapterName = loaded.chapter.chapter.name,
+                content = content,
+                paragraphIndex = block.selectedParagraphIndex(),
+                start = block.visibleCountBeforeSelection(),
+            )
+            activity.toggleHighlight(selected, block.selectedHighlights())
+        }
+        block.clearSelections()
+    }
 
-        if (selectedText != null && chapterName != null) {
-            activity.onRememberSelectedText()
-            clearTextSelection()
-        } else {
-            activity.toast("No text selected")
+    /** Colors the saved quotes in the loaded chapters. */
+    fun showHighlights() {
+        loadedChapters.forEach { showHighlights(it) }
+    }
+
+    private fun showHighlights(loaded: LoadedChapter) {
+        val text = loaded.block.fullText ?: return
+        scope.launch {
+            val highlights = withContext(Dispatchers.IO) {
+                text.findHighlights(
+                    activity.viewModel.getQuotes().filter { it.chapterName == loaded.chapter.chapter.name },
+                )
+            }
+            // A new text is colored on its own
+            if (loaded.block.fullText === text) loaded.block.showHighlights(highlights)
         }
     }
 }

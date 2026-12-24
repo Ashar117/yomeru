@@ -5,9 +5,12 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.text.Layout
 import android.text.Spanned
+import android.text.TextPaint
+import android.text.style.CharacterStyle
 import android.text.style.LeadingMarginSpan
 import android.text.style.LineBackgroundSpan
 import android.text.style.LineHeightSpan
+import android.text.style.UpdateAppearance
 import tachiyomi.core.common.preference.Preference
 
 /**
@@ -70,6 +73,13 @@ internal class ParagraphIndentSpan(private val indentPx: Int) : LeadingMarginSpa
         first: Boolean,
         layout: Layout,
     ) {
+    }
+}
+
+/** The color behind a highlighted quote. Not a BackgroundColorSpan, because reading aloud removes those. */
+internal class HighlightSpan(val quoteId: String) : CharacterStyle(), UpdateAppearance {
+    override fun updateDrawState(tp: TextPaint) {
+        tp.bgColor = 0x55FFC107
     }
 }
 

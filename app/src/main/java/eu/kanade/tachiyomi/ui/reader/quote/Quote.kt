@@ -14,6 +14,8 @@ data class Quote(
     val timestamp: Long = System.currentTimeMillis(),
     /** 0-based index of the paragraph the selection starts in, or null if unknown. */
     val paragraphIndex: Int? = null,
+    /** How many visible characters of the chapter come before the highlighted text, or null if it is not highlighted. */
+    val start: Int? = null,
 ) {
     companion object {
         /**

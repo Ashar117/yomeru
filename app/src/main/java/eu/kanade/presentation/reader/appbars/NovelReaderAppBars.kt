@@ -34,6 +34,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.NavigateBefore
 import androidx.compose.material.icons.automirrored.outlined.NavigateNext
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.DarkMode
@@ -53,11 +55,13 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,7 +80,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.components.DropdownMenu
+import eu.kanade.presentation.components.RadioMenuItem
+import eu.kanade.tachiyomi.ui.reader.TimeLeft
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
+import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.TtsController
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.components.material.Slider
@@ -122,6 +130,7 @@ fun NovelReaderAppBars(
     // re-derives the target page from the percent).
     pagedPageIndex: Int = 0,
     pagedPageCount: Int = 0,
+    timeLeft: TimeLeft?,
 
     // Bottom bar - navigation
     onNextChapter: () -> Unit,
@@ -152,6 +161,8 @@ fun NovelReaderAppBars(
     onTtsStartFromViewport: () -> Unit = {},
     onTtsPreviousParagraph: () -> Unit = {},
     onTtsNextParagraph: () -> Unit = {},
+    sleepTimer: Int?,
+    onSetSleepTimer: (Int?) -> Unit,
 
     isEditing: Boolean = false,
     onToggleEdit: () -> Unit = {},
@@ -253,6 +264,8 @@ fun NovelReaderAppBars(
                         onPrevParagraph = onTtsPreviousParagraph,
                         onNextParagraph = onTtsNextParagraph,
                         onStartFromViewport = onTtsStartFromViewport,
+                        sleepTimer = sleepTimer,
+                        onSetSleepTimer = onSetSleepTimer,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(bottom = MaterialTheme.padding.small + ttsOverlayBottomPadding),
@@ -274,6 +287,20 @@ fun NovelReaderAppBars(
                         .background(backgroundColor)
                         .windowInsetsPadding(WindowInsets.navigationBars),
                 ) {
+                    if (timeLeft != null) {
+                        Text(
+                            text = stringResource(
+                                TDMR.strings.time_left_in_chapter_and_book,
+                                readingTimeString(timeLeft.chapter),
+                                readingTimeString(timeLeft.book),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .padding(top = MaterialTheme.padding.small),
+                        )
+                    }
+
                     if (showProgressSlider && progressSliderMode == PROGRESS_SLIDER_MODE_HORIZONTAL) {
                         NovelProgressSlider(
                             modifier = Modifier
@@ -321,6 +348,17 @@ fun NovelReaderAppBars(
             }
         }
     }
+}
+
+/** In hours and minutes, and from ten hours on in hours only. */
+@Composable
+@ReadOnlyComposable
+fun readingTimeString(minutes: Int): String {
+    val (hours, rest) = minutes / 60 to minutes % 60
+    return listOfNotNull(
+        stringResource(MR.strings.hour_short, hours).takeIf { hours > 0 },
+        stringResource(MR.strings.minute_short, rest).takeIf { hours == 0 || hours < 10 && rest > 0 },
+    ).joinToString(" ")
 }
 
 @Composable
@@ -680,6 +718,8 @@ private fun NovelTtsControlsOverlay(
     onPrevParagraph: () -> Unit,
     onNextParagraph: () -> Unit,
     onStartFromViewport: () -> Unit,
+    sleepTimer: Int?,
+    onSetSleepTimer: (Int?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -717,6 +757,38 @@ private fun NovelTtsControlsOverlay(
                 contentDescription = stringResource(TDMR.strings.tts_next_paragraph),
                 modifier = Modifier.size(22.dp),
             )
+        }
+        Box {
+            var expanded by remember { mutableStateOf(false) }
+            IconButton(onClick = { expanded = true }) {
+                Icon(
+                    imageVector = if (sleepTimer == null) Icons.Outlined.Bedtime else Icons.Filled.Bedtime,
+                    contentDescription = stringResource(TDMR.strings.action_sleep_timer),
+                    tint = if (sleepTimer == null) LocalContentColor.current else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                listOf(null, 15, 30, 45, 60, TtsController.SLEEP_AT_CHAPTER_END).forEach { option ->
+                    RadioMenuItem(
+                        text = {
+                            Text(
+                                when (option) {
+                                    null -> stringResource(MR.strings.off)
+                                    TtsController.SLEEP_AT_CHAPTER_END ->
+                                        stringResource(TDMR.strings.sleep_timer_chapter_end)
+                                    else -> stringResource(MR.strings.minute_short, option)
+                                },
+                            )
+                        },
+                        isChecked = option == sleepTimer,
+                        onClick = {
+                            onSetSleepTimer(option)
+                            expanded = false
+                        },
+                    )
+                }
+            }
         }
     }
 }

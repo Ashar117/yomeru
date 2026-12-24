@@ -366,6 +366,20 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
         )
     }
 
+    /**
+     * Returns how many bytes each of the chapters takes up. Chapters in the same file get an equal share of it.
+     */
+    fun getChapterSizes(chapterHrefs: List<String>): Map<String, Long> {
+        val packageBasePath = getParentDirectory(getPackageHref())
+        val sizes = reader.useEntries { entries -> entries.associate { it.name to it.size } }
+        val paths = chapterHrefs.associateWith { href ->
+            val path = href.substringBefore("#").trim().urlDecoded()
+            if (path in sizes) path else resolveZipPath(packageBasePath, path)
+        }
+        val chaptersInFile = paths.values.groupingBy { it }.eachCount()
+        return paths.mapValues { (_, path) -> (sizes[path] ?: 0) / chaptersInFile.getValue(path) }
+    }
+
     data class ChapterExportData(
         val html: String,
         val images: Map<String, ByteArray>,

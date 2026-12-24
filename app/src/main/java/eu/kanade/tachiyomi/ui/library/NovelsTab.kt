@@ -273,6 +273,7 @@ data object NovelsTab : Tab {
                             viewModel.toggleRangeSelection(category, manga)
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         },
+                        onSelectUpTo = viewModel::selectUpTo,
                         onRefresh = { onGlobalUpdate(state.activeCategory) },
                         onGlobalSearchClicked = {
                             navigator.push(NovelGlobalSearchScreen(viewModel.state.value.searchQuery ?: ""))

@@ -84,6 +84,8 @@ data object UpdatesTab : Tab {
             onMultiMarkAsReadClicked = viewModel::markUpdatesRead,
             onMultiDeleteClicked = viewModel::showConfirmDeleteChapters,
             onUpdateSelected = viewModel::toggleSelection,
+            onGroupSelected = viewModel::toggleGroupSelection,
+            onUpdateReached = viewModel::selectUpTo,
             onOpenChapter = {
                 val intent = ReaderActivity.newIntent(context, it.update.mangaId, it.update.chapterId)
                 context.startActivity(intent)

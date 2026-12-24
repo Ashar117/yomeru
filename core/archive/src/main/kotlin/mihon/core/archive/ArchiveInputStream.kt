@@ -60,7 +60,7 @@ internal class ArchiveInputStream(buffer: Long, size: Long) : InputStream() {
         return Archive.readNextHeader(archive).takeUnless { it == 0L }?.let { entry ->
             val name = ArchiveEntry.pathnameUtf8(entry) ?: ArchiveEntry.pathname(entry)?.decodeToString() ?: return null
             val isFile = ArchiveEntry.filetype(entry) == ArchiveEntry.AE_IFREG
-            MihonArchiveEntry(name, isFile)
+            MihonArchiveEntry(name, isFile, ArchiveEntry.size(entry))
         }
     }
 }

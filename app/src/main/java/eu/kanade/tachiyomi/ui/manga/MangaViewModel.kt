@@ -197,9 +197,9 @@ class MangaViewModel(
     private val selectedPositions: Array<Int> = arrayOf(-1, -1) // first and last selected index in list
     private val selectedChapterIds: HashSet<Long> = HashSet()
 
-    // The chapter of the last long press and the selection, both as they were before it
+    // The chapter of the last long press as it was before, and the selection right after
     private var heldChapter: ChapterList.Item? = null
-    private var selectedBeforeHold: Set<Long> = emptySet()
+    private var selectedByHold: Set<Long> = emptySet()
 
     override fun onCleared() {
         val currentManga = manga
@@ -1239,10 +1239,6 @@ class MangaViewModel(
         selected: Boolean,
         fromLongPress: Boolean = false,
     ) {
-        if (fromLongPress) {
-            heldChapter = item
-            selectedBeforeHold = selectedChapterIds.toSet()
-        }
         updateSuccessState { successState ->
             val newChapters = successState.processedChapters.toMutableList().apply {
                 val selectedIndex = successState.processedChapters.indexOfFirst { it.id == item.chapter.id }
@@ -1299,6 +1295,10 @@ class MangaViewModel(
             }
             successState.copy(chapters = newChapters)
         }
+        if (fromLongPress) {
+            heldChapter = item
+            selectedByHold = selectedChapterIds.toSet()
+        }
     }
 
     /** The finger holding a chapter moved to [chapterId]: everything up to there follows the held chapter. */
@@ -1308,7 +1308,7 @@ class MangaViewModel(
             val chapters = successState.processedChapters
             val selection = selectBetween(
                 ids = chapters.map { it.id },
-                before = selectedBeforeHold,
+                before = selectedByHold,
                 from = held.id,
                 to = chapterId,
                 selected = !held.selected,

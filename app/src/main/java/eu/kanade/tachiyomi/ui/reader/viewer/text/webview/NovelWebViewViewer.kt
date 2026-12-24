@@ -34,6 +34,7 @@ import eu.kanade.tachiyomi.ui.reader.loader.PageLoader
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
+import eu.kanade.tachiyomi.ui.reader.quote.Quote
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderProgressIndicator
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
@@ -81,6 +82,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import logcat.LogPriority
 import logcat.logcat
 import tachiyomi.core.common.i18n.stringResource
@@ -243,7 +246,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
     // Current DOM is an error placeholder, so there is no valid base to append the next chapter onto.
     private val webChapterIsError get() = docState == DocState.ERROR
 
-    private val ttsController: TtsController
+    val ttsController: TtsController
 
     // Initialized in [initWebView] after the WebView lateinit is assigned.
     // Was previously `by lazy { ... }` but the lazy initializer ran from
@@ -259,9 +262,6 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             evaluateJs = { js -> evaluateJavascriptSafe(js, null) },
         )
     }
-
-    var pendingSelectedText: String? = null
-    var pendingParagraphIndex: Int? = null
 
     private val gestureDetector = GestureDetector(
         activity,
@@ -613,7 +613,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                             callback.onPrepareActionMode(mode, menu)
                         override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
                             if (item.itemId == REMEMBER_MENU_ITEM_ID) {
-                                onRememberSelectedText(mode) // pass mode in
+                                onRememberSelectedText(mode)
                                 return true
                             }
                             return callback.onActionItemClicked(mode, item)
@@ -643,8 +643,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                             callback.onPrepareActionMode(mode, menu)
                         override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
                             if (item.itemId == REMEMBER_MENU_ITEM_ID) {
-                                onRememberSelectedText()
-                                mode.finish()
+                                onRememberSelectedText(mode)
                                 return true
                             }
                             return callback.onActionItemClicked(mode, item)
@@ -722,6 +721,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                     if (isEditingMode) {
                         toggleEditMode(true)
                     }
+                    showHighlights()
                     // Real content rendered (docState = READY above); TTS may now read the body.
                     dispatchLoadingChapter(false)
                     if (pendingTtsAutoStartOnLoad) {
@@ -1479,6 +1479,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         isRestoringScroll = true
         evaluateJavascriptSafe(js) {
             styler.injectScript(isAppend = true) { buildTsundokuScript() }
+            showHighlights()
         }
         // JS lift runs in rAF (paused while backgrounded); fallback so the guard can't stick forever.
         webView.postDelayed({ liftRestoreGuard(token) }, 3000)
@@ -1547,6 +1548,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         dispatchLoadingChapter(true)
         evaluateJavascriptSafe(js) {
             styler.injectScript(isAppend = true) { buildTsundokuScript() }
+            showHighlights()
             dispatchLoadingChapter(false)
         }
 
@@ -3201,118 +3203,26 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         }
     }
 
-    /**
-     * Get the currently selected text from the WebView
-     */
-    fun getSelectedText(): String? {
-        var selectedText: String? = null
-        evaluateJavascriptSafe(
-            """
-            (function() {
-                var selection = window.getSelection();
-                if (selection && selection.toString().trim()) {
-                    return selection.toString().trim();
-                }
-                return null;
-            })();
-            """.trimIndent(),
-        ) { result ->
-            selectedText = unescapeJsResult(result)
+    /** Colors the saved quotes in the loaded chapters. */
+    fun showHighlights() {
+        scope.launch {
+            val quotes = withContext(Dispatchers.IO) { activity.viewModel.getQuotes().filter { it.start != null } }
+            evaluateQuotesScript("show(${Json.encodeToString(quotes)})")
         }
-        return selectedText
     }
 
-    /**
-     * Get the current chapter name for quote context
-     */
-    fun getCurrentChapterName(): String? {
-        val loaded = loadedChapters.getOrNull(currentChapterIndex) ?: return null
-        return loaded.chapter.name
-    }
+    @Serializable
+    private class SelectedQuote(val quote: Quote, val touched: List<String>)
 
-    /**
-     * Clear text selection in the WebView
-     */
-    fun clearTextSelection() {
-        evaluateJavascriptSafe(
-            """
-            (function() {
-                var selection = window.getSelection();
-                if (selection) {
-                    selection.removeAllRanges();
-                }
-            })();
-            """.trimIndent(),
-            null,
-        )
-    }
-
-    /**
-     * Handle the "Remember" action from text selection menu
-     */
-    private fun onRememberSelectedText(actionMode: ActionMode? = null) {
-        evaluateJavascriptSafe(
-            """
-        (function() {
-            var sel = window.getSelection();
-            if (!sel || sel.rangeCount === 0) return null;
-            var text = sel.toString().trim();
-            if (!text) return null;
-            var range = sel.getRangeAt(0);
-            var node = range.startContainer;
-            if (node && node.nodeType === 3) node = node.parentNode;
-            var para = -1;
-            try {
-                var chapterEl = (node && node.closest) ? node.closest('tsundoku-chapter') : null;
-                if (chapterEl) {
-                    var plain = chapterEl.querySelector('[data-tsundoku-plain-text]');
-                    if (plain) {
-                        var pre = document.createRange();
-                        pre.selectNodeContents(plain);
-                        pre.setEnd(range.startContainer, range.startOffset);
-                        var lines = pre.toString().split('\n');
-                        var count = 0;
-                        for (var i = 0; i < lines.length - 1; i++) {
-                            if (lines[i].trim().length > 0) count++;
-                        }
-                        para = count;
-                    } else {
-                        var blocks = chapterEl.querySelectorAll('p, li, blockquote, h1, h2, h3, h4, h5, h6, pre');
-                        for (var j = 0; j < blocks.length; j++) {
-                            if (blocks[j].contains(node)) { para = j; break; }
-                        }
-                    }
-                }
-            } catch (e) {
-                para = -1;
-            }
-            return para + '\n' + text;
-        })();
-            """.trimIndent(),
-        ) { result ->
-            activity.runOnUiThread {
-                actionMode?.finish() // finish AFTER JS has read the selection
-                val raw = if (result != "null") unescapeJsResult(result) else null
-                val newlineIdx = raw?.indexOf('\n') ?: -1
-                val paragraphIndex = raw?.takeIf { newlineIdx >= 0 }
-                    ?.substring(0, newlineIdx)
-                    ?.toIntOrNull()
-                    ?.takeIf { it >= 0 }
-                val selectedText = when {
-                    raw == null -> null
-                    newlineIdx >= 0 -> raw.substring(newlineIdx + 1).trim().ifEmpty { null }
-                    else -> raw.trim().ifEmpty { null }
-                }
-
-                if (!selectedText.isNullOrBlank()) {
-                    pendingSelectedText = selectedText
-                    pendingParagraphIndex = paragraphIndex
-                    activity.onRememberSelectedText()
-                    clearTextSelection()
-                } else {
-                    activity.toast("No text selected")
-                }
-            }
+    private fun onRememberSelectedText(actionMode: ActionMode) {
+        evaluateQuotesScript("takeSelection()") { result ->
+            actionMode.finish()
+            Json.decodeFromString<SelectedQuote?>(result)?.let { activity.toggleHighlight(it.quote, it.touched) }
         }
+    }
+
+    private fun evaluateQuotesScript(call: String, callback: ((String) -> Unit)? = null) {
+        val script = NovelWebViewJsAssets.load(activity, "quotes.js")
+        evaluateJavascriptSafe("$script\nwindow.__tsundokuQuotes.$call", callback)
     }
 }

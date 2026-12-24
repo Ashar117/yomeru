@@ -126,6 +126,7 @@ internal object NovelWebViewDocumentBuilder {
                         display: block;
                         contain: content;
                     }
+                    ::highlight(tsundoku-quotes) { background-color: #FFC10755; }
                     /* body keeps the user's margin (that's the paged reading gutter) but still needs
                        its own overflow:hidden - its box is only pageWidth wide, so without this the
                        overflowing multicol columns bleed text into the margin on either side. */

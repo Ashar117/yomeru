@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.source.isNovelSource
+import eu.kanade.tachiyomi.ui.manga.selectBetween
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -81,6 +82,7 @@ data class UpdatesNovelGroup(
     val isNovel: Boolean = false,
 ) {
     val chapterCount: Int get() = chapters.size
+    val selected: Boolean get() = chapters.any { it.selected }
     val hasUnreadChapters: Boolean get() = chapters.any { !it.update.read }
     val hasDownloaded: Boolean get() = chapters.any { it.downloadStateProvider() == Download.State.DOWNLOADED }
 }
@@ -119,6 +121,8 @@ class UpdatesViewModel(
     // First and last selected index in list
     private val selectedPositions: Array<Int> = arrayOf(-1, -1)
     private val selectedChapterIds: HashSet<Long> = HashSet()
+    private var heldUpdate: UpdatesItem? = null
+    private var selectedByHold: Set<Long> = emptySet()
 
     // DB-level pagination: start with one page, grow as user scrolls
     private val currentLimit = MutableStateFlow(GetUpdates.PAGE_SIZE)
@@ -486,6 +490,51 @@ class UpdatesViewModel(
                     }
                 }
             }
+            state.copy(items = newItems)
+        }
+        if (fromLongPress) {
+            heldUpdate = item
+            selectedByHold = selectedChapterIds.toSet()
+        }
+    }
+
+    /** A tap or a long press on a novel in the grouped view selects or unselects all its new chapters. */
+    fun toggleGroupSelection(group: UpdatesNovelGroup, fromLongPress: Boolean) {
+        mutableState.update { state ->
+            val newItems = state.items.map {
+                if (it.update.mangaId != group.mangaId) return@map it
+                selectedChapterIds.addOrRemove(it.update.chapterId, !group.selected)
+                it.copy(selected = !group.selected)
+            }
+            state.copy(items = newItems)
+        }
+        if (fromLongPress) {
+            heldUpdate = group.chapters.first().copy(selected = group.selected)
+            selectedByHold = selectedChapterIds.toSet()
+        }
+    }
+
+    /**
+     * The finger holding a row moved to the row of [id], which is a chapter, or a novel in the grouped view.
+     * Everything up to there follows the held row.
+     */
+    fun selectUpTo(id: Long) {
+        val held = heldUpdate ?: return
+        mutableState.update { state ->
+            val idOf = { it: UpdatesItem -> if (state.groupByNovel) it.update.mangaId else it.update.chapterId }
+            val reached = selectBetween(
+                ids = state.items.map(idOf).distinct(),
+                before = emptySet(),
+                from = idOf(held),
+                to = id,
+                selected = true,
+            )
+            val newItems = state.items.map {
+                it.copy(selected = if (idOf(it) in reached) !held.selected else it.update.chapterId in selectedByHold)
+            }
+            newItems.forEach { selectedChapterIds.addOrRemove(it.update.chapterId, it.selected) }
+            selectedPositions[0] = newItems.indexOfFirst { it.selected }
+            selectedPositions[1] = newItems.indexOfLast { it.selected }
             state.copy(items = newItems)
         }
     }

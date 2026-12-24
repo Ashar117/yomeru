@@ -50,7 +50,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import eu.kanade.presentation.reader.appbars.readingTimeString
+import eu.kanade.tachiyomi.ui.reader.TimeLeft
 import kotlinx.coroutines.delay
+import tachiyomi.i18n.novel.TDMR
+import tachiyomi.presentation.core.i18n.stringResource
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -72,6 +76,7 @@ val EstimatedStatusBarHeight = 40.dp
  *
  * @param chapterText       Pre-formatted chapter string respecting the display preference.
  * @param progressPercent   Current scroll position, 0-100.
+ * @param timeLeft          Reading time until the end of the chapter, shown with the progress.
  * @param order             Element ids in render order.
  * @param showTime          Whether to include the clock segment.
  * @param showChapter       Whether to include the chapter segment.
@@ -90,6 +95,7 @@ fun NovelStatusBar(
     progressPercent: Int,
     pagedPageIndex: Int = 0,
     pagedPageCount: Int = 0,
+    timeLeft: TimeLeft?,
     order: List<StatusBarItem>,
     showTime: Boolean,
     showChapter: Boolean,
@@ -197,7 +203,10 @@ fun NovelStatusBar(
                             } else {
                                 "$progressPercent%"
                             }
-                            Text(text = text, style = labelStyle, color = contentColor)
+                            val left = timeLeft?.let {
+                                " · " + stringResource(TDMR.strings.time_left, readingTimeString(it.chapter))
+                            }
+                            Text(text = text + left.orEmpty(), style = labelStyle, color = contentColor)
                         }
 
                         StatusBarItem.BATTERY -> if (showBattery && batteryPercent >= 0) {

@@ -543,6 +543,16 @@ class LocalNovelSource : CatalogueSource, UnmeteredSource {
         }
     }
 
+    /** Returns how many bytes the chapters from EPUB files take up, by chapter url. */
+    fun getChapterSizes(chapterUrls: List<String>): Map<String, Long> = buildMap {
+        chapterUrls.filter { '#' in it }.groupBy { it.substringBefore('#') }.forEach { (filePath, urls) ->
+            val sizes = resolveChapterFile(filePath)?.epubReader(context)?.use { epub ->
+                epub.getChapterSizes(urls.map { it.substringAfter('#') })
+            }
+            sizes?.forEach { (href, size) -> put("$filePath#$href", size) }
+        }
+    }
+
     fun getLocalSourceDir(): android.net.Uri? = fileSystem.getBaseDirectory()?.uri
 
     fun deleteNovelDirectory(mangaUrl: String): Boolean =

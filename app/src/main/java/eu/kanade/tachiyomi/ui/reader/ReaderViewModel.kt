@@ -72,8 +72,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -85,6 +87,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.archive.archiveReader
+import org.jsoup.Jsoup
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchNonCancellable
@@ -106,6 +109,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.translation.model.TranslationLocator
 import tachiyomi.domain.translation.service.TranslationPreferences
+import tachiyomi.source.local.LocalNovelSource
 import tachiyomi.source.local.isLocal
 import tachiyomi.source.local.isLocalNovel
 import uy.kohesive.injekt.Injekt
@@ -339,6 +343,13 @@ class ReaderViewModel @JvmOverloads constructor(
                     novelScrollProgress = -1
                 }
             }
+            .launchIn(viewModelScope)
+
+        state.map { it.novelVisibleChapter?.id to it.novelProgressPercent }
+            .distinctUntilChanged()
+            .mapLatest { (chapterId, percent) -> chapterId?.let { getTimeLeft(it, percent) } }
+            .onEach { timeLeft -> mutableState.update { it.copy(novelTimeLeft = timeLeft) } }
+            .flowOn(Dispatchers.Default)
             .launchIn(viewModelScope)
 
         downloadManager.statusFlow()
@@ -861,6 +872,28 @@ class ReaderViewModel @JvmOverloads constructor(
         val clamped = progress.coerceIn(0, 100)
         mutableState.update { it.copy(novelProgressPercent = clamped) }
         novelScrollProgress = clamped
+    }
+
+    private val readingTime by lazy {
+        val urls = chapterList.map { it.chapter.url }
+        val sizes = try {
+            (getSource() as? LocalNovelSource)?.getChapterSizes(urls).orEmpty()
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN, e) { "Chapter sizes are unknown" }
+            emptyMap()
+        }
+        ReadingTime(urls.map { sizes[it] ?: 0 }, readerPreferences.novelReadingSpeeds)
+    }
+
+    private suspend fun getTimeLeft(chapterId: Long, percent: Int): TimeLeft? {
+        val index = chapterList.indexOfFirst { it.chapter.id == chapterId }
+        readingTime.lengths.getOrPut(index) {
+            val state = chapterList.getOrNull(index)?.stateFlow?.first { it is ReaderChapter.State.Loaded }
+            val page = (state as? ReaderChapter.State.Loaded)?.pages?.firstOrNull() ?: return null
+            page.statusFlow.first { it == Page.State.Ready }
+            Jsoup.parse(page.text.orEmpty()).text().length
+        }
+        return readingTime.onProgress(index, percent, System.currentTimeMillis())
     }
 
     fun updateNovelPageInfo(pageIndex: Int, pageCount: Int) {
@@ -1614,6 +1647,7 @@ class ReaderViewModel @JvmOverloads constructor(
          * Current reading progress for novel viewer (0-100 percentage).
          */
         val novelProgressPercent: Int = 0,
+        val novelTimeLeft: TimeLeft? = null,
         /**
          * Current/total page in the novel webview paged reader (0/0 when paged mode is off).
          */
@@ -1807,25 +1841,19 @@ class ReaderViewModel @JvmOverloads constructor(
         return quoteManager.getQuotes(sourceName, manga.title)
     }
 
-    fun saveQuote(text: String, chapterName: String, paragraphIndex: Int? = null) {
+    fun saveQuote(quote: Quote) {
         val manga = manga ?: return
         val sourceName = quoteSourceName() ?: return
         // A manually added quote arrives with no chapter label; anchor it to the open chapter so the
         // list doesn't render a blank line.
-        val resolvedChapterName = chapterName.ifBlank { getCurrentChapter()?.chapter?.name.orEmpty() }
-        val quote = Quote(
-            chapterName = resolvedChapterName,
-            content = text,
-            timestamp = System.currentTimeMillis(),
-            paragraphIndex = paragraphIndex,
-        )
-        quoteManager.addQuote(sourceName, manga.title, quote)
+        val chapterName = quote.chapterName.ifBlank { getCurrentChapter()?.chapter?.name.orEmpty() }
+        quoteManager.addQuote(sourceName, manga.title, quote.copy(chapterName = chapterName))
     }
 
-    fun deleteQuote(quote: Quote) {
+    fun deleteQuote(quoteId: String) {
         val manga = manga ?: return
         val sourceName = quoteSourceName() ?: return
-        quoteManager.removeQuote(sourceName, manga.title, quote.id)
+        quoteManager.removeQuote(sourceName, manga.title, quoteId)
     }
 
     fun updateQuote(quote: Quote) {

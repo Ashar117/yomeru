@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -22,6 +23,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -69,10 +71,15 @@ internal fun LazyListScope.updatesLastUpdatedItem(
     }
 }
 
+/** The chapter of a row made by [updatesUiItems] or the novel of one made by [updatesNovelGroups], else null. */
+internal fun idOfUpdate(row: LazyListItemInfo): Long? =
+    (row.key as? String)?.takeUnless { it.startsWith("updatesHeader") }?.split('-')?.getOrNull(2)?.toLongOrNull()
+
 internal fun LazyListScope.updatesUiItems(
     uiModels: List<UpdatesUiModel>,
     selectionMode: Boolean,
     onUpdateSelected: (UpdatesItem, Boolean, Boolean) -> Unit,
+    isUpdateHeld: MutableState<Boolean>,
     onClickCover: (UpdatesItem) -> Unit,
     onClickUpdate: (UpdatesItem) -> Unit,
     onDownloadChapter: (List<UpdatesItem>, ChapterDownloadAction) -> Unit,
@@ -122,6 +129,7 @@ internal fun LazyListScope.updatesUiItems(
                             }
                         },
                     onLongClick = {
+                        isUpdateHeld.value = true
                         onUpdateSelected(updatesItem, !updatesItem.selected, true)
                     },
                     onClick = {
@@ -254,6 +262,9 @@ private fun UpdatesUiItem(
  */
 internal fun LazyListScope.updatesNovelGroups(
     groups: List<UpdatesNovelGroup>,
+    selectionMode: Boolean,
+    onGroupSelected: (UpdatesNovelGroup, Boolean) -> Unit,
+    isUpdateHeld: MutableState<Boolean>,
     onClickGroup: (Long) -> Unit,
 ) {
     items(
@@ -262,7 +273,11 @@ internal fun LazyListScope.updatesNovelGroups(
     ) { group ->
         UpdatesNovelGroupItem(
             group = group,
-            onClick = { onClickGroup(group.mangaId) },
+            onLongClick = {
+                isUpdateHeld.value = true
+                onGroupSelected(group, true)
+            },
+            onClick = { if (selectionMode) onGroupSelected(group, false) else onClickGroup(group.mangaId) },
         )
     }
 }
@@ -271,11 +286,20 @@ internal fun LazyListScope.updatesNovelGroups(
 private fun UpdatesNovelGroupItem(
     group: UpdatesNovelGroup,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptic = LocalHapticFeedback.current
     Row(
         modifier = modifier
-            .combinedClickable(onClick = onClick)
+            .selectedBackground(group.selected)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = {
+                    onLongClick()
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                },
+            )
             .height(56.dp)
             .padding(horizontal = MaterialTheme.padding.medium),
         verticalAlignment = Alignment.CenterVertically,

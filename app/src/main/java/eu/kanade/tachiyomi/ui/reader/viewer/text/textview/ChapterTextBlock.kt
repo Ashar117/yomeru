@@ -2,11 +2,13 @@ package eu.kanade.tachiyomi.ui.reader.viewer.text.textview
 
 import android.content.Context
 import android.graphics.drawable.Drawable
+import android.text.Spannable
 import android.text.Spanned
 import android.text.style.ImageSpan
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
+import eu.kanade.tachiyomi.ui.reader.quote.visibleCount
 
 /**
  * Holds a chapter's text as a column of chunk TextViews instead of one giant view.
@@ -102,6 +104,35 @@ internal class ChapterTextBlock(
             .split("\n")
             .dropLast(1)
             .count { it.isNotBlank() }
+    }
+
+    /** How many visible characters of the chapter come before the selection. */
+    fun visibleCountBeforeSelection(): Int? {
+        val chunkIndex = chunkViews.indexOfFirst { it.hasSelection() }
+        if (chunkIndex < 0) return null
+        return fullText?.take(chunkStarts[chunkIndex] + chunkViews[chunkIndex].selectionStart)?.visibleCount()
+    }
+
+    /** Ids of the highlighted quotes the selection touches. */
+    fun selectedHighlights(): List<String> {
+        val view = chunkViews.firstOrNull { it.hasSelection() } ?: return emptyList()
+        return (view.text as? Spanned)
+            ?.getSpans(view.selectionStart, view.selectionEnd, HighlightSpan::class.java)
+            .orEmpty()
+            .map { it.quoteId }
+    }
+
+    /** Colors the [highlights], quote ids with their place in [fullText], and nothing else. */
+    fun showHighlights(highlights: Map<String, IntRange>) {
+        chunkViews.forEachIndexed { i, view ->
+            val text = view.text as? Spannable ?: return@forEachIndexed
+            text.getSpans(0, text.length, HighlightSpan::class.java).forEach(text::removeSpan)
+            highlights.forEach { (quoteId, place) ->
+                val start = (place.first - chunkStarts[i]).coerceAtLeast(0)
+                val end = (place.last + 1 - chunkStarts[i]).coerceAtMost(text.length)
+                if (start < end) text.setSpan(HighlightSpan(quoteId), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
     }
 
     fun clearSelections() {

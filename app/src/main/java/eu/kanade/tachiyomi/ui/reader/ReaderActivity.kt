@@ -99,6 +99,7 @@ import eu.kanade.tachiyomi.ui.reader.ReaderViewModel.SetAsCoverResult.Success
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
+import eu.kanade.tachiyomi.ui.reader.quote.Quote
 import eu.kanade.tachiyomi.ui.reader.service.TtsPlaybackService
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -133,8 +134,10 @@ import tachiyomi.core.common.Constants
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchNonCancellable
+import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -535,6 +538,7 @@ class ReaderActivity : BaseActivity() {
                     progressPercent = state.novelProgressPercent,
                     pagedPageIndex = effectivePagedPageIndex(state),
                     pagedPageCount = effectivePagedPageCount(state),
+                    timeLeft = state.novelTimeLeft,
                     order = statusBarOrder,
                     showTime = novelStatusBarShowTime,
                     showChapter = showChapterSegment,
@@ -642,6 +646,8 @@ class ReaderActivity : BaseActivity() {
             showQuotesState.value = showQuotesSheet
             if (showQuotesSheet) {
                 quotesState.value = viewModel.getQuotes()
+            } else {
+                showHighlights()
             }
         }
 
@@ -662,7 +668,7 @@ class ReaderActivity : BaseActivity() {
                 },
                 onQuoteDelete = { quote ->
                     logcat(LogPriority.DEBUG) { "Quote deleted: ${quote.content.take(50)}..." }
-                    viewModel.deleteQuote(quote)
+                    viewModel.deleteQuote(quote.id)
                     quotesState.value = viewModel.getQuotes()
                 },
                 onQuoteUpdate = { quote ->
@@ -672,7 +678,7 @@ class ReaderActivity : BaseActivity() {
                 },
                 onQuoteAdd = { content ->
                     logcat(LogPriority.DEBUG) { "Quote added: ${content.take(50)}..." }
-                    viewModel.saveQuote(content, "")
+                    viewModel.saveQuote(Quote(chapterName = "", content = content))
                     quotesState.value = viewModel.getQuotes()
                 },
                 onQuoteReorder = { reorderedQuotes ->
@@ -898,10 +904,17 @@ class ReaderActivity : BaseActivity() {
             var isTtsActive by remember { mutableStateOf(false) }
             var isTtsPaused by remember { mutableStateOf(false) }
             var ttsControlsVisible by remember { mutableStateOf(readerPreferences.novelTtsControlsVisible.get()) }
+            val ttsController = when (val viewer = state.viewer) {
+                is NovelViewer -> viewer.ttsController
+                is NovelWebViewViewer -> viewer.ttsController
+                else -> null
+            }
+            val sleepTimer = ttsController?.sleepTimer?.collectAsState()?.value
             // Re-sync the pause/play button on menu open and chapter change. Chapter nav
             // stops TTS without a button tap, so key on chapter id to reset it.
-            LaunchedEffect(state.menuVisible, state.novelVisibleChapter?.id) {
-                if (!state.menuVisible) return@LaunchedEffect
+            // The sleep timer pauses without a button tap too.
+            LaunchedEffect(state.menuVisible, state.novelVisibleChapter?.id, sleepTimer) {
+                if (!state.menuVisible && !ttsControlsVisible) return@LaunchedEffect
                 val viewer = state.viewer
                 isTtsActive = when (viewer) {
                     is NovelViewer -> viewer.isTtsActive()
@@ -993,6 +1006,7 @@ class ReaderActivity : BaseActivity() {
                 currentProgress = novelProgressFromState,
                 pagedPageIndex = effectivePagedPageIndex(state),
                 pagedPageCount = effectivePagedPageCount(state),
+                timeLeft = state.novelTimeLeft,
                 onProgressChange = { newProgress ->
                     viewModel.updateNovelProgressPercent(newProgress)
                     // A seek is an explicit position choice; a running autoscroll would immediately
@@ -1232,6 +1246,8 @@ class ReaderActivity : BaseActivity() {
                 },
                 onTtsPreviousParagraph = { stepTtsParagraph(isNext = false) },
                 onTtsNextParagraph = { stepTtsParagraph(isNext = true) },
+                sleepTimer = sleepTimer,
+                onSetSleepTimer = { ttsController?.setSleepTimer(it) },
 
                 isEditing = isEditing,
                 onToggleEdit = {
@@ -2016,41 +2032,22 @@ class ReaderActivity : BaseActivity() {
         showQuotesSheet = true
     }
 
-    /**
-     * Called when the "Remember" action is triggered.
-     * Gets selected text from the current viewer and adds it as a quote.
-     */
-    fun onRememberSelectedText() {
-        val selectedText = when (val viewer = viewModel.state.value.viewer) {
-            is NovelViewer -> viewer.getSelectedText()
-            is NovelWebViewViewer -> viewer.pendingSelectedText ?: viewer.getSelectedText()
-            else -> null
-        }
-        val paragraphIndex = when (val viewer = viewModel.state.value.viewer) {
-            is NovelViewer -> viewer.getSelectedParagraphIndex()
-            is NovelWebViewViewer -> viewer.pendingParagraphIndex
-            else -> null
-        }
-        val chapterName = when (val viewer = viewModel.state.value.viewer) {
-            is NovelViewer -> viewer.getCurrentChapterName()
-            is NovelWebViewViewer -> viewer.getCurrentChapterName()
-            else -> null
-        }
-
-        if (selectedText != null && chapterName != null) {
-            viewModel.saveQuote(selectedText, chapterName, paragraphIndex)
-            // Clear selection after adding quote
-            when (val viewer = viewModel.state.value.viewer) {
-                is NovelViewer -> viewer.clearTextSelection()
-                is NovelWebViewViewer -> {
-                    viewer.clearTextSelection()
-                    viewer.pendingSelectedText = null
-                    viewer.pendingParagraphIndex = null
-                }
+    /** Highlights the [selected] text, or removes the highlights it [touched]. */
+    fun toggleHighlight(selected: Quote, touched: List<String>) {
+        lifecycleScope.launchIO {
+            if (touched.isEmpty()) viewModel.saveQuote(selected) else touched.forEach(viewModel::deleteQuote)
+            withUIContext {
+                showHighlights()
+                toast(if (touched.isEmpty()) TDMR.strings.quotes_saved else TDMR.strings.quotes_deleted)
             }
-            toast("Quote saved!")
-        } else {
-            toast("No text selected")
+        }
+    }
+
+    private fun showHighlights() {
+        when (val viewer = viewModel.state.value.viewer) {
+            is NovelViewer -> viewer.showHighlights()
+            is NovelWebViewViewer -> viewer.showHighlights()
+            else -> {}
         }
     }
 

@@ -960,7 +960,11 @@
     <string name="error_decoding_edits">Failed to decode edited content</string>
     <string name="action_quotes">Quotes</string>
     <string name="action_night_mode">Night mode</string>
-    <string name="action_remember">Remember</string>
+    <string name="action_sleep_timer">Sleep timer</string>
+    <string name="sleep_timer_chapter_end">End of chapter</string>
+    <string name="time_left">%s left</string>
+    <string name="time_left_in_chapter_and_book">%1$s left in chapter · %2$s left in book</string>
+    <string name="action_remember">Highlight</string>
     <string name="quotes_empty">No quotes saved for this novel</string>
     <string name="quotes_delete_confirm">Delete this quote?</string>
     <string name="quotes_saved">Quote saved</string>

@@ -35,6 +35,7 @@ import eu.kanade.tachiyomi.data.translation.TranslationService
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.ui.manga.selectBetween
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
 import eu.kanade.tachiyomi.util.removeCovers
 import eu.kanade.tachiyomi.util.source.getMangaUrlOrNull
@@ -1351,6 +1352,8 @@ class LibraryViewModel(
     }
 
     private var lastSelectionCategory: Long? = null
+    private var heldManga: Long? = null
+    private var selectedByHold: Set<Long> = emptySet()
 
     fun clearSelection() {
         lastSelectionCategory = null
@@ -1394,6 +1397,17 @@ class LibraryViewModel(
             }
             lastSelectionCategory = category.id
             state.copy(selection = newSelection)
+        }
+        heldManga = manga.id
+        selectedByHold = state.value.selection
+    }
+
+    /** The finger holding a manga moved to [mangaId]: everything up to there is selected too. */
+    fun selectUpTo(category: Category, mangaId: Long) {
+        val held = heldManga ?: return
+        mutableState.update { state ->
+            val ids = state.getItemsForCategoryId(category.id).fastMap { it.id }
+            state.copy(selection = selectBetween(ids, selectedByHold, held, mangaId, selected = true))
         }
     }
 

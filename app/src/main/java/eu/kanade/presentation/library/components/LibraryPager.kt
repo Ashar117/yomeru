@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +45,7 @@ fun LibraryPager(
     getItemsForCategory: (Category) -> List<LibraryItem>,
     onClickManga: (Category, LibraryManga) -> Unit,
     onLongClickManga: (Category, LibraryManga) -> Unit,
+    onMangaReached: (Category, Long) -> Unit,
     onClickContinueReading: ((LibraryManga) -> Unit)?,
     titleMaxLines: Int = 2,
     showUrlInList: Boolean = false,
@@ -109,7 +111,12 @@ fun LibraryPager(
         }
 
         val onClickManga: (LibraryManga) -> Unit = { onClickManga(category, it) }
-        val onLongClickManga: (LibraryManga) -> Unit = { onLongClickManga(category, it) }
+        val isMangaHeld = remember { mutableStateOf(false) }
+        val onLongClickManga: (LibraryManga) -> Unit = {
+            isMangaHeld.value = true
+            onLongClickManga(category, it)
+        }
+        val onMangaReached: (Long) -> Unit = { onMangaReached(category, it) }
 
         when (displayMode) {
             LibraryDisplayMode.List -> {
@@ -119,6 +126,8 @@ fun LibraryPager(
                     selection = selection,
                     onClick = onClickManga,
                     onLongClick = onLongClickManga,
+                    isHeld = isMangaHeld,
+                    onReached = onMangaReached,
                     onClickContinueReading = onClickContinueReading,
                     searchQuery = searchQuery,
                     onGlobalSearchClicked = onGlobalSearchClicked,
@@ -136,6 +145,8 @@ fun LibraryPager(
                     selection = selection,
                     onClick = onClickManga,
                     onLongClick = onLongClickManga,
+                    isHeld = isMangaHeld,
+                    onReached = onMangaReached,
                     onClickContinueReading = onClickContinueReading,
                     searchQuery = searchQuery,
                     onGlobalSearchClicked = onGlobalSearchClicked,
@@ -151,6 +162,8 @@ fun LibraryPager(
                     selection = selection,
                     onClick = onClickManga,
                     onLongClick = onLongClickManga,
+                    isHeld = isMangaHeld,
+                    onReached = onMangaReached,
                     onClickContinueReading = onClickContinueReading,
                     searchQuery = searchQuery,
                     onGlobalSearchClicked = onGlobalSearchClicked,

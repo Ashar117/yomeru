@@ -430,7 +430,7 @@ class ReaderPreferences(
     )
     val novelTtsBackgroundPlayback: Preference<Boolean> = preferenceStore.getBoolean(
         "pref_novel_tts_background_playback",
-        false,
+        true,
     )
     val novelTtsControlsVisible: Preference<Boolean> = preferenceStore.getBoolean(
         "pref_novel_tts_controls_visible",
@@ -449,6 +449,9 @@ class ReaderPreferences(
         "novel_bottom_bar_items",
         DefaultBottomBarItems.serialize(),
     )
+
+    /** The last measured reading speeds, see [eu.kanade.tachiyomi.ui.reader.ReadingTime]. */
+    val novelReadingSpeeds: Preference<String> = preferenceStore.getString("novel_reading_speeds", "")
 
     // Status bar overlay showing time, battery, chapter, and progress during reading
     val novelStatusBarEnabled: Preference<Boolean> = preferenceStore.getBoolean("pref_novel_status_bar_enabled", false)

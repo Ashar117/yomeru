@@ -6,11 +6,16 @@ import android.speech.tts.UtteranceProgressListener
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
 import logcat.logcat
 import java.util.Locale
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 class TtsController(
     private val context: Context,
@@ -58,6 +63,23 @@ class TtsController(
     var hasViewportStartOverride: Boolean = false
     var pendingStartRequest: StartRequest? = null
 
+    /** Minutes until reading aloud pauses, [SLEEP_AT_CHAPTER_END], or null. */
+    val sleepTimer = MutableStateFlow<Int?>(null)
+    private var sleepJob: Job? = null
+
+    fun setSleepTimer(minutes: Int?) {
+        sleepJob?.cancel()
+        sleepTimer.value = minutes
+        if (minutes == null || minutes == SLEEP_AT_CHAPTER_END) return
+        sleepJob = scope.launch {
+            delay(minutes.minutes)
+            // Between two chapters there is nothing to pause for a moment
+            withTimeoutOrNull(30.seconds) { while (!isSpeaking()) delay(1.seconds) }
+            pause()
+            sleepTimer.value = null
+        }
+    }
+
     fun ensureInitialized() {
         if (tts == null) {
             try {
@@ -104,7 +126,14 @@ class TtsController(
             override fun onDone(utteranceId: String?) {
                 val finishedIndex = utteranceId?.removePrefix("tts_utterance_")?.toIntOrNull() ?: -1
                 val isLastChunk = finishedIndex >= ttsChunks.size - 1
-                if (isLastChunk && isTtsAutoPlay && preferences.novelTtsAutoNextChapter.get()) {
+                if (isLastChunk && sleepTimer.value == SLEEP_AT_CHAPTER_END) {
+                    callbacks.runOnUiThread {
+                        ttsPaused = ttsChunks.isNotEmpty()
+                        ttsResumeChunkIndex = ttsChunks.size
+                        sleepTimer.value = null
+                        callbacks.onClearHighlights()
+                    }
+                } else if (isLastChunk && isTtsAutoPlay && preferences.novelTtsAutoNextChapter.get()) {
                     callbacks.runOnUiThread {
                         scope.launch {
                             delay(LAST_CHUNK_DONE_DELAY_MS)
@@ -219,7 +248,11 @@ class TtsController(
     fun resume() {
         if (ttsPaused && ttsChunks.isNotEmpty()) {
             ttsPaused = false
-            speakChunksFrom(ttsResumeChunkIndex)
+            if (ttsResumeChunkIndex < ttsChunks.size) {
+                speakChunksFrom(ttsResumeChunkIndex)
+            } else {
+                callbacks.onLastChunkDone()
+            }
         }
     }
 
@@ -346,5 +379,6 @@ class TtsController(
 
     companion object {
         private const val LAST_CHUNK_DONE_DELAY_MS = 500L
+        const val SLEEP_AT_CHAPTER_END = 0
     }
 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Modifier
 import eu.kanade.tachiyomi.ui.library.LibraryItem
 import tachiyomi.domain.library.model.LibraryManga
@@ -18,6 +19,8 @@ internal fun LibraryCompactGrid(
     selection: Set<Long>,
     onClick: (LibraryManga) -> Unit,
     onLongClick: (LibraryManga) -> Unit,
+    isHeld: MutableState<Boolean>,
+    onReached: (Long) -> Unit,
     onClickContinueReading: ((LibraryManga) -> Unit)?,
     searchQuery: String?,
     onGlobalSearchClicked: () -> Unit,
@@ -28,6 +31,10 @@ internal fun LibraryCompactGrid(
         modifier = Modifier.fillMaxSize(),
         columns = columns,
         contentPadding = contentPadding,
+        isHeld = isHeld,
+        // The search button comes first while there is a search
+        idOf = { cover -> items.getOrNull(cover.index - if (searchQuery.isNullOrEmpty()) 0 else 1)?.id },
+        onReached = onReached,
     ) {
         globalSearchItem(searchQuery, onGlobalSearchClicked)
 

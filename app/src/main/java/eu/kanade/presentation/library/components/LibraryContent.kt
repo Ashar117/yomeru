@@ -42,6 +42,7 @@ fun LibraryContent(
     onContinueReadingClicked: ((LibraryManga) -> Unit)?,
     onToggleSelection: (Category, LibraryManga) -> Unit,
     onToggleRangeSelection: (Category, LibraryManga) -> Unit,
+    onSelectUpTo: (Category, Long) -> Unit,
     onRefresh: () -> Boolean,
     onGlobalSearchClicked: () -> Unit,
     getItemCountForCategory: (Category) -> Int?,
@@ -119,6 +120,7 @@ fun LibraryContent(
                     }
                 },
                 onLongClickManga = onToggleRangeSelection,
+                onMangaReached = onSelectUpTo,
                 onClickContinueReading = onContinueReadingClicked,
                 titleMaxLines = titleMaxLines,
                 showUrlInList = showUrlInList,
