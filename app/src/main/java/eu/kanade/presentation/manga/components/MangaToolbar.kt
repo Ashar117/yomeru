@@ -7,6 +7,7 @@ import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.FlipToBack
+import androidx.compose.material.icons.outlined.Numbers
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +54,7 @@ fun MangaToolbar(
     onClickScrollToTop: (() -> Unit)? = null,
     onClickScrollToLastRead: (() -> Unit)? = null,
     onClickScrollToBottom: (() -> Unit)? = null,
+    onGoToChapter: (Int) -> Unit,
 
     // For action mode
     actionModeCounter: Int,
@@ -89,6 +91,20 @@ fun MangaToolbar(
                 )
             }
 
+            var goToChapterShown by remember { mutableStateOf(false) }
+            if (goToChapterShown) {
+                GoToChapterDialog(
+                    onDismissRequest = { goToChapterShown = false },
+                    onConfirm = onGoToChapter,
+                )
+            }
+            val goToChapterTitle = stringResource(TDMR.strings.action_go_to_chapter)
+            val goToChapterIcon = AppBar.Action(
+                title = goToChapterTitle,
+                icon = Icons.Outlined.Numbers,
+                onClick = { goToChapterShown = true },
+            )
+
             val filterTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current
             AppBarActions(
                 actions = buildList {
@@ -107,6 +123,7 @@ fun MangaToolbar(
                                 onClick = onInvertSelection,
                             ),
                         )
+                        add(goToChapterIcon)
                         return@buildList
                     }
                     if (onClickDownload != null) {
@@ -117,6 +134,8 @@ fun MangaToolbar(
                                 onClick = { downloadExpanded = !downloadExpanded },
                             ),
                         )
+                    } else {
+                        add(goToChapterIcon)
                     }
                     if (onClickScrollToTop != null) {
                         add(
@@ -154,6 +173,15 @@ fun MangaToolbar(
                             onClick = onClickFilter,
                         ),
                     )
+                    if (onClickDownload != null) {
+                        // The download button takes the last place for an icon on a small phone.
+                        add(
+                            AppBar.OverflowAction(
+                                title = goToChapterTitle,
+                                onClick = { goToChapterShown = true },
+                            ),
+                        )
+                    }
                     add(
                         AppBar.OverflowAction(
                             title = stringResource(MR.strings.action_webview_refresh),

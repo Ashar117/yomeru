@@ -69,6 +69,7 @@ import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.source.local.isLocal
+import tachiyomi.source.local.isLocalNovel
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -196,7 +197,7 @@ data object NovelsTab : Tab {
                     onMarkAsReadClicked = { viewModel.showMarkReadConfirmation(true) },
                     onMarkAsUnreadClicked = { viewModel.showMarkReadConfirmation(false) },
                     onDownloadClicked = viewModel::performDownloadAction
-                        .takeIf { state.selectedManga.fastAll { !it.isLocal() } },
+                        .takeIf { state.selectedManga.fastAll { !it.isLocal() && !it.isLocalNovel() } },
                     onDeleteClicked = viewModel::openDeleteMangaDialog,
                     onMigrateClicked = {
                         val selection = state.selection

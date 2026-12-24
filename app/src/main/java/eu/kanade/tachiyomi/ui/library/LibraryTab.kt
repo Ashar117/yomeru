@@ -67,6 +67,7 @@ import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.source.local.isLocal
+import tachiyomi.source.local.isLocalNovel
 
 data object LibraryTab : Tab {
 
@@ -177,7 +178,7 @@ data object LibraryTab : Tab {
                     onMarkAsReadClicked = { viewModel.showMarkReadConfirmation(true) },
                     onMarkAsUnreadClicked = { viewModel.showMarkReadConfirmation(false) },
                     onDownloadClicked = viewModel::performDownloadAction
-                        .takeIf { state.selectedManga.fastAll { !it.isLocal() } },
+                        .takeIf { state.selectedManga.fastAll { !it.isLocal() && !it.isLocalNovel() } },
                     onDeleteClicked = viewModel::openDeleteMangaDialog,
                     onUpdateClicked = viewModel::openUpdateSelectedDialog,
                     onMigrateClicked = {

@@ -53,12 +53,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,10 +80,10 @@ import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.library.components.EpubFileInfo
-import eu.kanade.presentation.library.components.ImportProgress
 import eu.kanade.presentation.library.components.ImportResult
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.data.epub.EpubImportJob
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -122,7 +124,6 @@ class ImportEpubScreen(
 
         val snackbarHostState = remember { SnackbarHostState() }
         val getCategories = remember { Injekt.get<GetCategories>() }
-        val importEpub = remember { ImportEpub() }
         val parseEpubPreview = remember { ParseEpubPreview() }
 
         val volumeGroups = remember { mutableStateListOf<VolumeGroupState>() }
@@ -133,9 +134,9 @@ class ImportEpubScreen(
         var categoryMenuExpanded by remember { mutableStateOf(false) }
         var autoAddToLibrary by remember { mutableStateOf(true) }
         var isParsing by remember { mutableStateOf(false) }
-        var pdfProgress by remember { mutableStateOf<PdfProgress?>(null) }
 
-        var importProgress by remember { mutableStateOf<ImportProgress?>(null) }
+        var importStarted by rememberSaveable { mutableStateOf(false) }
+        val importProgress by EpubImportJob.progress.collectAsState()
         var importResult by remember { mutableStateOf<ImportResult?>(null) }
         var successfullyImportedUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
         var showDeleteImportedConfirm by remember { mutableStateOf(false) }
@@ -149,7 +150,14 @@ class ImportEpubScreen(
         }
 
         BackHandler(enabled = closeActivityOnDone) {
-            if (importProgress?.isRunning != true) finishActivity()
+            finishActivity()
+        }
+
+        LaunchedEffect(Unit) {
+            EpubImportJob.results.collect {
+                importResult = ImportResult(it.successCount, it.errorCount, it.errors)
+                successfullyImportedUris = it.importedUris
+            }
         }
 
         LaunchedEffect(Unit) {
@@ -176,13 +184,10 @@ class ImportEpubScreen(
             successfullyImportedUris = emptyList()
 
             val parsed = withContext(Dispatchers.IO) {
-                parseEpubPreview.parseSelected(context, uris) { fileName, page, pages ->
-                    pdfProgress = PdfProgress(fileName, page, pages)
-                }
+                parseEpubPreview.parseSelected(context, uris)
             }
 
             isParsing = false
-            pdfProgress = null
 
             parsed.errors.forEach { snackbarHostState.showSnackbar(it) }
 
@@ -221,9 +226,10 @@ class ImportEpubScreen(
         }
 
         // Auto-load any URIs passed to the screen on first composition (intent-
-        // delivered EPUBs from outside the app). Only fires once per instance.
+        // delivered EPUBs from outside the app). Runs again when the phone is turned,
+        // but not once they are being imported.
         LaunchedEffect(initialUriStrings) {
-            if (initialUriStrings.isEmpty()) return@LaunchedEffect
+            if (initialUriStrings.isEmpty() || importStarted) return@LaunchedEffect
             val initialUris = initialUriStrings.mapNotNull { runCatching { Uri.parse(it) }.getOrNull() }
             parseAndIngest(initialUris)
         }
@@ -332,17 +338,11 @@ class ImportEpubScreen(
             }
         }
 
-        val canNavigateBack = importProgress?.isRunning != true
-
         Scaffold(
             topBar = { scrollBehavior ->
                 AppBar(
                     title = stringResource(TDMR.strings.epub_import_title),
-                    navigateUp = if (canNavigateBack) {
-                        { navigator.pop() }
-                    } else {
-                        null
-                    },
+                    navigateUp = navigator::pop,
                     actions = {
                         if (
                             volumeGroups.isNotEmpty() &&
@@ -385,7 +385,10 @@ class ImportEpubScreen(
                         successfullyImportedUris.isNotEmpty() &&
                             successfullyImportedUris.none { it.scheme == "content" },
                         onDeleteImportedFiles = { showDeleteImportedConfirm = true },
-                        onDone = { exitImportScreen() },
+                        onDone = {
+                            // Another file may be waiting here, opened while the last import was still running.
+                            if (importStarted || volumeGroups.isEmpty()) exitImportScreen() else importResult = null
+                        },
                     )
 
                     if (showDeleteImportedConfirm) {
@@ -449,6 +452,7 @@ class ImportEpubScreen(
                 importProgress != null -> {
                     ImportProgressContent(
                         progress = importProgress!!,
+                        onCancel = { EpubImportJob.stop(context) },
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(paddingValues),
@@ -462,7 +466,6 @@ class ImportEpubScreen(
                         volumeGroups = volumeGroups,
                         expandedTocByVolume = expandedTocByVolume,
                         isParsing = isParsing,
-                        pdfProgress = pdfProgress,
                         autoAddToLibrary = autoAddToLibrary,
                         onToggleAutoAddToLibrary = { autoAddToLibrary = !autoAddToLibrary },
                         categories = categories,
@@ -502,91 +505,30 @@ class ImportEpubScreen(
                                     return@launch
                                 }
 
-                                val totalUnits = groupsToImport.sumOf {
-                                    if (it.volumes.size > 1) 1 else it.volumes.size
-                                }.coerceAtLeast(1)
-
-                                var completedUnits = 0
-                                var successCount = 0
-                                val errors = mutableListOf<String>()
-                                val importedUris = mutableListOf<Uri>()
-
-                                importProgress = ImportProgress(
-                                    current = 0,
-                                    total = totalUnits,
-                                    currentFileName = "",
-                                    isRunning = true,
-                                )
-
-                                groupsToImport.forEach { group ->
-                                    val importFiles = group.volumes.map { volume ->
-                                        ImportEpub.ImportFile(
-                                            uri = volume.file.uri,
-                                            fileName = volume.file.fileName,
-                                            title = volume.title.ifBlank { suggestedVolumeTitle(volume.file) },
-                                            author = volume.file.author,
-                                            description = volume.file.description,
-                                            coverUri = volume.file.coverUri,
-                                            genres = volume.file.genres,
-                                        )
-                                    }
-
-                                    val combineAsOne = importFiles.size > 1
-                                    val groupTitle = group.title.trim().ifBlank {
-                                        suggestedGroupTitle(group.volumes.map { it.file })
-                                    }
-                                    val groupUnits = if (combineAsOne) 1 else importFiles.size
-
-                                    try {
-                                        val result = importEpub.execute(
-                                            context = context,
-                                            files = importFiles,
-                                            customTitle = groupTitle.ifBlank { null },
-                                            combineAsOne = combineAsOne,
-                                            autoAddToLibrary = autoAddToLibrary,
-                                            categoryId = if (autoAddToLibrary) selectedCategoryId else null,
-                                            forceUniqueFolderName = true,
-                                            onProgress = { current, _, fileName ->
-                                                val normalizedCurrent = if (combineAsOne) {
-                                                    1
-                                                } else {
-                                                    current.coerceAtLeast(1)
-                                                }
-
-                                                importProgress = ImportProgress(
-                                                    current = (completedUnits + normalizedCurrent).coerceAtMost(
-                                                        totalUnits,
-                                                    ),
-                                                    total = totalUnits,
-                                                    currentFileName = fileName.ifBlank { groupTitle },
-                                                    isRunning = true,
+                                importStarted = true
+                                EpubImportJob.start(
+                                    context = context,
+                                    novels = groupsToImport.map { group ->
+                                        EpubImportJob.Novel(
+                                            title = group.title.trim().ifBlank {
+                                                suggestedGroupTitle(group.volumes.map { it.file })
+                                            },
+                                            files = group.volumes.map { volume ->
+                                                ImportEpub.ImportFile(
+                                                    uri = volume.file.uri,
+                                                    fileName = volume.file.fileName,
+                                                    title = volume.title.ifBlank { suggestedVolumeTitle(volume.file) },
+                                                    author = volume.file.author,
+                                                    description = volume.file.description,
+                                                    coverUri = volume.file.coverUri,
+                                                    genres = volume.file.genres,
                                                 )
                                             },
                                         )
-
-                                        successCount += result.successCount
-                                        errors += result.errors
-                                        importedUris += result.importedUris
-                                    } catch (e: Exception) {
-                                        errors += "${groupTitle.ifBlank { "Novel" }}: ${e.message.orEmpty()}"
-                                    }
-
-                                    completedUnits += groupUnits
-                                    importProgress = ImportProgress(
-                                        current = completedUnits.coerceAtMost(totalUnits),
-                                        total = totalUnits,
-                                        currentFileName = groupTitle,
-                                        isRunning = true,
-                                    )
-                                }
-
-                                importProgress = null
-                                importResult = ImportResult(
-                                    successCount = successCount,
-                                    errorCount = errors.size,
-                                    errors = errors,
+                                    },
+                                    addToLibrary = autoAddToLibrary,
+                                    categoryId = selectedCategoryId.takeIf { autoAddToLibrary },
                                 )
-                                successfullyImportedUris = importedUris.distinct()
                             }
                         },
                     )
@@ -602,7 +544,6 @@ private fun ImportSelectionContent(
     volumeGroups: List<VolumeGroupState>,
     expandedTocByVolume: Map<String, Boolean>,
     isParsing: Boolean,
-    pdfProgress: PdfProgress?,
     autoAddToLibrary: Boolean,
     onToggleAutoAddToLibrary: () -> Unit,
     categories: List<Category>,
@@ -646,16 +587,8 @@ private fun ImportSelectionContent(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (pdfProgress == null) {
-                        Text("Reading files...")
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    } else {
-                        Text("Converting ${pdfProgress.fileName}: page ${pdfProgress.page} of ${pdfProgress.pages}")
-                        LinearProgressIndicator(
-                            progress = { pdfProgress.page / pdfProgress.pages.toFloat() },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                    Text("Reading files...")
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
             }
         }
@@ -1117,7 +1050,8 @@ private fun buildTocPreviewSections(totalChapters: Int): List<TocSection> {
 
 @Composable
 private fun ImportProgressContent(
-    progress: ImportProgress,
+    progress: EpubImportJob.Progress,
+    onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -1130,19 +1064,25 @@ private fun ImportProgressContent(
             modifier = Modifier.padding(horizontal = 24.dp),
         ) {
             Text(
-                text = stringResource(TDMR.strings.epub_importing_progress, progress.current, progress.total),
+                text = progress.title,
                 style = MaterialTheme.typography.titleMedium,
             )
-            LinearProgressIndicator(
-                progress = { progress.current.toFloat() / progress.total.toFloat() },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (progress.currentFileName.isNotBlank()) {
-                Text(
-                    text = progress.currentFileName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            if (progress.total == 0) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            } else {
+                LinearProgressIndicator(
+                    progress = { progress.done / progress.total.toFloat() },
+                    modifier = Modifier.fillMaxWidth(),
                 )
+            }
+            Text(text = progress.step)
+            Text(
+                text = "You can leave this screen. The import keeps running.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(onClick = onCancel) {
+                Text(stringResource(MR.strings.action_cancel))
             }
         }
     }
@@ -1235,8 +1175,6 @@ private class VolumeGroupState(
     val volumes = mutableStateListOf<VolumeItemState>().apply { addAll(volumes) }
 }
 
-private data class PdfProgress(val fileName: String, val page: Int, val pages: Int)
-
 private data class TocSection(
     val title: String,
     val indices: List<Int>,
@@ -1326,6 +1264,9 @@ private fun persistImportUriPermissions(context: Context, uris: List<Uri>) {
             resolver.takePersistableUriPermission(uri, readWriteFlags)
         }.recoverCatching {
             resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }.recoverCatching {
+            // A file from another app is only ours while this screen is open, but the import outlives it.
+            context.grantUriPermission(context.packageName, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
     }
 }

@@ -8,13 +8,14 @@ import tachiyomi.domain.chapter.service.getChapterSort
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.applyFilter
 import tachiyomi.source.local.isLocal
+import tachiyomi.source.local.isLocalNovel
 
 /**
  * Applies the view filters to the list of chapters obtained from the database.
  * @return an observable of the list of chapters filtered and sorted.
  */
 fun List<Chapter>.applyFilters(manga: Manga, downloadManager: DownloadManager): List<Chapter> {
-    val isLocalManga = manga.isLocal()
+    val isLocalManga = manga.isLocal() || manga.isLocalNovel()
     val unreadFilter = manga.unreadFilter
     val downloadedFilter = manga.downloadedFilter
     val bookmarkedFilter = manga.bookmarkedFilter
@@ -41,7 +42,7 @@ fun List<Chapter>.applyFilters(manga: Manga, downloadManager: DownloadManager): 
  * @return an observable of the list of chapters filtered and sorted.
  */
 fun List<ChapterList.Item>.applyFilters(manga: Manga): Sequence<ChapterList.Item> {
-    val isLocalManga = manga.isLocal()
+    val isLocalManga = manga.isLocal() || manga.isLocalNovel()
     val unreadFilter = manga.unreadFilter
     val downloadedFilter = manga.downloadedFilter
     val bookmarkedFilter = manga.bookmarkedFilter

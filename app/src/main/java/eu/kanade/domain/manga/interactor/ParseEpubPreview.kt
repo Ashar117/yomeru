@@ -14,6 +14,7 @@ import org.jsoup.nodes.Element
 import tachiyomi.source.local.metadata.fillMetadata
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -25,13 +26,13 @@ class ParseEpubPreview {
         val uri: Uri,
         val fileName: String,
         val title: String,
-        val author: String?,
-        val description: String?,
-        val coverUri: Uri?,
-        val collection: String?,
-        val collectionPosition: Int?,
-        val genres: String?,
-        val tableOfContents: List<String>,
+        val author: String? = null,
+        val description: String? = null,
+        val coverUri: Uri? = null,
+        val collection: String? = null,
+        val collectionPosition: Int? = null,
+        val genres: String? = null,
+        val tableOfContents: List<String> = emptyList(),
     )
 
     private data class CollectionMetadata(
@@ -50,13 +51,8 @@ class ParseEpubPreview {
         val errors: List<String>,
     )
 
-    /** A PDF comes back as an EPUB in the cache, which [ImportEpub] deletes once it is in the library. */
-    suspend fun parseSelected(
-        context: Context,
-        uris: List<Uri>,
-        onPdfPage: (fileName: String, page: Int, pages: Int) -> Unit = { _, _, _ -> },
-    ): Result {
-        val caller = currentCoroutineContext()
+    /** A PDF is only listed by its name here, because [convertPdf] takes minutes for a big one. */
+    fun parseSelected(context: Context, uris: List<Uri>): Result {
         val errors = mutableListOf<String>()
         val files = uris.mapNotNull { uri ->
             runCatching {
@@ -65,69 +61,84 @@ class ParseEpubPreview {
 
                 val isPdf = fileName.endsWith(".pdf", ignoreCase = true) ||
                     context.contentResolver.getType(uri) == "application/pdf"
-                if (!isPdf && !fileName.endsWith(".epub", ignoreCase = true)) {
+                if (isPdf) {
+                    inputStream.close()
+                    val name = fileName.replace(PDF_EXTENSION, "")
+                    return@mapNotNull PreviewFile(uri = uri, fileName = "$name.pdf", title = name)
+                }
+                if (!fileName.endsWith(".epub", ignoreCase = true)) {
                     errors += "Skipped file that is neither PDF nor EPUB: $fileName"
                     inputStream.close()
                     return@mapNotNull null
                 }
 
-                val pdfName = fileName.replace(PDF_EXTENSION, "")
-                val tempFile = if (isPdf) {
-                    inputStream.use {
-                        pdfToEpub(context, it, pdfName) { page, pages ->
-                            caller.ensureActive()
-                            onPdfPage(fileName, page, pages)
-                        }
-                    }
-                } else {
-                    File.createTempFile("epub_import_", ".epub", context.cacheDir).also {
-                        it.outputStream().use { out -> inputStream.copyTo(out) }
-                        inputStream.close()
-                    }
-                }
+                val tempFile = File.createTempFile("epub_import_", ".epub", context.cacheDir)
+                tempFile.outputStream().use { out -> inputStream.copyTo(out) }
+                inputStream.close()
 
-                val uniFile = UniFile.fromFile(tempFile)
-                val epubReader = uniFile!!.epubReader(context)
-
-                val manga = SManga.create()
-                val chapter = SChapter.create()
-                epubReader.fillMetadata(manga, chapter)
-
-                val metadataTitle = runCatching { manga.title }.getOrNull()?.takeIf { it.isNotBlank() }
-                val title = metadataTitle
-                    ?: chapter.name.takeIf { it.isNotBlank() }
-                    ?: fileName.removeSuffix(".epub")
-
-                val collectionMetadata = extractCollectionMetadata(epubReader)
-
-                val coverUri = extractCoverUri(context, epubReader, manga)
-                val tableOfContents = runCatching {
-                    epubReader.getNormalizedTableOfContents()
-                        .map { it.title.trim() }
-                        .filter { it.isNotEmpty() }
-                }.getOrDefault(emptyList())
-
-                epubReader.close()
-                if (!isPdf) tempFile.delete()
-
-                PreviewFile(
-                    uri = if (isPdf) Uri.fromFile(tempFile) else uri,
-                    fileName = if (isPdf) "$pdfName.epub" else fileName,
-                    title = title,
-                    author = manga.author,
-                    description = manga.description,
-                    coverUri = coverUri,
-                    collection = collectionMetadata.collection ?: metadataTitle,
-                    collectionPosition = collectionMetadata.position,
-                    genres = manga.genre,
-                    tableOfContents = tableOfContents,
-                )
+                parseEpub(context, tempFile, uri, fileName).also { tempFile.delete() }
             }.onFailure {
                 errors += "Failed to read the file: ${it.message}"
             }.getOrNull()
         }
 
         return Result(files = files, errors = errors)
+    }
+
+    /** Rebuilds a PDF as an EPUB in the cache, which [ImportEpub] deletes once it is in the library. */
+    suspend fun convertPdf(
+        context: Context,
+        uri: Uri,
+        title: String,
+        onPage: (page: Int, pages: Int) -> Unit,
+    ): PreviewFile {
+        val caller = currentCoroutineContext()
+        val pdf = context.contentResolver.openInputStream(uri) ?: throw IOException("The file can't be opened.")
+        val epub = pdf.use {
+            pdfToEpub(context, it, title) { page, pages ->
+                caller.ensureActive()
+                onPage(page, pages)
+            }
+        }
+        return parseEpub(context, epub, Uri.fromFile(epub), "$title.epub")
+    }
+
+    private fun parseEpub(context: Context, file: File, uri: Uri, fileName: String): PreviewFile {
+        val uniFile = UniFile.fromFile(file)
+        val epubReader = uniFile!!.epubReader(context)
+
+        val manga = SManga.create()
+        val chapter = SChapter.create()
+        epubReader.fillMetadata(manga, chapter)
+
+        val metadataTitle = runCatching { manga.title }.getOrNull()?.takeIf { it.isNotBlank() }
+        val title = metadataTitle
+            ?: chapter.name.takeIf { it.isNotBlank() }
+            ?: fileName.removeSuffix(".epub")
+
+        val collectionMetadata = extractCollectionMetadata(epubReader)
+
+        val coverUri = extractCoverUri(context, epubReader, manga)
+        val tableOfContents = runCatching {
+            epubReader.getNormalizedTableOfContents()
+                .map { it.title.trim() }
+                .filter { it.isNotEmpty() }
+        }.getOrDefault(emptyList())
+
+        epubReader.close()
+
+        return PreviewFile(
+            uri = uri,
+            fileName = fileName,
+            title = title,
+            author = manga.author,
+            description = manga.description,
+            coverUri = coverUri,
+            collection = collectionMetadata.collection ?: metadataTitle,
+            collectionPosition = collectionMetadata.position,
+            genres = manga.genre,
+            tableOfContents = tableOfContents,
+        )
     }
 
     fun defaultCustomTitle(files: List<PreviewFile>): String {

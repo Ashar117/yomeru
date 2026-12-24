@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -67,6 +68,7 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
 import eu.kanade.tachiyomi.ui.manga.ChapterList
 import eu.kanade.tachiyomi.ui.manga.MangaViewModel
+import eu.kanade.tachiyomi.util.chapter.closestTo
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.coroutines.launch
@@ -395,18 +397,12 @@ private fun MangaScreenSmallImpl(
                     scrollScope.launch { chapterListState.animateScrollToItem(0) }
                 },
                 onClickScrollToLastRead = {
-                    val targetChapter = state.chapters.getNextUnread(state.manga)
-                    if (targetChapter != null) {
-                        val targetIndex = listItem.indexOfFirst {
-                            it is ChapterList.Item && it.chapter.id == targetChapter.id
-                        }
-                        if (targetIndex != -1) {
-                            scrollScope.launch {
-                                val halfHeight = chapterListState.layoutInfo.viewportSize.height / 2
-                                chapterListState.animateScrollToItem(targetIndex + 4, scrollOffset = -halfHeight)
-                            }
-                        }
-                    }
+                    val nextUnread = state.chapters.getNextUnread(state.manga)
+                    scrollScope.launch { chapterListState.scrollToChapter(nextUnread, listItem, itemsAbove = 4) }
+                },
+                onGoToChapter = { number ->
+                    val closest = chapters.map { it.chapter }.closestTo(number)
+                    scrollScope.launch { chapterListState.scrollToChapter(closest, listItem, itemsAbove = 4) }
                 },
                 onClickScrollToBottom = {
                     scrollScope.launch { chapterListState.animateScrollToItem(listItem.size + 3) }
@@ -701,18 +697,12 @@ fun MangaScreenLargeImpl(
                     scrollScope.launch { chapterListState.animateScrollToItem(0) }
                 },
                 onClickScrollToLastRead = {
-                    val targetChapter = state.chapters.getNextUnread(state.manga)
-                    if (targetChapter != null) {
-                        val targetIndex = listItem.indexOfFirst {
-                            it is ChapterList.Item && it.chapter.id == targetChapter.id
-                        }
-                        if (targetIndex != -1) {
-                            scrollScope.launch {
-                                val halfHeight = chapterListState.layoutInfo.viewportSize.height / 2
-                                chapterListState.animateScrollToItem(targetIndex + 1, scrollOffset = -halfHeight)
-                            }
-                        }
-                    }
+                    val nextUnread = state.chapters.getNextUnread(state.manga)
+                    scrollScope.launch { chapterListState.scrollToChapter(nextUnread, listItem, itemsAbove = 1) }
+                },
+                onGoToChapter = { number ->
+                    val closest = chapters.map { it.chapter }.closestTo(number)
+                    scrollScope.launch { chapterListState.scrollToChapter(closest, listItem, itemsAbove = 1) }
                 },
                 onClickScrollToBottom = {
                     scrollScope.launch { chapterListState.animateScrollToItem(listItem.size) }
@@ -968,6 +958,12 @@ private fun SharedMangaBottomActionMenu(
             }
         },
     )
+}
+
+/** Brings [chapter] to the middle of the screen. */
+private suspend fun LazyListState.scrollToChapter(chapter: Chapter?, items: List<ChapterList>, itemsAbove: Int) {
+    val index = items.indexOfFirst { it is ChapterList.Item && it.chapter.id == chapter?.id }
+    if (index != -1) animateScrollToItem(index + itemsAbove, scrollOffset = -layoutInfo.viewportSize.height / 2)
 }
 
 private fun LazyListScope.sharedChapterItems(

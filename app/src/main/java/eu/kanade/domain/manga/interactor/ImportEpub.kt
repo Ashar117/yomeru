@@ -12,6 +12,7 @@ import tachiyomi.domain.category.interactor.SetMangaCategories
 import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.interactor.GetMangaByUrlAndSourceId
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
+import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.manga.repository.MangaRepository
 import tachiyomi.domain.source.service.SourceManager
@@ -51,6 +52,7 @@ class ImportEpub(
         val errorCount: Int,
         val errors: List<String>,
         val importedUris: List<Uri>,
+        val mangaIds: List<Long> = emptyList(),
     )
 
     suspend fun execute(
@@ -196,8 +198,9 @@ class ImportEpub(
             }
         }
 
+        val mangaIds = mutableListOf<Long>()
         if (autoAddToLibrary) {
-            errors += registerImportedLocalNovels(importedNovelUrls.distinct(), categoryId)
+            errors += registerImportedLocalNovels(importedNovelUrls.distinct(), categoryId, mangaIds)
         }
 
         Result(
@@ -205,6 +208,7 @@ class ImportEpub(
             errorCount = errors.size,
             errors = errors,
             importedUris = importedUris.distinct(),
+            mangaIds = mangaIds,
         )
     }
 
@@ -217,6 +221,7 @@ class ImportEpub(
     private suspend fun registerImportedLocalNovels(
         importedNovelUrls: List<String>,
         categoryId: Long?,
+        mangaIds: MutableList<Long>,
     ): List<String> {
         if (importedNovelUrls.isEmpty()) return emptyList()
 
@@ -231,17 +236,11 @@ class ImportEpub(
                         title = localUrl
                         url = localUrl
                     }
-                    networkToLocalManga(placeholder.toDomainManga(LOCAL_NOVEL_SOURCE_ID, isNovel = true))
+                    networkToLocalManga(
+                        placeholder.toDomainManga(LOCAL_NOVEL_SOURCE_ID, isNovel = true)
+                            .copy(chapterFlags = Manga.CHAPTER_SORT_ASC),
+                    )
                 }
-
-                mangaRepository.update(
-                    MangaUpdate(
-                        id = manga.id,
-                        favorite = true,
-                        dateAdded = System.currentTimeMillis(),
-                        isNovel = true,
-                    ),
-                )
 
                 val update = source.getMangaUpdate(
                     manga.toSManga(),
@@ -252,6 +251,16 @@ class ImportEpub(
                 updateManga.awaitUpdateFromSource(manga, update.manga, manualFetch = true)
                 syncChaptersWithSource.await(update.chapters, manga, source, manualFetch = true)
 
+                mangaRepository.update(
+                    MangaUpdate(
+                        id = manga.id,
+                        favorite = true,
+                        // Chapters get dates up to this, and later ones than the book count as updates
+                        dateAdded = System.currentTimeMillis() + update.chapters.size,
+                        isNovel = true,
+                    ),
+                )
+
                 val updatedManga = mangaRepository.getMangaById(manga.id)
                 getLibraryManga.addToLibrary(updatedManga.id)
                 getLibraryManga.applyMangaDetailUpdate(updatedManga.id) { updatedManga }
@@ -259,6 +268,7 @@ class ImportEpub(
                 if (categoryId != null && categoryId != 0L) {
                     setMangaCategories.await(manga.id, listOf(categoryId))
                 }
+                mangaIds += manga.id
             } catch (e: Exception) {
                 errors.add("$localUrl: ${e.message}")
             }

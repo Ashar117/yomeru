@@ -1,0 +1,221 @@
+package eu.kanade.tachiyomi.data.epub
+
+import android.app.PendingIntent
+import android.content.Context
+import android.content.pm.ServiceInfo
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.ForegroundInfo
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkerParameters
+import eu.kanade.domain.manga.interactor.ImportEpub
+import eu.kanade.domain.manga.interactor.ParseEpubPreview
+import eu.kanade.tachiyomi.data.notification.NotificationReceiver
+import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.util.system.cancelNotification
+import eu.kanade.tachiyomi.util.system.notificationBuilder
+import eu.kanade.tachiyomi.util.system.notify
+import eu.kanade.tachiyomi.util.system.setForegroundSafely
+import eu.kanade.tachiyomi.util.system.workManager
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
+import logcat.LogPriority
+import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.util.system.logcat
+import tachiyomi.i18n.MR
+
+/** Turns picked PDFs into EPUBs and adds all picked books, also after the import screen is gone. */
+class EpubImportJob(private val context: Context, workerParams: WorkerParameters) :
+    CoroutineWorker(context, workerParams) {
+
+    data class Novel(val title: String, val files: List<ImportEpub.ImportFile>)
+
+    /** Without a [total] nobody knows yet how long it takes. */
+    data class Progress(val title: String, val step: String, val done: Int = 0, val total: Int = 0)
+
+    private class Request(val novels: List<Novel>, val addToLibrary: Boolean, val categoryId: Long?)
+
+    private val importEpub = ImportEpub()
+    private val parser = ParseEpubPreview()
+
+    private val openApp = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
+        PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    private val progressNotification = context.notificationBuilder(Notifications.CHANNEL_MASS_IMPORT) {
+        setSmallIcon(android.R.drawable.stat_sys_download)
+        setContentTitle("Importing")
+        setContentIntent(openApp)
+        setOngoing(true)
+        setOnlyAlertOnce(true)
+        addAction(
+            android.R.drawable.ic_menu_close_clear_cancel,
+            context.stringResource(MR.strings.action_cancel),
+            context.workManager.createCancelPendingIntent(id),
+        )
+    }
+    private var notifiedAt = 0L
+
+    override suspend fun doWork(): Result {
+        val current = request
+        return try {
+            if (current == null) {
+                // The files of the import that was cut off are still there
+                context.cacheDir.listFiles { file ->
+                    file.name.startsWith("pdf_import_") || file.name.startsWith("PDFBox")
+                }?.forEach { it.delete() }
+                notifyDone("Import stopped", "Android closed Yomeru before the import was done. Please start it again.")
+                return Result.failure()
+            }
+            setForegroundSafely()
+            val result = withContext(Dispatchers.IO) { import(current) }
+            val title = when (result.successCount) {
+                0 -> "Import failed"
+                1 -> "Your book is ready"
+                else -> "${result.successCount} books are ready"
+            }
+            notifyDone(
+                title = title,
+                text = result.errors.joinToString("\n").ifEmpty { current.novels.joinToString { it.title } },
+                mangaId = result.mangaIds.singleOrNull(),
+            )
+            results.emit(result)
+            Result.success()
+        } finally {
+            if (request === current) {
+                request = null
+                progress.value = null
+            }
+            context.cancelNotification(Notifications.ID_BOOK_IMPORT_PROGRESS)
+        }
+    }
+
+    private suspend fun import(request: Request): ImportEpub.Result {
+        val errors = mutableListOf<String>()
+        val done = request.novels.mapNotNull { novel ->
+            val files = novel.files.mapNotNull { file ->
+                if (file.fileName.endsWith(".pdf")) convert(file, errors) else file
+            }
+            currentCoroutineContext().ensureActive()
+            if (files.isEmpty()) return@mapNotNull null
+
+            show(Progress(novel.title, "Adding the book"), now = true)
+            // This is quick, and stopping halfway would leave half a book in the library.
+            withContext(NonCancellable) {
+                try {
+                    importEpub.execute(
+                        context = context,
+                        files = files,
+                        customTitle = novel.title,
+                        combineAsOne = files.size > 1,
+                        autoAddToLibrary = request.addToLibrary,
+                        categoryId = request.categoryId,
+                        forceUniqueFolderName = true,
+                        onProgress = { _, _, _ -> },
+                    )
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e) { "Import of ${novel.title} failed" }
+                    errors += "${novel.title}: ${e.message.orEmpty()}"
+                    null
+                }
+            }
+        }
+        errors += done.flatMap { it.errors }
+        return ImportEpub.Result(
+            successCount = done.sumOf { it.successCount },
+            errorCount = errors.size,
+            errors = errors,
+            importedUris = done.flatMap { it.importedUris }.distinct(),
+            mangaIds = done.flatMap { it.mangaIds },
+        )
+    }
+
+    private suspend fun convert(file: ImportEpub.ImportFile, errors: MutableList<String>): ImportEpub.ImportFile? {
+        show(Progress(file.title, "Opening the PDF"), now = true)
+        return try {
+            val epub = parser.convertPdf(context, file.uri, file.title) { page, pages ->
+                show(Progress(file.title, "Page %,d of %,d".format(page, pages), page, pages), now = page == pages)
+            }
+            file.copy(
+                uri = epub.uri,
+                fileName = epub.fileName,
+                author = epub.author,
+                description = epub.description,
+                coverUri = epub.coverUri,
+                genres = epub.genres,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            logcat(LogPriority.ERROR, e) { "Conversion of ${file.fileName} failed" }
+            errors += "${file.fileName}: ${e.message}"
+            null
+        }
+    }
+
+    private fun show(current: Progress, now: Boolean = false) {
+        progress.value = current
+        if (!now && System.currentTimeMillis() - notifiedAt < PROGRESS_NOTIFY_INTERVAL_MS) return
+        notifiedAt = System.currentTimeMillis()
+        progressNotification
+            .setContentTitle(current.title)
+            .setContentText(current.step)
+            .setProgress(current.total, current.done, current.total == 0)
+        context.notify(Notifications.ID_BOOK_IMPORT_PROGRESS, progressNotification.build())
+    }
+
+    private fun notifyDone(title: String, text: String, mangaId: Long? = null) {
+        context.notify(Notifications.ID_BOOK_IMPORT_COMPLETE, Notifications.CHANNEL_MASS_IMPORT) {
+            setSmallIcon(android.R.drawable.stat_sys_download_done)
+            setContentTitle(title)
+            setContentText(text)
+            setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            setContentIntent(mangaId?.let { NotificationReceiver.openEntryPendingActivity(context, it) } ?: openApp)
+            setAutoCancel(true)
+        }
+    }
+
+    override suspend fun getForegroundInfo() = ForegroundInfo(
+        Notifications.ID_BOOK_IMPORT_PROGRESS,
+        progressNotification.build(),
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+        } else {
+            0
+        },
+    )
+
+    companion object {
+        private const val TAG = "EpubImport"
+        private const val PROGRESS_NOTIFY_INTERVAL_MS = 500L
+
+        // Kept in memory only, so a PDF that crashes the app isn't tried again at every start.
+        @Volatile
+        private var request: Request? = null
+
+        val progress = MutableStateFlow<Progress?>(null)
+
+        /** Only reaches a screen that is open when the import ends. The notification tells everyone else. */
+        val results = MutableSharedFlow<ImportEpub.Result>()
+
+        fun start(context: Context, novels: List<Novel>, addToLibrary: Boolean, categoryId: Long?) {
+            request = Request(novels, addToLibrary, categoryId)
+            progress.value = Progress(novels.first().title, "Starting")
+            val work = OneTimeWorkRequestBuilder<EpubImportJob>().addTag(TAG).build()
+            context.workManager.enqueueUniqueWork(TAG, ExistingWorkPolicy.APPEND_OR_REPLACE, work)
+        }
+
+        fun stop(context: Context) {
+            context.workManager.cancelUniqueWork(TAG)
+            progress.value = null
+        }
+    }
+}

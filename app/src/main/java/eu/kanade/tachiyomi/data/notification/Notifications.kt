@@ -81,6 +81,8 @@ object Notifications {
     const val CHANNEL_MASS_IMPORT = "mass_import_channel"
     const val ID_MASS_IMPORT_PROGRESS = -601
     const val ID_MASS_IMPORT_COMPLETE = -602
+    const val ID_BOOK_IMPORT_PROGRESS = -603
+    const val ID_BOOK_IMPORT_COMPLETE = -604
 
     /**
      * Notification channel and ids used by translation.
