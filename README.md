@@ -11,7 +11,7 @@ One Android app for light novels, manga and manhwa.
 - **Account:** sign in once, and after a new install or on a new phone everything is back. It lives in your own Google Drive or another cloud of yours, not on a server of ours.
 - **AI access:** let Claude, or an AI that runs on your own computer, see what you read, sort your books and answer questions about them.
 
-**[Download Yomeru 1.1.0](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.0.apk)** (75 MB)
+**[Download Yomeru 1.1.1](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.1.apk)** (75 MB)
 
 Needs Android 8.0 or later. Yomeru comes with no sources and hosts no content.
 
@@ -112,6 +112,7 @@ Good to know:
 
 Every version stays here, as an app to install and as the code it was built from.
 
+- **1.1.1**, 25 December 2026: a new logo, an open book in front of a golden moon. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.1.apk), [code](https://github.com/Ashar117/yomeru/tree/872cc2b2b94f2ef5bfff9fae6b022745bf102f67)
 - **1.1.0**, 25 December 2026: sign in with Google or another cloud of yours and get everything back on a new phone, sync between phones, AI access, and a new logo. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.0.apk), [code](https://github.com/Ashar117/yomeru/tree/2944e3850c33c302ff77c02507661ed1face8fca)
 - **1.0.3**, 24 December 2026: highlights, time left in the chapter and the book, a sleep timer for reading aloud, reading aloud goes on when the phone is locked, slide to select in the library and in Updates. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.0.3.apk), [code](https://github.com/Ashar117/yomeru/tree/1393ddd22478d7fd285c32f214b8e5ef04f8c92a)
 - **1.0.2**, 24 December 2026: imports go on in the background, imported books start with chapter 1, jump to a chapter by its number. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.0.2.apk), [code](https://github.com/Ashar117/yomeru/tree/ce8d673a5fc2e6a3ee9988a1cc5e714f9a5224f8)
