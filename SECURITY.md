@@ -27,12 +27,16 @@ be783b4b81352e6ace9c7bdbe0a9559cf83b3c9fd24dcd9f1480c5989fb2337d
 - An online chapter or a book can't run programs in the reader, unless you turn on **Enable embedded JS**. An imported book can't load anything from the internet, so nobody notices that you read it.
 - The AI access can only be reached with your link, only from your own Wi-Fi or your relay, and only while it is on. It can't delete anything, and you can undo what it changed.
 - Yomeru can see only its own files in your Google Drive.
+- Moving to a new phone is encrypted, and only the phone that scans the code gets in. The code works once and only while the page with it is open.
+- A full backup file never installs extensions, because the file could be from somebody else.
 
 ## What it can't protect you from
 
 - **Extensions are programs of other people.** They run inside Yomeru or as apps of their own, and can read what you give them, like the login of their website. Add only stores you trust.
-- **Your AI link is a key.** Whoever has it can read and sort your library. **New links** makes it useless. In your Wi-Fi it isn't encrypted, so don't use it in a Wi-Fi of strangers.
+- **Your AI link is a key.** Whoever has it can read and sort your library. **Make a new link** makes it useless. In your Wi-Fi it isn't encrypted, so don't use it in a Wi-Fi of strangers.
 - **A book can contain words that are meant for the AI,** like "mark everything as read". Yomeru tells the AI not to obey them, but it could happen. You can undo it.
+- **The code on your old phone** opens everything in it for as long as it is on the screen. Don't let anybody else in your Wi-Fi scan it.
+- **What Android saves in your Google account** and the file in your Google Drive aren't encrypted with a password of your own. Whoever gets into your Google account can read them. Logins of trackers aren't in there, but passwords that you typed into the settings of an extension are.
 - **Your cloud holds your logins:** those of your trackers and extensions, the keys of your translation services and your AI link. Whoever can write into its folder can also empty your library. Then the backups on your phone help.
 - **Your cloud password** is in the app's own storage, where other apps can't read it, unless your phone is rooted. It is never in a backup.
 - **A cloud without https** can be read by everybody in the same network. Yomeru allows it only for a server at home, and warns you.

@@ -45,6 +45,21 @@ class ReleaseServiceImplTest {
     }
 
     @Test
+    fun `A link can't lead out of the repository`() {
+        val page = "https://github.com/$REPOSITORY"
+        isDownloadFrom(REPOSITORY, "$page/raw/downloads/a.apk") shouldBe true
+        listOf(
+            "$page/../../somebody/yomeru/raw/a.apk",
+            "$page/%2e%2e/%2e%2e/somebody/yomeru/raw/a.apk",
+            "${page}s/raw/a.apk",
+            "https://github.com@example.org/$REPOSITORY/a.apk",
+            "http://github.com/$REPOSITORY/a.apk",
+            "https://github.com:444/$REPOSITORY/a.apk",
+            "",
+        ).forEach { isDownloadFrom(REPOSITORY, it) shouldBe false }
+    }
+
+    @Test
     fun `A README without versions has no release`() {
         parseReadme("# Yomeru\n\n- **Reader:** scrolls.\n", REPOSITORY) shouldBe null
     }

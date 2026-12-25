@@ -8,8 +8,9 @@ One Android app for light novels, manga and manhwa.
 - **Online:** add extensions the way you do in Mihon or Tachiyomi, then browse, read and download novels and manga. LNReader plugins work too.
 - **Reader:** scroll straight from one chapter into the next, auto-scroll, a night mode button, highlights, time left in the chapter and the book, twelve fonts with OpenDyslexic among them, sizes and themes, read aloud with a sleep timer, translation, and it remembers where you stopped. Page turning is there too, but still experimental.
 - **Library:** categories, reading history, new chapter checks, trackers and backups.
-- **Account:** sign in once, and after a new install or on a new phone everything is back. It lives in your own Google Drive or another cloud of yours, not on a server of ours.
-- **AI access:** let Claude, or an AI that runs on your own computer, see what you read, sort your books and answer questions about them.
+- **New phone:** the old one shows a code, the new one scans it, and everything comes over. No account, no cable, no cloud.
+- **Backup:** your phone keeps a copy of your library in your own Google account, and if you like, Yomeru keeps all your books in your Google Drive too. An account that syncs between phones is there as well, but nobody needs one to read.
+- **AI access:** let Claude, or an AI that runs on your own computer, see what you read, sort your books and answer questions about them. It takes a code and a double-click.
 
 **[Download Yomeru 1.1.2](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.2.apk)** (72 MB)
 
@@ -17,9 +18,9 @@ Needs Android 8.0 or later. Yomeru comes with no sources and hosts no content.
 
 ## Getting started
 
-1. Open Yomeru. The first page asks where you want to start: sign in, read a book you have, or find something online. Nothing on it is a must. **More**, **Help** tells you where everything is later.
+1. Open Yomeru. The first page asks where you want to start: read a book you have, find something online, or bring everything over from another phone. You don't need an account, and nothing on that page is a must. **More**, **Help** tells you where everything is later.
 2. **Read a file:** in **Library**, tap **Import books** (in the menu once you have some). You can also open or share a file to Yomeru from any other app. The import goes on when you leave the app, and a notification tells you when the book is ready.
-3. **Read online:** open **Browse**, then **Novel Extensions** or **Manga Extensions**, then **Extension stores**. Tap **+** and add the link of a store you trust. Yomeru takes the same links as LNReader, Mihon and Tachiyomi. Install an extension from it, then open it under **Novel Sources** or **Manga Sources**.
+3. **Read online:** open **Browse**, then **Novel Extensions** or **Manga Extensions**, tap **Add a store**, and paste the link of a store you trust. Yomeru takes the links for LNReader, Mihon and Tachiyomi, the **Add** buttons of their websites, and the page of a store on GitHub, and shows you what is in it before you add it. Install an extension from it, then open it under **Novel Sources** or **Manga Sources**. For another store later, tap **Extension stores**, then **+**.
 4. **Read offline:** tap the download arrow next to a chapter. Downloads wait for Wi-Fi unless you turn that off in **More**, **Settings**, **Downloads**. If the queue says it is paused, open it and tap **Resume**.
 5. **Read at night:** tap the page, then the moon. To make the whole app dark, use **More**, **Settings**, **Appearance**.
 6. **Change the font:** open **More**, **Settings**, **Novel Reader**, **Font family**. **+** adds your own font or one from Google Fonts.
@@ -28,16 +29,34 @@ Needs Android 8.0 or later. Yomeru comes with no sources and hosts no content.
 9. **Listen:** tap the page, then the speaker. Play reads the chapter from its beginning, the eye reads from the page you are on. It reads on when the phone is locked. The moon next to the play button is a sleep timer.
 10. **Mark many chapters at once:** on a book's page, hold a chapter and slide up or down, then use the bar at the bottom. To reach far, hold the first chapter, scroll or jump, and hold the last one. The button at the top selects all. Sliding works in the library and in **Updates** too.
 11. **Jump to a chapter:** tap **#** at the top of a book's page and type the number.
-12. **Keep everything:** sign in on the first page, or later under **More**, **Account and AI**. [More about it](#account-and-sync)
-13. **Without an account:** your library is only on this phone, and if you delete the app, Android deletes it too, unless you tick that it should keep the app's data (Android 10 and later). To be safe, choose a folder of your own under **More**, **Settings**, **Data and storage**, best before you add books. Yomeru saves a backup into its folder every 12 hours and keeps the last four. It holds your library, read marks, history, highlights and settings, but not the books. For a new phone, copy the whole folder over, choose it there, then restore the newest file in `autobackup` on the same page.
+12. **See what you read:** **More**, **Statistics** shows your reading time by day, week and month, the books it went into, and which ones you finished, put aside or never opened.
+13. **Settings:** you see what most people need. **Expert options** at the end of the list shows all the others.
+14. **Keep everything:** see [Backup and a new phone](#backup-and-a-new-phone).
 
 A PDF that has its own list of chapters keeps it. Otherwise Yomeru looks for the titles in the text. Scanned PDFs, which are only pictures of pages, can't be converted.
 
 Web pages work as `.html` and as `.mhtml`, which is what Chrome on a phone saves with **Download page**. Yomeru takes the text out of the page and cuts it at its chapter titles. Pictures come along if they are inside the file, as in `.mhtml`. If you saved a page per chapter, name them like `My Novel Chapter 1.html` and pick them all at once, and they become one book.
 
+## Backup and a new phone
+
+All of this is under **More**, **Backup, account and AI**. You can use one of them, or all.
+
+| | What it keeps | What you do |
+| --- | --- | --- |
+| **Move to a new phone** | Everything: library, books, reading places, highlights, settings, downloads, extensions and logins | On the old phone tap **This is my old phone**, on the new one **This is my new phone**, and scan the code. Both have to be in the same Wi-Fi, and nothing goes through the internet |
+| **Keep my library in my Google account** | Library, reading places, history, highlights and settings, but not the files of your books | Nothing, it is on. It needs the backup of the phone itself, which Yomeru tells you if it is off. After a new install, the first page offers to bring your library back |
+| **Save everything to Google Drive** | The same, and all your books | Tap it, open the menu ≡ in the page that comes up, and pick Drive. Yomeru renews that one file once a day on Wi-Fi. To bring it back, tap **Restore a backup** on the first page and pick the file |
+| **An account** | The same, and it stays the same on all your phones | See [Account and sync](#account-and-sync) |
+
+Good to know:
+
+- Whatever is on the new phone already stays there.
+- Android decides when it saves your library to Google: about once a day, while the phone charges, sleeps and is on Wi-Fi.
+- Besides that, Yomeru saves a backup into its own folder every 12 hours and keeps the last four. Choose a folder of your own for it under **More**, **Settings**, **Data and storage**, because Android deletes the other one together with the app.
+
 ## Account and sync
 
-Sign in under **More**, **Account and AI**. From then on your cloud has your library, categories, read marks and reading places, history, highlights, settings, and the books you imported.
+Create an account or sign in under **More**, **Backup, account and AI**, or on the first page. From then on your cloud has your library, categories, read marks and reading places, history, highlights, settings, and the books you imported.
 
 - **New phone, or you deleted the app:** install Yomeru and sign in on the first page. Do this before you add books.
 - **Two phones:** sign in on both. Changes from both come together, and if you read the same book on both, the farther place counts.
@@ -48,14 +67,11 @@ These don't come along: extension apps (install them again, the links of your st
 
 Don't share the folder `Yomeru` of your cloud with anybody. The logins of your trackers are in it.
 
-There are two kinds of account:
-
-- **Google:** pick your account, done. Yomeru can only see the files it made itself. Google first wants to know the app, see [Google sign-in](#google-sign-in).
-- **E-mail and password:** works right away with [Koofr](https://koofr.eu), which has 10 GB for free. Yomeru shows you the three steps: make an account, create an [app password](https://app.koofr.net/app/admin/preferences/password), and fill it in together with your e-mail. Nextcloud, your own server and every other cloud that speaks WebDAV work too, with **I use another cloud or my own server**.
+The account is with [Koofr](https://koofr.eu), which has 10 GB for free and wants no card. **Create a free account** shows you the three steps: make the account, create an [app password](https://app.koofr.net/app/admin/preferences/password), and fill it in together with your e-mail. With **I have an account**, Nextcloud, your own server and every other cloud that speaks WebDAV work too.
 
 ### Google sign-in
 
-Google only signs people in to apps that somebody has registered. One person has to do this once, then it works for everybody who installs this app:
+Signing in with Google is built in, but hidden, because Google only signs people in to apps that somebody has registered. One person has to do this once, then it works for everybody who installs this app:
 
 1. Create a project in the [Google Cloud console](https://console.cloud.google.com/projectcreate). The name doesn't matter, and it costs nothing.
 2. Turn on the [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) for it.
@@ -70,44 +86,34 @@ app.yomeru
 66:4E:0E:94:63:13:93:E8:29:88:08:23:A1:1F:11:49:90:7B:56:B1
 ```
 
-Nothing has to be copied into the app. It can take some minutes until Google knows about it. If you build Yomeru yourself, use the SHA-1 of your own key.
+Then set `IS_REGISTERED` in [GoogleDrive.kt](app/src/main/java/app/yomeru/cloud/GoogleDrive.kt) to `true` and build a new version, and **Sign in with Google** shows up. It can take some minutes until Google knows about the app. If you build Yomeru yourself, use the SHA-1 of your own key.
 
 ## AI access
 
-Turn it on under **More**, **Account and AI**. An AI with your link can list your books and chapters, read them, search in them, see your highlights and history, create categories, move books, mark chapters and write notes. It can't delete anything. Everything it changes is listed on the same page, where you can undo it.
+Turn it on under **More**, **Backup, account and AI**, **AI access**. An AI with your link can list your books and chapters, read them, search in them, see your highlights and history, create categories, move books, mark chapters and write notes. It can't delete anything. Everything it changes is listed on the same page, where you can undo it.
 
 Ask things like "Which books did I stop halfway?", "Sort my library by genre", "Mark everything up to chapter 120 as read" or "What happened in the last five chapters I read?"
 
-**With an AI on your computer,** in the same Wi-Fi as your phone, use the **Link for this Wi-Fi**.
+**With an AI on your computer,** in the same Wi-Fi as your phone:
 
-- [LM Studio](https://lmstudio.ai/docs/app/mcp), for models that run on your own computer: open **Program**, **Install**, **Edit mcp.json** and add
+1. On the computer, open the address that Yomeru shows, and type the code next to it.
+2. Pick your AI. The page has a file for the Claude app, which you open and install, a button for [LM Studio](https://lmstudio.ai), whose AIs run on your own computer, the command for Claude Code, and the link for every other app that speaks MCP.
 
-  ```json
-  {
-    "mcpServers": {
-      "yomeru": { "url": "YOUR LINK" }
-    }
-  }
-  ```
+Yomeru shows when an AI last asked for something, so you see that it works.
 
-- Claude Code:
-
-  ```bash
-  claude mcp add --transport http yomeru "YOUR LINK"
-  ```
-
-**With Claude on the web, on the computer and on the phone** you need a link that works from the internet. A small relay makes one. It runs in your own free Cloudflare account and passes on what Claude and your phone say to each other. Your library isn't stored there.
+**With Claude on the web and on your phone** you need a link that works from the internet. A small relay makes one. It runs in your own free Cloudflare account and passes on what Claude and your phone say to each other. Your library isn't stored there.
 
 1. Press this button and follow it. It asks for a Cloudflare and a GitHub account.
 
    [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Ashar117/yomeru/tree/main/server)
 
 2. Open the address you get, which ends in `workers.dev`. Type what it says into Yomeru as **Address of your relay**.
-3. Copy the **Link for anywhere** from Yomeru. In [Claude](https://claude.ai/customize/connectors), add a custom connector with it. The free plan of Claude has room for one.
+3. Tap **Copy the link** in Yomeru. In [Claude](https://claude.ai/customize/connectors), add a custom connector with it. The free plan of Claude has room for one.
 
 Good to know:
 
-- Whoever has the link can use your library. **New links** locks everybody out.
+- Whoever has the link can use your library. **Make a new link** locks everybody out.
+- If your computer can't find the phone any more, your router gave it a new address. Do the two steps again.
 - A relay doesn't update itself. One you made before 1.1.2 still works, but press the button again to get the safer one, and type its address into Yomeru.
 - What an AI reads goes to the company that runs it, and stays at home only with a model on your own computer.
 - It works while the notification **AI access is on** is there. After a long time with the screen off, a phone falls asleep. Then turn the screen on and ask again.
@@ -131,7 +137,7 @@ Every version stays here, as an app to install and as the code it was built from
 - **The base**, 23 December 2026: Tsundoku v0.3.4, unchanged. [Code](https://github.com/Ashar117/yomeru/tree/1d5a1092c8c6df917f04a9c25c41504ad77b71d9)
 - **0.1.0**, 23 December 2026: the first try, a PDF to EPUB converter that needed another app to read with. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-0.1.0.apk), [code](https://github.com/Ashar117/yomeru/tree/4dd485a76ce1f57066f984d3d81fbbcbd5f7de09)
 
-From 1.1.2 on, Yomeru tells you when there is a newer version and installs it if you want. It installs over the older one and keeps everything. To go back to an older one, make a backup, remove Yomeru, install the old version, choose a folder and restore the backup.
+Yomeru tells you when there is a newer version, from 1.1.3 on with a notification too. It never updates by itself: choose **Update**, **Later** or **Skip this version**. You can turn the messages off under **More**, **About**. A new version installs over the older one and keeps everything. To go back to an older one, make a backup, remove Yomeru, install the old version, choose a folder and restore the backup.
 
 ## Build
 
@@ -145,12 +151,12 @@ The apps are written to `app/build/outputs/apk/release/`.
 They are signed with the debug key of the computer that built them, unless a `keystore.properties` file names another key.
 Android only installs an update that has the same key as the app it replaces.
 
-The accounts are in `app/src/main/java/app/yomeru/cloud`. To add another kind, implement `CloudStorage` and put it into the list in `CloudAccount`. The AI access is in `app/src/main/java/app/yomeru/ai`, its tools in `LibraryTools`, and the relay in [`server`](server).
+Most of what Yomeru adds is in `app/src/main/java/app/yomeru`: the import in `pdf`, the accounts in `cloud`, the move to a new phone in `move`, the backups to Google in `backup`, and the AI access in `ai`, with its tools in `LibraryTools` and the relay in [`server`](server). To add another kind of account, implement `CloudStorage` and put it into the list in `CloudAccount`.
 
 ## Credits
 
 Yomeru is a changed version of [Tsundoku](https://github.com/tsundoku-otaku/tsundoku) v0.3.4, which is built on [Mihon](https://github.com/mihonapp/mihon) and Tachiyomi.
-Nearly everything here is their work. Yomeru adds PDF import, a night mode button, highlights in the text, time left, a sleep timer, sliding to select, the account with its sync and AI access, closes some security holes, fixes some bugs in the reader, and changes the name, icon, links and some defaults.
+Nearly everything here is their work. Yomeru adds PDF import, a night mode button, highlights in the text, time left, reading time by day and book, a sleep timer, sliding to select, moving to a new phone, the account with its sync and AI access, closes some security holes, fixes some bugs in the reader, and changes the name, icon, links and some defaults.
 Please don't report problems with Yomeru to them.
 Tracker logins still use the API registrations of those projects.
 

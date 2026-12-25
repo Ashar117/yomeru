@@ -1,0 +1,83 @@
+package eu.kanade.tachiyomi.data.updater
+
+import eu.kanade.domain.base.BasePreferences
+import io.kotest.matchers.shouldBe
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.Test
+import tachiyomi.core.common.preference.InMemoryPreferenceStore
+import tachiyomi.domain.release.interactor.GetApplicationRelease
+import tachiyomi.domain.release.model.Release
+import tachiyomi.domain.release.service.ReleaseService
+
+class AppUpdateCheckerTest {
+
+    private val store = InMemoryPreferenceStore()
+    private val nextCheck = store.getLong("next", 0)
+    private val messages = store.getBoolean("messages", true)
+    private val hasStarted = store.getBoolean("onboarding", true)
+    private var newest = "98.0"
+
+    private val checker = AppUpdateChecker(
+        GetApplicationRelease(
+            object : ReleaseService {
+                override suspend fun latest(arguments: GetApplicationRelease.Arguments) = Release(newest, "", "", "")
+            },
+        ),
+        mockk<BasePreferences> {
+            every { nextAppUpdateCheck } returns nextCheck
+            every { appUpdateMessages } returns messages
+            every { shownOnboardingFlow } returns hasStarted
+            every { skippedAppVersion } returns store.getString("skipped", "")
+        },
+    )
+
+    private fun tellsAboutIt(isAsked: Boolean = false) = runBlocking {
+        checker.checkForUpdate(forceCheck = isAsked) is GetApplicationRelease.Result.NewUpdate
+    }
+
+    private fun waitDays(days: Int) = nextCheck.set(nextCheck.get() - days * 24 * 60 * 60 * 1000L)
+
+    @Test
+    fun `one message, then three days of peace`() {
+        tellsAboutIt() shouldBe true
+        tellsAboutIt() shouldBe false
+        waitDays(2)
+        tellsAboutIt() shouldBe false
+        waitDays(1)
+        tellsAboutIt() shouldBe true
+        // Somebody who asks always gets an answer.
+        tellsAboutIt(isAsked = true) shouldBe true
+    }
+
+    @Test
+    fun `a skipped version stays quiet, the next one doesn't`() {
+        tellsAboutIt() shouldBe true
+        checker.skip("98.0")
+        waitDays(3)
+        tellsAboutIt() shouldBe false
+        tellsAboutIt(isAsked = true) shouldBe true
+        newest = "99.0"
+        waitDays(3)
+        tellsAboutIt() shouldBe true
+    }
+
+    @Test
+    fun `later takes a skip back`() {
+        checker.skip("98.0")
+        checker.remindLater()
+        tellsAboutIt() shouldBe false
+        waitDays(3)
+        tellsAboutIt() shouldBe true
+    }
+
+    @Test
+    fun `nothing without the messages, and nothing before the first page is done`() {
+        messages.set(false)
+        tellsAboutIt() shouldBe false
+        messages.set(true)
+        hasStarted.set(false)
+        tellsAboutIt() shouldBe false
+    }
+}

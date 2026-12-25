@@ -58,7 +58,7 @@ import java.io.OutputStream
 import kotlin.math.floor
 import kotlin.time.Duration.Companion.seconds
 
-/** Lets the new phone in for as long as the page is open. */
+/** Lets the new phone in for as long as the page is open, or until everything has arrived there. */
 class OldPhoneViewModel : StateViewModel<OldPhoneViewModel.State>(State()) {
 
     /** Without a [code] the phone is in no network. */
@@ -78,7 +78,8 @@ class OldPhoneViewModel : StateViewModel<OldPhoneViewModel.State>(State()) {
                 MoveServer(::send) { hasArrived ->
                     mutableState.update { it.copy(progress = null, hasArrived = hasArrived) }
                 }.use { server ->
-                    while (true) {
+                    // After a move the code is of no use to anybody else.
+                    while (state.value.hasArrived != true) {
                         val hosts = context.localAddresses()
                         mutableState.update { state ->
                             state.copy(code = if (hosts.isEmpty()) null else server.code(hosts).toString())
