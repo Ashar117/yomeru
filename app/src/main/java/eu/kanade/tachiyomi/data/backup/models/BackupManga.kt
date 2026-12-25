@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.backup.models
 
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
+import eu.kanade.tachiyomi.ui.reader.quote.Quote
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.protobuf.ProtoNumber
 import mihon.core.common.extensions.JsonObjectEmptyBytes
@@ -49,6 +50,9 @@ class BackupManga(
     // Fork fields use a reserved 8000+ ProtoNumber block so they never collide with new upstream fields.
     @ProtoNumber(8000) var isNovel: Boolean = false,
     @ProtoNumber(8001) var alternativeTitles: List<String> = emptyList(),
+    @ProtoNumber(8002) var quotes: List<Quote> = emptyList(),
+    // Quotes are filed under the source's name, which a phone without that extension doesn't know.
+    @ProtoNumber(8003) var quotesSource: String = "",
 ) {
     fun getMangaImpl(): Manga {
         return Manga.create().copy(

@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.reader.quote
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.protobuf.ProtoNumber
 import java.util.UUID
 
 /**
@@ -8,14 +9,16 @@ import java.util.UUID
  */
 @Serializable
 data class Quote(
-    val id: String = UUID.randomUUID().toString(),
-    val chapterName: String,
-    val content: String,
-    val timestamp: Long = System.currentTimeMillis(),
+    @ProtoNumber(1) val id: String = UUID.randomUUID().toString(),
+    @ProtoNumber(2) val chapterName: String,
+    @ProtoNumber(3) val content: String,
+    @ProtoNumber(4) val timestamp: Long = System.currentTimeMillis(),
     /** 0-based index of the paragraph the selection starts in, or null if unknown. */
-    val paragraphIndex: Int? = null,
-    /** How many visible characters of the chapter come before the highlighted text, or null if it is not highlighted. */
-    val start: Int? = null,
+    @ProtoNumber(5) val paragraphIndex: Int? = null,
+    /**
+     * How many visible characters of the chapter come before the highlighted text, or null if it is not highlighted.
+     */
+    @ProtoNumber(6) val start: Int? = null,
 ) {
     companion object {
         /**

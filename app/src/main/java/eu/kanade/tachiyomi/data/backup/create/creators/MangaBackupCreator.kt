@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.backup.create.creators
 
+import android.app.Application
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
@@ -7,6 +8,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.backupChapterRawMemoMapper
 import eu.kanade.tachiyomi.data.backup.models.backupTrackMapper
+import eu.kanade.tachiyomi.ui.reader.quote.QuoteManager
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -15,6 +17,7 @@ import tachiyomi.data.MemoColumnAdapter
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.source.service.SourceManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -22,6 +25,8 @@ class MangaBackupCreator(
     private val database: Database = Injekt.get(),
     private val getCategories: GetCategories = Injekt.get(),
     private val getHistory: GetHistory = Injekt.get(),
+    private val sourceManager: SourceManager = Injekt.get(),
+    private val quoteManager: QuoteManager = QuoteManager(Injekt.get<Application>()),
 ) {
 
     /**
@@ -30,8 +35,9 @@ class MangaBackupCreator(
      * Each manga is processed and emitted individually to allow streaming to output.
      */
     fun backupMangaStream(mangas: List<Manga>, options: BackupOptions): Flow<BackupManga> = flow {
+        val withQuotes = filterWithQuotes(mangas)
         for (manga in mangas) {
-            emit(backupManga(manga, options))
+            emit(backupManga(manga, options, withQuotes))
             // Yield between each manga to allow other coroutines to run
             // and prevent connection pool starvation
             kotlinx.coroutines.yield()
@@ -43,14 +49,30 @@ class MangaBackupCreator(
      * Use backupMangaStream() for streaming approach instead.
      */
     suspend operator fun invoke(mangas: List<Manga>, options: BackupOptions): List<BackupManga> {
+        val withQuotes = filterWithQuotes(mangas)
         return mangas.map {
-            backupManga(it, options)
+            backupManga(it, options, withQuotes)
         }
     }
 
-    private suspend fun backupManga(manga: Manga, options: BackupOptions): BackupManga {
+    private fun Manga.sourceName() = sourceManager.getOrStub(source).toString()
+
+    /** Asks once per source instead of once per entry, because every look into the storage folder is slow. */
+    private fun filterWithQuotes(mangas: List<Manga>): Set<Long> {
+        return mangas.groupBy { it.sourceName() }.flatMapTo(mutableSetOf()) { (source, entries) ->
+            val titles = quoteManager.filterNovelsWithQuotes(source, entries.map { it.title })
+            entries.filter { it.title in titles }.map { it.id }
+        }
+    }
+
+    private suspend fun backupManga(manga: Manga, options: BackupOptions, withQuotes: Set<Long>): BackupManga {
         // Entry for this manga
         val mangaObject = manga.toBackupManga()
+
+        if (manga.id in withQuotes) {
+            mangaObject.quotesSource = manga.sourceName()
+            mangaObject.quotes = quoteManager.getQuotes(mangaObject.quotesSource, manga.title)
+        }
 
         mangaObject.excludedScanlators = database.excluded_scanlatorsQueries
             .getExcludedScanlatorsByMangaId(manga.id)

@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.backup.restore.restorers
 
+import android.app.Application
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import eu.kanade.domain.manga.interactor.UpdateManga
@@ -8,6 +9,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupChapter
 import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupTracking
+import eu.kanade.tachiyomi.ui.reader.quote.QuoteManager
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import tachiyomi.data.AlternativeTitlesColumnAdapter
@@ -20,6 +22,7 @@ import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.interactor.FetchInterval
 import tachiyomi.domain.manga.interactor.GetMangaByUrlAndSourceId
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.InsertTrack
 import tachiyomi.domain.track.model.Track
@@ -37,6 +40,8 @@ class MangaRestorer(
     private val updateManga: UpdateManga = Injekt.get(),
     private val getTracks: GetTracks = Injekt.get(),
     private val insertTrack: InsertTrack = Injekt.get(),
+    private val sourceManager: SourceManager = Injekt.get(),
+    private val quoteManager: QuoteManager = QuoteManager(Injekt.get<Application>()),
     fetchInterval: FetchInterval = Injekt.get(),
 ) {
 
@@ -57,16 +62,28 @@ class MangaRestorer(
             )
     }
 
+    /**
+     * @param isMerged whether [backupManga] already is what the entry should become. Otherwise it only adds to what is
+     * here, and nothing that was read, bookmarked or in the library stops being so.
+     */
     suspend fun restore(
         backupManga: BackupManga,
         backupCategories: List<BackupCategory>,
+        isMerged: Boolean = false,
     ): Long {
-        var mangaId = 0L
-        database.transaction {
+        val restoredManga = database.transactionWithResult {
             val dbManga = findExistingManga(backupManga)
             val manga = backupManga.getMangaImpl()
             val restoredManga = if (dbManga == null) {
                 restoreNewManga(manga)
+            } else if (isMerged) {
+                updateManga(
+                    manga.copy(
+                        id = dbManga.id,
+                        lastUpdate = dbManga.lastUpdate,
+                        coverLastModified = dbManga.coverLastModified,
+                    ),
+                )
             } else {
                 restoreExistingManga(manga, dbManga)
             }
@@ -79,10 +96,19 @@ class MangaRestorer(
                 history = backupManga.history,
                 tracks = backupManga.tracking,
                 excludedScanlators = backupManga.excludedScanlators,
+                isMerged = isMerged,
             )
-            mangaId = restoredManga.id
         }
-        return mangaId
+        restoreQuotes(restoredManga, backupManga, isMerged)
+        return restoredManga.id
+    }
+
+    private fun restoreQuotes(manga: Manga, backupManga: BackupManga, isMerged: Boolean) {
+        if (backupManga.quotes.isEmpty() && !isMerged) return
+        val sourceName = sourceManager.get(manga.source)?.toString() ?: backupManga.quotesSource.ifEmpty { return }
+        val existing = quoteManager.getQuotes(sourceName, manga.title)
+        val quotes = if (isMerged) backupManga.quotes else (existing + backupManga.quotes).distinctBy { it.id }
+        if (quotes != existing) quoteManager.saveQuotes(sourceName, manga.title, quotes)
     }
 
     /**
@@ -175,7 +201,11 @@ class MangaRestorer(
         )
     }
 
-    private suspend fun restoreChapters(manga: Manga, backupChapters: List<BackupChapter>) {
+    private suspend fun restoreChapters(
+        manga: Manga,
+        backupChapters: List<BackupChapter>,
+        isMerged: Boolean = false,
+    ) {
         val dbChaptersByUrl = getChaptersByMangaId.await(manga.id)
             .associateBy { it.url }
 
@@ -191,6 +221,8 @@ class MangaRestorer(
                     // Same state; skip
                     return@mapNotNull null
                 }
+
+                if (isMerged) return@mapNotNull chapter.copy(id = dbChapter.id)
 
                 // Update to an existing chapter
                 var updatedChapter = chapter
@@ -309,9 +341,10 @@ class MangaRestorer(
         history: List<BackupHistory>,
         tracks: List<BackupTracking>,
         excludedScanlators: List<String>,
+        isMerged: Boolean,
     ): Manga {
-        restoreCategories(manga, categories, backupCategories)
-        restoreChapters(manga, chapters)
+        restoreCategories(manga, categories, backupCategories, isMerged)
+        restoreChapters(manga, chapters, isMerged)
         restoreTracking(manga, tracks)
         restoreHistory(manga, history)
         restoreExcludedScanlators(manga, excludedScanlators)
@@ -329,6 +362,7 @@ class MangaRestorer(
         manga: Manga,
         categories: List<Long>,
         backupCategories: List<BackupCategory>,
+        isMerged: Boolean = false,
     ) {
         val dbCategories = getCategories.await()
         val dbCategoriesByName = dbCategories.groupBy { it.name }
@@ -350,7 +384,7 @@ class MangaRestorer(
             }
         }
 
-        if (mangaCategoriesToUpdate.isNotEmpty()) {
+        if (mangaCategoriesToUpdate.isNotEmpty() || isMerged) {
             database.transaction {
                 database.mangas_categoriesQueries.deleteMangaCategoryByMangaId(manga.id)
                 mangaCategoriesToUpdate.forEach { (mangaId, categoryId) ->
