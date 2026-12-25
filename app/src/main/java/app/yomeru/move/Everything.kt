@@ -55,9 +55,11 @@ data class Progress(val done: Int, val total: Int, val name: String)
  */
 class Everything(private val context: Application, private val isMove: Boolean) {
 
-    /** The first thing in the file. */
+    /** The first thing in the file. Only a move has the [login] for the cloud. */
     @Serializable
-    private data class About(val phone: String, val files: Int)
+    private data class About(val phone: String, val files: Int, val login: Map<String, String> = emptyMap())
+
+    private val account = Injekt.get<CloudAccount>()
 
     private val folders: Folders by lazy {
         val storage = Injekt.get<StorageManager>()
@@ -96,7 +98,8 @@ class Everything(private val context: Application, private val isMove: Boolean) 
             // Most of it is packed already.
             val zip = ZipOutputStream(to).apply { setLevel(Deflater.BEST_SPEED) }
             zip.putNextEntry(ZipEntry(ABOUT))
-            zip.write(Json.encodeToString(About(Build.MODEL, all.size)).toByteArray())
+            val login = if (isMove) account.login() else emptyMap()
+            zip.write(Json.encodeToString(About(Build.MODEL, all.size, login)).toByteArray())
             all.entries.forEachIndexed { index, (path, open) ->
                 currentCoroutineContext().ensureActive()
                 onProgress(Progress(index, all.size, path.substringAfterLast('/')))
@@ -117,17 +120,17 @@ class Everything(private val context: Application, private val isMove: Boolean) 
     }
 
     /** What is here already stays as it is. Returns the files this phone couldn't take. */
-    suspend fun read(from: InputStream, onProgress: (Progress) -> Unit): List<String> =
-        Injekt.get<CloudAccount>().mutex.withLock {
-            Injekt.get<SourceManager>().isInitialized.first { it }
-            val zip = ZipInputStream(from)
-            val total = about(zip).files
+    suspend fun read(from: InputStream, onProgress: (Progress) -> Unit): List<String> {
+        Injekt.get<SourceManager>().isInitialized.first { it }
+        val zip = ZipInputStream(from)
+        val about = about(zip)
+        val new = mutableSetOf<String>()
+        val refused = mutableListOf<String>()
+        account.mutex.withLock {
             val have = paths()
-            val new = mutableSetOf<String>()
-            val refused = mutableListOf<String>()
             generateSequence { zip.nextEntry }.map { it.name }.forEachIndexed { index, path ->
                 currentCoroutineContext().ensureActive()
-                onProgress(Progress(index, total, path.substringAfterLast('/')))
+                onProgress(Progress(index, about.files, path.substringAfterLast('/')))
                 when {
                     path == LIBRARY -> withTemporaryFile { library ->
                         library.outputStream().use { zip.copyTo(it) }
@@ -149,8 +152,10 @@ class Everything(private val context: Application, private val isMove: Boolean) 
             }
             loadNewFiles(new)
             Injekt.get<DownloadCache>().invalidateCache()
-            refused
         }
+        if (isMove) account.signIn(about.login)
+        return refused
+    }
 
     private fun about(zip: ZipInputStream): About {
         if (zip.nextEntry?.name != ABOUT) throw IOException("This is no full backup of Yomeru")

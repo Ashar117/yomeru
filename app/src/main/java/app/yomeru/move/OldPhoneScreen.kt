@@ -194,7 +194,7 @@ private fun QrCode(text: String, modifier: Modifier) {
     Canvas(modifier.aspectRatio(1f).background(Color.White).semantics { contentDescription = description }) {
         // Whole pixels, so there are no lines between the squares.
         val square = floor(size.width / code.width)
-        val margin = (size.width - square * code.width) / 2
+        val margin = floor((size.width - square * code.width) / 2)
         for (y in 0 until code.height) {
             for (x in 0 until code.width) {
                 if (code[x, y]) {

@@ -32,6 +32,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.yomeru.cloud.CloudAccount
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import com.journeyapps.barcodescanner.ScanContract
@@ -66,8 +67,8 @@ class NewPhoneViewModel : StateViewModel<NewPhoneViewModel.State>(State.Start) {
 
         data class Failed(val message: String, val canTryAgain: Boolean) : State
 
-        /** This phone couldn't take the files that were [refused]. */
-        data class Done(val refused: List<String>) : State
+        /** This phone couldn't take the files that were [refused]. The [account] is the one it syncs with now. */
+        data class Done(val refused: List<String>, val account: String?) : State
     }
 
     private val context = Injekt.get<Application>()
@@ -101,7 +102,9 @@ class NewPhoneViewModel : StateViewModel<NewPhoneViewModel.State>(State.Start) {
         mutableState.value = State.Running()
         viewModelScope.launchIO {
             mutableState.value = try {
-                State.Done(refused = action { mutableState.value = State.Running(it) })
+                val refused = action { mutableState.value = State.Running(it) }
+                val account = Injekt.get<CloudAccount>()
+                State.Done(refused, account.storage?.let { account.preferences.account.get() })
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -203,6 +206,9 @@ class NewPhoneScreen(private val backup: String? = null) : Screen() {
                             text = stringResource(TDMR.strings.move_done),
                             style = MaterialTheme.typography.titleMedium,
                         )
+                        if (state.account != null) {
+                            Text(stringResource(TDMR.strings.move_account, state.account))
+                        }
                         if (state.refused.isNotEmpty()) {
                             Text(
                                 text = stringResource(TDMR.strings.move_refused, state.refused.joinToString("\n")),

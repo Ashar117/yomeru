@@ -37,6 +37,7 @@ SET time_read = max(time_read, :timeRead);
 removeAll:
 DELETE FROM reading_time;
 
+-- Without those that were open for less than a minute.
 getMostReadBooks:
 SELECT
     mangas._id,
@@ -53,6 +54,7 @@ FROM reading_time
 JOIN mangas ON mangas._id = reading_time.manga_id
 WHERE reading_time.day >= :since
 GROUP BY mangas._id
+HAVING timeRead >= 60000
 ORDER BY timeRead DESC
 LIMIT 5;
 

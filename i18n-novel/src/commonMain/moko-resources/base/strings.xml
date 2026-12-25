@@ -1034,7 +1034,7 @@
     <string name="move_old">This is my old phone</string>
     <string name="move_old_summary">Shows a code. The new phone scans it and gets everything.</string>
     <string name="move_new">This is my new phone</string>
-    <string name="move_new_summary">Scan the code on the old phone. Your books, places, highlights, settings, extensions and downloads come over.</string>
+    <string name="move_new_summary">Scan the code on the old phone. Your books, places, highlights, settings, extensions, downloads and logins come over.</string>
     <string name="move_steps">1. Install Yomeru on the new phone and open it.\n2. There, tap \"Bring everything from my old phone\".\n3. Scan this code with it.\n\nBoth phones need to be in the same Wi-Fi. Without one, turn on the hotspot of one phone and connect the other to it.</string>
     <string name="move_secret">Whoever scans this code gets your whole library and your logins. Show it only to your own phone.</string>
     <string name="move_code">Code for the new phone</string>
@@ -1051,6 +1051,7 @@
     <string name="move_paste_help">Tap \"Copy the code\" on the old phone and send it to yourself.</string>
     <string name="move_connecting">Connecting… A big library takes the old phone a moment.</string>
     <string name="move_done">Everything is here.</string>
+    <string name="move_account">This phone stays in sync with %1$s.</string>
     <string name="move_start_reading">Start reading</string>
     <string name="move_refused">This phone couldn\'t save these files:\n%1$s</string>
     <string name="move_wrong_code">This is no code from Yomeru.</string>

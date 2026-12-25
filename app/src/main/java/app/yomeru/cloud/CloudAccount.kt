@@ -25,6 +25,10 @@ class CloudPreferences(store: PreferenceStore) {
     val address = store.getString(Preference.appStateKey("cloud_address"), "https://app.koofr.net/dav/Koofr")
     val user = store.getString(Preference.appStateKey("cloud_user"), "")
     val password = store.getString(Preference.appStateKey("cloud_password"), "")
+
+    /** All that is needed to get into the cloud */
+    val login = listOf(storage, account, address, user, password)
+
     val lastSync = store.getLong(Preference.appStateKey("cloud_last_sync"), 0)
     val lastError = store.getString(Preference.appStateKey("cloud_last_error"), "")
 
@@ -68,13 +72,25 @@ class CloudAccount(private val context: Application, store: PreferenceStore) {
         CloudSyncJob.start(context)
     }
 
+    /** The way into the cloud, only for a new phone of the same person. Empty if nobody is signed in. */
+    fun login(): Map<String, String> =
+        if (storage == null) emptyMap() else preferences.login.associate { it.key() to it.get() }
+
+    /** Goes on with the [login] of the old phone, unless this phone has an account already. */
+    suspend fun signIn(login: Map<String, String>) {
+        val storage = storages.find { it.id == login[preferences.storage.key()] }
+        if (storage == null || this.storage != null) return
+        preferences.login.forEach { it.set(login[it.key()].orEmpty()) }
+        signIn(storage, preferences.account.get())
+    }
+
     /** The library stays on this phone and in the cloud. */
     suspend fun signOut() {
         CloudSyncJob.stop(context)
         val old = storage
         mutex.withLock {
             forgetSync()
-            with(preferences) { listOf(storage, account, address, user, password, lastError) }.forEach { it.delete() }
+            (preferences.login + preferences.lastError).forEach { it.delete() }
         }
         old?.signOut()
     }
