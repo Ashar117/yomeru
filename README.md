@@ -11,7 +11,7 @@ One Android app for light novels, manga and manhwa.
 - **Account:** sign in once, and after a new install or on a new phone everything is back. It lives in your own Google Drive or another cloud of yours, not on a server of ours.
 - **AI access:** let Claude, or an AI that runs on your own computer, see what you read, sort your books and answer questions about them.
 
-**[Download Yomeru 1.1.1](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.1.apk)** (75 MB)
+**[Download Yomeru 1.1.2](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.2.apk)** (72 MB)
 
 Needs Android 8.0 or later. Yomeru comes with no sources and hosts no content.
 
@@ -120,6 +120,7 @@ No ads, no tracking, no server of ours. [Privacy](PRIVACY.md) says what leaves y
 
 Every version stays here, as an app to install and as the code it was built from.
 
+- **1.1.2**, 25 December 2026: the first start is one simple page, PDF chapters in the right order, HTML and text files become books, nine more fonts with OpenDyslexic among them, a message when a new version is out, a help page, and many security fixes. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.2.apk), [code](https://github.com/Ashar117/yomeru/tree/d0bd79ae98acabe2b3b202821688b8dc97466530)
 - **1.1.1**, 25 December 2026: a new logo, an open book in front of a golden moon. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.1.apk), [code](https://github.com/Ashar117/yomeru/tree/872cc2b2b94f2ef5bfff9fae6b022745bf102f67)
 - **1.1.0**, 25 December 2026: sign in with Google or another cloud of yours and get everything back on a new phone, sync between phones, AI access, and a new logo. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.0.apk), [code](https://github.com/Ashar117/yomeru/tree/2944e3850c33c302ff77c02507661ed1face8fca)
 - **1.0.3**, 24 December 2026: highlights, time left in the chapter and the book, a sleep timer for reading aloud, reading aloud goes on when the phone is locked, slide to select in the library and in Updates. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.0.3.apk), [code](https://github.com/Ashar117/yomeru/tree/1393ddd22478d7fd285c32f214b8e5ef04f8c92a)
