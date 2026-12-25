@@ -12,7 +12,7 @@ One Android app for light novels, manga and manhwa.
 - **Backup:** your phone keeps a copy of your library in your own Google account, and if you like, Yomeru keeps all your books in your Google Drive too. An account that syncs between phones is there as well, but nobody needs one to read.
 - **AI access:** let Claude, or an AI that runs on your own computer, see what you read, sort your books and answer questions about them. It takes a code and a double-click.
 
-**[Download Yomeru 1.1.2](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.2.apk)** (72 MB)
+**[Download Yomeru 1.1.3](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.3.apk)** (72 MB)
 
 Needs Android 8.0 or later. Yomeru comes with no sources and hosts no content.
 
@@ -43,14 +43,14 @@ All of this is under **More**, **Backup, account and AI**. You can use one of th
 
 | | What it keeps | What you do |
 | --- | --- | --- |
-| **Move to a new phone** | Everything: library, books, reading places, highlights, settings, downloads, extensions and logins | On the old phone tap **This is my old phone**, on the new one **This is my new phone**, and scan the code. Both have to be in the same Wi-Fi, and nothing goes through the internet |
+| **Move to a new phone** | Everything: library, books, reading places, highlights, settings, downloads, extensions, logins and your account | On the old phone tap **This is my old phone** and confirm with your PIN or finger. On the new one tap **This is my new phone** and scan the code. Both have to be in the same Wi-Fi, and nothing goes through the internet |
 | **Keep my library in my Google account** | Library, reading places, history, highlights and settings, but not the files of your books | Nothing, it is on. It needs the backup of the phone itself, which Yomeru tells you if it is off. After a new install, the first page offers to bring your library back |
 | **Save everything to Google Drive** | The same, and all your books | Tap it, open the menu ≡ in the page that comes up, and pick Drive. Yomeru renews that one file once a day on Wi-Fi. To bring it back, tap **Restore a backup** on the first page and pick the file |
 | **An account** | The same, and it stays the same on all your phones | See [Account and sync](#account-and-sync) |
 
 Good to know:
 
-- Whatever is on the new phone already stays there.
+- Whatever is on the new phone already stays there. If it is signed in to an account of its own, it keeps that one.
 - Android decides when it saves your library to Google: about once a day, while the phone charges, sleeps and is on Wi-Fi.
 - Besides that, Yomeru saves a backup into its own folder every 12 hours and keeps the last four. Choose a folder of your own for it under **More**, **Settings**, **Data and storage**, because Android deletes the other one together with the app.
 
@@ -126,6 +126,7 @@ No ads, no tracking, no server of ours. [Privacy](PRIVACY.md) says what leaves y
 
 Every version stays here, as an app to install and as the code it was built from.
 
+- **1.1.3**, 25 December 2026: move to a new phone with a code, a backup in your own Google account, an account that is easy to create, a message about new versions that lets you choose, an AI is connected with a code and a double-click, reading time by day, week and book, fewer settings, extension stores in one step, and more security fixes. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.3.apk), [code](https://github.com/Ashar117/yomeru/tree/24cf9324db46d4557853d66d8b6c388ea9ff84d6)
 - **1.1.2**, 25 December 2026: the first start is one simple page, PDF chapters in the right order, HTML and text files become books, nine more fonts with OpenDyslexic among them, a message when a new version is out, a help page, and many security fixes. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.2.apk), [code](https://github.com/Ashar117/yomeru/tree/d0bd79ae98acabe2b3b202821688b8dc97466530)
 - **1.1.1**, 25 December 2026: a new logo, an open book in front of a golden moon. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.1.apk), [code](https://github.com/Ashar117/yomeru/tree/872cc2b2b94f2ef5bfff9fae6b022745bf102f67)
 - **1.1.0**, 25 December 2026: sign in with Google or another cloud of yours and get everything back on a new phone, sync between phones, AI access, and a new logo. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.0.apk), [code](https://github.com/Ashar117/yomeru/tree/2944e3850c33c302ff77c02507661ed1face8fca)

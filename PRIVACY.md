@@ -16,7 +16,7 @@ Only this, and only when you use it:
 | You add an extension store | The request for its list and its extensions | That store |
 | The backup of your phone is on, and **Keep my library in my Google account** is too, which it is at first | Your library, reading places, history, highlights and settings. They don't include the logins of trackers, but if you typed a password into the settings of an extension, that is part of them | Your own Google account, by Android itself |
 | You turn on **Save everything to Google Drive** | The same, and your books | The place you picked, like your own Google Drive |
-| You move to a new phone | Everything, with your logins | Your new phone, encrypted and only through your Wi-Fi |
+| You move to a new phone | Everything, with your logins and the way into your cloud | Your new phone, encrypted and only through your Wi-Fi |
 | You sign in to a cloud | Your library, reading places, history, highlights, settings and the books you imported. The settings include the logins of your trackers and extensions, the keys of your translation services and your AI link | Your own Google Drive, or the cloud you typed in |
 | You turn on AI access | What the AI asks for, like your list of books, chapters, highlights and history | The AI you gave the link to, and your own relay if you set one up |
 | You connect a tracker | The titles you track and how far you are | That tracker |
