@@ -15,6 +15,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.cachedIn
 import androidx.paging.filter
 import androidx.paging.map
+import app.yomeru.cloud.CloudAccount
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.manga.model.toSManga
@@ -919,6 +920,7 @@ class BrowseSourceViewModel(
             mangas.forEach { manga ->
                 try {
                     localSource.deleteNovelDirectory(manga.url)
+                    Injekt.get<CloudAccount>().onDeleted(CloudAccount.NOVELS, manga.url)
                     updateManga.await(MangaUpdate(id = manga.id, favorite = false))
                     manga.removeCovers(coverCache)
                     deleted++

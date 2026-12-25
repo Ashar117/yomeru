@@ -12,6 +12,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.yomeru.cloud.CloudAccount
 import eu.kanade.core.preference.asState
 import eu.kanade.core.util.addOrRemove
 import eu.kanade.core.util.insertSeparators
@@ -595,7 +596,9 @@ class MangaViewModel(
             ?.delete()
             ?: false
 
-        if (!deleted) {
+        if (deleted) {
+            Injekt.get<CloudAccount>().onDeleted(CloudAccount.NOVELS, state.manga.url)
+        } else {
             logcat(LogPriority.WARN) {
                 "Failed to delete local novel files for ${state.manga.title} (${state.manga.url})"
             }

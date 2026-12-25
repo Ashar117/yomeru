@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.Label
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.GetApp
 import androidx.compose.material.icons.outlined.Info
@@ -22,6 +23,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.more.DownloadQueueState
 import tachiyomi.core.common.Constants
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -37,6 +39,8 @@ fun MoreScreen(
     onClickDownloadQueue: () -> Unit,
     onClickCategories: () -> Unit,
     onClickStats: () -> Unit,
+    account: String,
+    onClickAccount: () -> Unit,
     onClickDataAndStorage: () -> Unit,
     onClickSettings: () -> Unit,
     onClickSupport: () -> Unit,
@@ -72,6 +76,14 @@ fun MoreScreen(
 
             item { HorizontalDivider() }
 
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(TDMR.strings.pref_category_account),
+                    subtitle = account.ifEmpty { stringResource(TDMR.strings.cloud_not_signed_in) },
+                    icon = Icons.Outlined.AccountCircle,
+                    onPreferenceClick = onClickAccount,
+                )
+            }
             item {
                 val downloadQueueState = downloadQueueStateProvider()
                 TextPreferenceWidget(

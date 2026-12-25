@@ -1,0 +1,165 @@
+package app.yomeru.cloud
+
+import com.hippo.unifile.UniFile
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.io.IOException
+
+/**
+ * Keeps the files that aren't part of the library itself in the cloud: imported books, plugins and fonts.
+ *
+ * [folders] are the folders on this phone by their name in the cloud, and [memory] is where it remembers what was on
+ * both sides after the last sync.
+ *
+ * shortcut: every file is a transfer of its own, which is fine for books that are one EPUB each. Pack the small files
+ * of a folder together if people sync books made of thousands of text files.
+ */
+class BookSync(
+    private val storage: CloudStorage,
+    private val folders: Map<String, UniFile>,
+    private val memory: File,
+) {
+
+    /** What a file looked like. If neither changed, the file didn't either. */
+    @Serializable
+    data class Stamp(val size: Long, val modified: Long)
+
+    @Serializable
+    data class Known(val here: Stamp, val cloud: Stamp)
+
+    enum class Step { UPLOAD, DOWNLOAD }
+
+    /**
+     * [cloud] is a fresh list of what is there. Files at or below one of the [deleted] paths go away in the cloud
+     * first. With [canTransfer] false it only finds out how many files wait. Returns how many still do.
+     */
+    suspend fun sync(
+        cloud: List<CloudFile>,
+        deleted: Set<String>,
+        canTransfer: Boolean,
+        onProgress: suspend (path: String, done: Int, total: Int) -> Unit,
+        onDownloaded: suspend (path: String, file: UniFile) -> Unit,
+    ): Int {
+        // An empty cloud was emptied by somebody or belongs to a new account, so every book has to go there again.
+        if (cloud.isEmpty()) memory.delete()
+        val known = remembered().toMutableMap()
+        val here = folders.flatMap { (name, folder) -> folder.filesBelow(name) }.toMap()
+
+        val (gone, remaining) = cloud.partition { file ->
+            deleted.any { file.path == it || file.path.startsWith("$it/") }
+        }
+        gone.forEach { storage.delete(it) }
+        known -= known.keys.filter { path -> deleted.any { path == it || path.startsWith("$it/") } }.toSet()
+
+        val there = remaining.filter { it.path.substringBefore('/') in folders }.associateBy { it.path }
+        val steps = plan(here.mapValues { it.value.stamp() }, there.mapValues { it.value.stamp() }, known)
+        if (!canTransfer) return steps.size
+
+        val uploaded = mutableMapOf<String, Stamp>()
+        try {
+            steps.entries.forEachIndexed { index, (path, step) ->
+                onProgress(path, index, steps.size)
+                when (step) {
+                    Step.UPLOAD -> {
+                        val file = here.getValue(path)
+                        val stamp = file.stamp()
+                        storage.upload(path, file, there[path])
+                        uploaded[path] = stamp
+                    }
+                    Step.DOWNLOAD -> {
+                        val file = there.getValue(path)
+                        val copy = download(file)
+                        known[path] = Known(copy.stamp(), file.stamp())
+                        onDownloaded(path, copy)
+                    }
+                }
+            }
+        } finally {
+            // Only the cloud knows when it got them. What isn't remembered is looked at again next time.
+            val arrived = if (uploaded.isEmpty()) {
+                emptyList()
+            } else {
+                runCatching {
+                    storage.list()
+                }.getOrDefault(emptyList())
+            }
+            arrived.forEach { file -> uploaded[file.path]?.let { known[file.path] = Known(it, file.stamp()) } }
+            here.keys.intersect(there.keys).minus(steps.keys).forEach { path ->
+                known[path] = Known(here.getValue(path).stamp(), there.getValue(path).stamp())
+            }
+            memory.parentFile?.mkdirs()
+            memory.writeText(Json.encodeToString(known.toMap()))
+        }
+        return 0
+    }
+
+    private fun remembered(): Map<String, Known> =
+        runCatching { Json.decodeFromString<Map<String, Known>>(memory.readText()) }.getOrDefault(emptyMap())
+
+    private suspend fun download(file: CloudFile): UniFile {
+        val parts = file.path.split('/')
+        if (parts.any {
+                it.isEmpty() || it == "." || it == ".."
+            }
+        ) {
+            throw IOException("Unexpected file name: ${file.path}")
+        }
+        val folder = parts.subList(1, parts.lastIndex).fold(folders.getValue(parts.first())) { parent, name ->
+            parent.findFile(name)?.takeIf { it.isDirectory } ?: parent.createDirectory(name).orFail(name)
+        }
+        // Under its real name only once it is complete, because half a book would never be downloaded again.
+        val temporary = parts.last() + PART
+        folder.findFile(temporary)?.delete()
+        val part = folder.createFile(temporary).orFail(temporary)
+        part.openOutputStream().use { storage.download(file, it) }
+        if (part.length() != file.size) throw IOException("The download of ${parts.last()} was cut off")
+        folder.findFile(parts.last())?.delete()
+        if (!part.renameTo(parts.last())) throw IOException("Couldn't save ${parts.last()}")
+        return folder.findFile(parts.last()).orFail(parts.last())
+    }
+
+    private fun UniFile?.orFail(name: String) = this ?: throw IOException("Couldn't create $name in the storage folder")
+
+    companion object {
+        private const val PART = ".part"
+
+        private fun UniFile.stamp() = Stamp(length(), lastModified())
+        private fun CloudFile.stamp() = Stamp(size, modified)
+
+        private fun UniFile.filesBelow(path: String): List<Pair<String, UniFile>> =
+            listFiles().orEmpty().flatMap { file ->
+                val name = file.name.orEmpty()
+                when {
+                    name.isEmpty() || name.startsWith(".") -> emptyList()
+                    name.endsWith(PART) || name.endsWith(".tmp") -> emptyList()
+                    file.isDirectory -> file.filesBelow("$path/$name")
+                    else -> listOf("$path/$name" to file)
+                }
+            }
+
+        /**
+         * A file missing here comes back, because deleting a book in Yomeru deletes it in the cloud first. A file
+         * missing in the cloud that was there before was deleted by another phone. It stays here but doesn't go up
+         * again.
+         */
+        fun plan(here: Map<String, Stamp>, cloud: Map<String, Stamp>, known: Map<String, Known>): Map<String, Step> {
+            val steps = linkedMapOf<String, Step>()
+            for (path in here.keys + cloud.keys) {
+                val was = known[path]
+                val isNewHere = here[path] != was?.here
+                val step = when {
+                    path !in here -> Step.DOWNLOAD
+                    path !in cloud -> Step.UPLOAD.takeIf { isNewHere }
+                    // Two files of the same name that never met: neither may replace the other.
+                    was == null -> null
+                    isNewHere -> Step.UPLOAD
+                    cloud[path] != was.cloud -> Step.DOWNLOAD
+                    else -> null
+                }
+                if (step != null) steps[path] = step
+            }
+            return steps
+        }
+    }
+}

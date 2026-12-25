@@ -16,6 +16,8 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import app.yomeru.ai.AiAccessService
+import app.yomeru.cloud.CloudSyncJob
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.memory.MemoryCache
@@ -139,6 +141,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         setupNotificationChannels()
 
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+        if (isMainProcess) {
+            ProcessLifecycleOwner.get().lifecycle.addObserver(CloudSyncJob.WithApp(this))
+            ProcessLifecycleOwner.get().lifecycle.addObserver(AiAccessService.WithApp(this))
+        }
 
         val scope = ProcessLifecycleOwner.get().lifecycleScope
 

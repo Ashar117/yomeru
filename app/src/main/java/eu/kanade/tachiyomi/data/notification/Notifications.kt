@@ -58,6 +58,8 @@ object Notifications {
     const val CHANNEL_BACKUP_RESTORE_COMPLETE = "backup_restore_complete_channel_v2"
     const val ID_BACKUP_COMPLETE = -502
     const val ID_RESTORE_COMPLETE = -504
+    const val ID_CLOUD_SYNC_PROGRESS = -505
+    const val ID_CLOUD_SYNC_FAILED = -506
 
     /**
      * Notification channel used for Incognito Mode
@@ -96,6 +98,12 @@ object Notifications {
      */
     const val CHANNEL_TTS_PLAYBACK = "tts_playback_channel"
     const val ID_TTS_PLAYBACK = 612
+
+    /**
+     * Notification channel and id of the AI access.
+     */
+    const val CHANNEL_AI_ACCESS = "ai_access_channel"
+    const val ID_AI_ACCESS = 613
 
     /**
      * Notification channel and ids used by EPUB export.
@@ -235,6 +243,10 @@ object Notifications {
                 },
                 buildNotificationChannel(CHANNEL_TRANSLATION, IMPORTANCE_LOW) {
                     setName(context.stringResource(TDMR.strings.channel_translation))
+                    setShowBadge(false)
+                },
+                buildNotificationChannel(CHANNEL_AI_ACCESS, IMPORTANCE_LOW) {
+                    setName(context.stringResource(TDMR.strings.ai_access))
                     setShowBadge(false)
                 },
                 buildNotificationChannel(CHANNEL_TTS_PLAYBACK, IMPORTANCE_LOW) {

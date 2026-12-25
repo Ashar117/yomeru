@@ -39,6 +39,10 @@ class OnboardingScreen : Screen() {
 
         OnboardingScreen(
             onComplete = finishOnboarding,
+            onSignIn = {
+                finishOnboarding()
+                navigator.push(SettingsScreen(SettingsScreen.Destination.Account))
+            },
             onRestoreBackup = {
                 finishOnboarding()
                 SearchableSettings.highlightKey = restoreSettingKey

@@ -15,10 +15,12 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
 internal class GuidesStep(
+    private val onSignIn: () -> Unit,
     private val onRestoreBackup: () -> Unit,
 ) : OnboardingStep {
 
@@ -48,6 +50,12 @@ internal class GuidesStep(
             Text(stringResource(MR.strings.onboarding_guides_returning_user, stringResource(MR.strings.app_name)))
             Button(
                 modifier = Modifier.fillMaxWidth(),
+                onClick = onSignIn,
+            ) {
+                Text(stringResource(TDMR.strings.cloud_get_library_back))
+            }
+            Button(
+                modifier = Modifier.fillMaxWidth(),
                 onClick = onRestoreBackup,
             ) {
                 Text(stringResource(MR.strings.pref_restore_backup))
@@ -63,6 +71,7 @@ const val GETTING_STARTED_URL = "https://github.com/Ashar117/yomeru#getting-star
 private fun GuidesStepPreview() {
     TachiyomiPreviewTheme {
         GuidesStep(
+            onSignIn = {},
             onRestoreBackup = {},
         ).Content()
     }

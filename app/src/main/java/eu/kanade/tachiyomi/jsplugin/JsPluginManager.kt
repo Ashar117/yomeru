@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.jsplugin
 
 import android.content.Context
+import app.yomeru.cloud.CloudAccount
 import com.hippo.unifile.UniFile
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.jsplugin.model.InstalledJsPlugin
@@ -300,8 +301,10 @@ class JsPluginManager(
             val dir = pluginsDir ?: return@withContext false
 
             // Delete files
-            dir.findFile("$pluginId.js")?.delete()
-            dir.findFile("$pluginId.json")?.delete()
+            for (name in listOf("$pluginId.js", "$pluginId.json")) {
+                dir.findFile(name)?.delete()
+                Injekt.get<CloudAccount>().onDeleted(CloudAccount.PLUGINS, name)
+            }
 
             // Update state
             _installedPlugins.update { current ->
@@ -442,7 +445,7 @@ class JsPluginManager(
 
     // Private helpers
 
-    private fun loadInstalledPlugins() {
+    fun loadInstalledPlugins() {
         scope.launch {
             try {
                 val dir = pluginsDir

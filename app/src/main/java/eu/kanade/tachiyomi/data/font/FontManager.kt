@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.data.font
 import android.content.Context
 import android.graphics.Typeface
 import android.net.Uri
+import app.yomeru.cloud.CloudAccount
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
@@ -387,7 +388,9 @@ class FontManager(
         try {
             val fontsDir = getFontsDirectory() ?: return@withContext false
             val file = fontsDir.findFile(fontInfo.fileName)
-            file?.delete() ?: false
+            (file?.delete() ?: false).also {
+                if (it) Injekt.get<CloudAccount>().onDeleted(CloudAccount.FONTS, fontInfo.fileName)
+            }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Failed to delete font: ${fontInfo.fileName}" }
             false

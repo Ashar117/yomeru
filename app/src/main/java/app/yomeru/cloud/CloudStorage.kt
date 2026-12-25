@@ -1,0 +1,52 @@
+package app.yomeru.cloud
+
+import androidx.compose.runtime.Composable
+import com.hippo.unifile.UniFile
+import dev.icerock.moko.resources.StringResource
+import java.io.IOException
+import java.io.OutputStream
+
+/**
+ * A file in the cloud. [path] starts in Yomeru's own folder, [id] is whatever the storage finds the file by, and
+ * [modified] is the time the cloud got it, never a phone's time.
+ */
+data class CloudFile(val path: String, val size: Long, val modified: Long, val id: String = path)
+
+/**
+ * Where an account keeps its library.
+ *
+ * To add another kind of account, implement this and put it into [CloudAccount.storages]. Everything else, from the
+ * sync to the settings screen, only knows this interface.
+ *
+ * The functions that talk to the cloud throw an [IOException] with a message the user can read.
+ */
+interface CloudStorage {
+
+    /** Remembers the choice in the settings, so it must stay the same. */
+    val id: String
+
+    /** How the user signs in, like "Sign in with Google". */
+    val title: StringResource
+
+    /** What the user needs for it. */
+    val summary: StringResource
+
+    /**
+     * Asks the user for whatever is needed, and shows what goes wrong. This runs on the main thread, where Android lets
+     * nobody talk to the cloud.
+     */
+    @Composable
+    fun SignIn(onSignedIn: (account: String) -> Unit, onDismiss: () -> Unit)
+
+    suspend fun list(): List<CloudFile>
+
+    /** [old] is what the cloud has under this path so far. The new file appears only when it is complete. */
+    suspend fun upload(path: String, content: UniFile, old: CloudFile? = null)
+
+    suspend fun download(file: CloudFile, to: OutputStream)
+
+    suspend fun delete(file: CloudFile)
+}
+
+/** The account doesn't let Yomeru in any more. Only the user can change that. */
+class SignInNeededException(message: String) : IOException(message)

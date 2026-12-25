@@ -32,8 +32,8 @@ android {
     defaultConfig {
         applicationId = "app.yomeru"
 
-        versionCode = 28
-        versionName = "1.0.3"
+        versionCode = 29
+        versionName = "1.1.0"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getLatestCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getLatestCommitSha()}\"")
@@ -335,6 +335,9 @@ dependencies {
 
     // Logging
     implementation(libs.logcat)
+
+    // Sign-in for Google Drive
+    implementation(libs.playServices.auth)
 
     // Shizuku
     implementation(libs.bundles.shizuku)

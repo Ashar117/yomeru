@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.source.custom
 
 import android.content.Context
+import app.yomeru.cloud.CloudAccount
 import eu.kanade.tachiyomi.util.source.getChapterUrlOrNull
 import eu.kanade.tachiyomi.util.source.getMangaUrlOrNull
 import kotlinx.coroutines.Dispatchers
@@ -14,6 +15,8 @@ import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.novel.TDMR
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import java.io.File
 
 /**
@@ -149,6 +152,7 @@ class CustomSourceManager(
 
         // Delete both the stable-id file and the legacy name-based file.
         val filesToDelete = customSourceStorageFileCandidates(customSourcesDir, source.id, source.name)
+        filesToDelete.forEach { Injekt.get<CloudAccount>().onDeleted(CloudAccount.CUSTOM_SOURCES, it.name) }
         return filesToDelete.any { it.delete() }
     }
 

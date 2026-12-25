@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ChromeReaderMode
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.Explore
@@ -186,6 +187,12 @@ object SettingsMainScreen : Screen() {
     )
 
     private val items = listOf(
+        Item(
+            titleRes = TDMR.strings.pref_category_account,
+            subtitleRes = TDMR.strings.pref_account_summary,
+            icon = Icons.Outlined.AccountCircle,
+            screen = SettingsAccountScreen,
+        ),
         Item(
             titleRes = MR.strings.pref_category_appearance,
             subtitleRes = MR.strings.pref_appearance_summary,
