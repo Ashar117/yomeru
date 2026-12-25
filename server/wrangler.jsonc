@@ -1,0 +1,9 @@
+{
+  "name": "yomeru-relay",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "PHONES", "class_name": "Phone" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Phone"] }],
+  // Logs would contain the links, and who has a link gets into the library.
+  "observability": { "enabled": false }
+}
