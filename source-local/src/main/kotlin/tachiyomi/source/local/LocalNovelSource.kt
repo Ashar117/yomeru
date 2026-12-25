@@ -395,7 +395,7 @@ class LocalNovelSource : CatalogueSource, UnmeteredSource {
             val chapterFragment = urlParts.getOrNull(1)
 
             val chapterFile = resolveChapterFile(filePath)
-                ?: throw Exception(context.stringResource(MR.strings.chapter_not_found))
+                ?: throw Exception(context.stringResource(TDMR.strings.local_novel_file_missing))
 
             when {
                 chapterFile.isDirectory -> {
@@ -512,7 +512,7 @@ class LocalNovelSource : CatalogueSource, UnmeteredSource {
             val filePath = chapter.url.substringBefore('#')
             return resolveChapterFile(filePath)
                 ?.let(Format::valueOf)
-                ?: throw Exception(context.stringResource(MR.strings.chapter_not_found))
+                ?: throw Exception(context.stringResource(TDMR.strings.local_novel_file_missing))
         } catch (e: Format.UnknownFormatException) {
             throw Exception(context.stringResource(MR.strings.local_invalid_format))
         } catch (e: Exception) {

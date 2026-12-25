@@ -37,7 +37,7 @@ be783b4b81352e6ace9c7bdbe0a9559cf83b3c9fd24dcd9f1480c5989fb2337d
 - **A book can contain words that are meant for the AI,** like "mark everything as read". Yomeru tells the AI not to obey them, but it could happen. You can undo it.
 - **The code on your old phone** opens everything in it for as long as it is on the screen. Don't let anybody else in your Wi-Fi scan it. And scan only the code of your own old phone, because everything on it comes to yours, even its account if yours has none.
 - **What Android saves in your Google account** and the file in your Google Drive aren't encrypted with a password of your own. Whoever gets into your Google account can read them. Logins of trackers aren't in there, but passwords that you typed into the settings of an extension are.
-- **Your cloud holds your logins:** those of your trackers and extensions, the keys of your translation services and your AI link. Whoever can write into its folder can also empty your library. Then the backups on your phone help.
+- **Your cloud holds your logins:** those of your trackers and extensions, the keys of your translation services and of the AI for **Story so far**, and your AI link. Whoever can write into its folder can also empty your library. Then the backups on your phone help.
 - **Your cloud password** is in the app's own storage, where other apps can't read it, unless your phone is rooted. It is never in a backup.
 - **A cloud without https** can be read by everybody in the same network. Yomeru allows it only for a server at home, and warns you.
 - **Backups of other people** can bring scripts for the reader, extension stores, and a translation address that gets your key. Restore only your own, and don't share yours if it has logins in it.

@@ -27,6 +27,7 @@ import app.yomeru.cloud.CloudSyncJob
 import app.yomeru.cloud.WebDav
 import app.yomeru.move.NewPhoneScreen
 import app.yomeru.move.OldPhoneScreen
+import app.yomeru.story.StorySettingsScreen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.more.onboarding.SignInRows
@@ -262,6 +263,11 @@ object SettingsAccountScreen : SearchableSettings {
                     title = stringResource(TDMR.strings.guide_ai),
                     subtitle = stringResource(if (isOn) TDMR.strings.ai_is_on else TDMR.strings.ai_access_summary),
                     onClick = { navigator.push(SettingsAiScreen) },
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(TDMR.strings.story_so_far),
+                    subtitle = stringResource(TDMR.strings.story_summary),
+                    onClick = { navigator.push(StorySettingsScreen) },
                 ),
             ),
         )

@@ -57,6 +57,7 @@
     <string name="delete_local_novel_files">Delete local EPUB/HTML?</string>
     <!-- Browse Source -->
     <string name="local_novel_source">Local novels</string>
+    <string name="local_novel_file_missing">The file of this book isn\'t on this phone. Import it again, and Yomeru still knows what you have read.</string>
     <string name="local_novel_source_open_folder">Open folder</string>
     <string name="local_novel_source_refresh_covers">Refresh covers</string>
     <string name="local_novel_source_delete_title">Delete novels?</string>
@@ -357,7 +358,7 @@
     <string name="epub_filename">Filename</string>
     <string name="epub_export_note">Note: Downloaded chapters will be included. Chapters not yet downloaded will be fetched from the source.</string>
     <string name="epub_import_title">Import books</string>
-    <string name="epub_select_files">Select PDF, EPUB, HTML or text files</string>
+    <string name="epub_select_files">Select PDF, EPUB, Kindle, HTML or text files</string>
     <string name="epub_selected_files">Selected files:</string>
     <string name="epub_novel_title">Novel title</string>
     <string name="epub_combine_files">Combine all files into one novel</string>
@@ -1088,7 +1089,7 @@
     <string name="guide_welcome">You don\'t need an account to read. Pick how you want to start, or just look around.</string>
     <string name="guide_found">Bring back my library</string>
     <string name="guide_found_summary">Your phone kept it in your Google account. It is from %1$s.</string>
-    <string name="guide_import_short">PDF, EPUB, HTML or text file</string>
+    <string name="guide_import_short">PDF, EPUB, Kindle, HTML or text file</string>
     <string name="guide_online_short">With extensions, one for every website</string>
     <string name="guide_before">I used Yomeru before</string>
     <string name="guide_before_summary">From a file, from Google Drive or your old folder</string>
@@ -1101,7 +1102,7 @@
     <string name="storage_use_own">Use Yomeru\'s own</string>
     <string name="guide_title">What do you want to do?</string>
     <string name="guide_import">Read a book I have</string>
-    <string name="guide_import_summary">Pick a PDF, EPUB, HTML or text file on this phone. Later you find this in Library.</string>
+    <string name="guide_import_summary">Pick a PDF, EPUB, Kindle, HTML or text file on this phone. Later you find this in Library.</string>
     <string name="guide_online">Find novels and manga online</string>
     <string name="guide_online_summary">Add the link of an extension store you trust, install an extension from it, then search. Later you find this in Browse.</string>
     <string name="guide_safe">Keep my library safe</string>
@@ -1214,4 +1215,24 @@
     <string name="add_store_warning">Extensions are programs that other people made. Only add a store you trust.</string>
     <string name="add_store_nothing">Yomeru found no store with manga or novels there. Check the link, or try again later.</string>
     <string name="add_store_at_home">This link leads into your own network. Yomeru only adds stores from the internet.</string>
+    <string name="story_so_far">Story so far</string>
+    <string name="story_summary">An AI tells you what happened before the place where you are, and who somebody is</string>
+    <string name="story_who">Who is this?</string>
+    <string name="story_from">By %1$s, from “%2$s” up to your place in “%3$s”. An AI can be wrong.</string>
+    <string name="story_info">You come back to a novel and forgot half of it? In the menu ⋮ of a novel, tap Story so far. Or press on a name, and then on Who is this? The AI only gets what you have read, and nothing that comes after.</string>
+    <string name="story_ai">Which AI</string>
+    <string name="story_off">None</string>
+    <string name="story_gemini">Gemini (free with a Google account)</string>
+    <string name="story_own">On my own computer, or another one</string>
+    <string name="story_get_key">Get a key</string>
+    <string name="story_key">Paste your key</string>
+    <string name="story_key_if_any">Key, if it has one</string>
+    <string name="story_address">Address</string>
+    <string name="story_model">Name of the model</string>
+    <string name="story_try">Try it</string>
+    <string name="story_asking">Asking the AI…</string>
+    <string name="story_works">It works. Now open a novel.</string>
+    <string name="story_own_info">Ollama and LM Studio need to be open for other devices in your network, and set to a context of at least 16,000 tokens.</string>
+    <string name="story_privacy">When you ask, the text of up to 200,000 letters that you read last goes to this AI. Nothing is sent before that. Its company may charge you, and with a free key it may learn from the text.</string>
+    <string name="import_folder_hint">Or copy your books into the folder “import” inside the folder you gave to Yomeru, for example from a computer. The next time you open Yomeru, they get into your library by themselves.</string>
 </resources>

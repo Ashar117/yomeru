@@ -16,6 +16,7 @@ import java.util.Base64
 import java.util.Date
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLServerSocket
 import javax.net.ssl.SSLSocketFactory
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
@@ -46,11 +47,15 @@ internal class OwnCertificate {
         val managers = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm())
             .apply { init(store, charArrayOf()) }.keyManagers
         val context = SSLContext.getInstance("TLS").apply { init(managers, null, null) }
-        return context.serverSocketFactory.createServerSocket(0)
+        val server = context.serverSocketFactory.createServerSocket(0) as SSLServerSocket
+        // Android still speaks the old ones with whoever asks for them
+        server.enabledProtocols = server.supportedProtocols.filter { it in MODERN }.toTypedArray()
+        return server
     }
 
     companion object {
         private const val FAR = 4_000_000_000_000 // In the year 2096
+        private val MODERN = setOf("TLSv1.2", "TLSv1.3")
 
         /** For connections to the one who has the certificate with this [fingerprint], and to nobody else. */
         fun socketFactory(fingerprint: String): SSLSocketFactory {

@@ -2,6 +2,7 @@ package eu.kanade.domain.manga.interactor
 
 import android.content.Context
 import android.net.Uri
+import app.yomeru.pdf.KindleBook
 import app.yomeru.pdf.Page
 import app.yomeru.pdf.pagesToEpub
 import app.yomeru.pdf.pdfToEpub
@@ -18,12 +19,16 @@ import java.io.File
 import java.io.IOException
 
 /** Of everything that has to become an EPUB first. */
-val BOOK_EXTENSION = Regex("(?i)\\.(pdf|x?html?|mhtml?|mht|txt)$")
+val BOOK_EXTENSION = Regex("(?i)\\.(pdf|x?html?|mhtml?|mht|txt|mobi|prc|azw3?)$")
+private val KINDLE_EXTENSIONS = setOf("mobi", "prc", "azw", "azw3")
+private val KINDLE_TYPES =
+    setOf("application/x-mobipocket-ebook", "application/vnd.amazon.ebook", "application/vnd.amazon.mobi8-ebook")
 private val WEB_PAGE_TYPES =
     setOf("text/html", "application/xhtml+xml", "multipart/related", "application/x-mimearchive")
 
 /** What the file picker offers. The last type is what some phones say about a page saved by a browser. */
-val BOOK_TYPES = arrayOf("application/pdf", "application/epub+zip", "text/plain") + WEB_PAGE_TYPES + "message/rfc822"
+val BOOK_TYPES = arrayOf("application/pdf", "application/epub+zip", "text/plain") + WEB_PAGE_TYPES + KINDLE_TYPES +
+    "message/rfc822"
 
 class ParseEpubPreview {
 
@@ -70,17 +75,28 @@ class ParseEpubPreview {
                     extension == "epub" -> null
                     extension == "pdf" || type == "application/pdf" -> "pdf"
                     extension == "txt" -> "txt"
+                    extension in KINDLE_EXTENSIONS || type in KINDLE_TYPES -> "mobi"
                     BOOK_EXTENSION.containsMatchIn(fileName) || type in WEB_PAGE_TYPES -> "html"
                     type == "text/plain" -> "txt"
                     else -> null
                 }
+                val name = fileName.replace(BOOK_EXTENSION, "")
+                if (kind == "mobi") {
+                    val book = KindleBook.open(inputStream.use { it.readBytes() })
+                        ?: throw IOException("It is a kind of Kindle file that only a Kindle can open.")
+                    return@mapNotNull PreviewFile(
+                        uri = uri,
+                        fileName = "$name.$kind",
+                        title = book.title.trim().ifEmpty { name },
+                        author = book.author,
+                    )
+                }
                 if (kind != null) {
                     inputStream.close()
-                    val name = fileName.replace(BOOK_EXTENSION, "")
                     return@mapNotNull PreviewFile(uri = uri, fileName = "$name.$kind", title = name)
                 }
                 if (extension != "epub") {
-                    errors += "Skipped file that is no PDF, EPUB, HTML or text: $fileName"
+                    errors += "Skipped file that is no PDF, EPUB, Kindle, HTML or text file: $fileName"
                     inputStream.close()
                     return@mapNotNull null
                 }
@@ -91,7 +107,7 @@ class ParseEpubPreview {
 
                 parseEpub(context, tempFile, uri, fileName).also { tempFile.delete() }
             }.onFailure {
-                errors += "Failed to read the file: ${it.message}"
+                errors += "${getFileNameFromUri(context, uri) ?: "The file"} can't be read. ${it.message.orEmpty()}"
             }.getOrNull()
         }
 
@@ -280,6 +296,7 @@ class ParseEpubPreview {
     }
 
     private fun getFileNameFromUri(context: Context, uri: Uri): String? {
+        if (uri.scheme == "file") return uri.lastPathSegment
         return context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
             val nameIndex = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
             if (cursor.moveToFirst() && nameIndex >= 0) cursor.getString(nameIndex) else null

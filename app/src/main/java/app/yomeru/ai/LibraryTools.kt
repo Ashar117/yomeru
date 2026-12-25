@@ -2,9 +2,7 @@ package app.yomeru.ai
 
 import android.content.Context
 import eu.kanade.domain.manga.interactor.UpdateManga
-import eu.kanade.tachiyomi.data.download.ChapterContentReader
 import eu.kanade.tachiyomi.data.track.source.SourceTrackerDispatcher
-import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.ui.manga.search.ChapterSearchOptions
 import eu.kanade.tachiyomi.ui.manga.search.ChapterTextSearch
@@ -37,10 +35,7 @@ import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.repository.MangaRepository
-import tachiyomi.domain.source.model.StubSource
 import tachiyomi.domain.source.service.SourceManager
-import tachiyomi.source.local.isLocal
-import tachiyomi.source.local.isLocalNovel
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.time.Instant
@@ -65,7 +60,7 @@ class LibraryTools(private val context: Context, private val log: ChangeLog) {
     private val getLibraryManga: GetLibraryManga = Injekt.get()
     private val updateManga: UpdateManga = Injekt.get()
     private val quoteManager = QuoteManager(context)
-    private val contentReader = ChapterContentReader(context, Injekt.get())
+    private val chapterText = ChapterText(context)
 
     // Some AIs send several changes at once.
     private val mutex = Mutex()
@@ -330,7 +325,7 @@ class LibraryTools(private val context: Context, private val log: ChangeLog) {
             throw ToolError("There is no such chapter. yomeru_list_chapters has the ids.")
         }
         if (!manga.isNovel) throw ToolError("This is a chapter of a manga. It has pictures and no text.")
-        val content = withTimeoutOrNull(ONLINE_TIMEOUT) { content(manga, chapter, mayLoad = true) }
+        val content = withTimeoutOrNull(ONLINE_TIMEOUT) { chapterText.load(manga, chapter, mayLoad = true) }
             ?: throw ToolError(
                 "The chapter couldn't be loaded. If it is from the internet, it may work after downloading it.",
             )
@@ -364,7 +359,7 @@ class LibraryTools(private val context: Context, private val log: ChangeLog) {
         val time = TimeSource.Monotonic.markNow()
         while (next < chapters.size && results.size < MAX_RESULTS && time.elapsedNow() < SEARCH_TIME) {
             val chapter = chapters[next++]
-            val content = content(manga, chapter, mayLoad = false)
+            val content = chapterText.load(manga, chapter, mayLoad = false)
             if (content == null) {
                 unavailable++
                 continue
@@ -642,19 +637,6 @@ class LibraryTools(private val context: Context, private val log: ChangeLog) {
     private fun sourceName(manga: Manga) = sourceManager.getOrStub(manga.source).toString()
 
     private fun quotes(manga: Manga): List<Quote> = quoteManager.getQuotes(sourceName(manga), manga.title)
-
-    private suspend fun content(manga: Manga, chapter: Chapter, mayLoad: Boolean): String? {
-        val source = sourceManager.getOrStub(manga.source)
-        if (source.isLocal() || manga.isLocalNovel()) return source.fetchPageText(Page(0, chapter.url))
-        return contentReader.readDownloadedContent(manga, chapter, source)?.ifBlank { null }
-            ?: when {
-                !mayLoad -> null
-                source is StubSource -> throw ToolError(
-                    "This chapter isn't downloaded, and the extension its book comes from isn't installed.",
-                )
-                else -> source.fetchPageText(Page(0, chapter.url, chapter.url))
-            }
-    }
 
     private fun progress(book: LibraryManga) = when {
         book.totalChapters > 0 && book.unreadCount <= 0 -> "finished"

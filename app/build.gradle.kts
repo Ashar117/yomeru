@@ -32,8 +32,8 @@ android {
     defaultConfig {
         applicationId = "app.yomeru"
 
-        versionCode = 32
-        versionName = "1.1.3"
+        versionCode = 33
+        versionName = "1.2.0"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getLatestCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getLatestCommitSha()}\"")

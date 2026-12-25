@@ -118,6 +118,7 @@ fun NovelReaderAppBars(
     onReloadLocal: () -> Unit,
     onReloadSource: () -> Unit,
     onEditBottomBar: () -> Unit,
+    onStory: (() -> Unit)?,
 
     // Progress slider
     showProgressSlider: Boolean,
@@ -220,6 +221,7 @@ fun NovelReaderAppBars(
                     onReloadLocal = onReloadLocal,
                     onReloadSource = onReloadSource,
                     onEditBottomBar = onEditBottomBar,
+                    onStory = onStory,
                     onRetranslate = onRetranslate,
                 )
             }
@@ -357,7 +359,7 @@ fun readingTimeString(minutes: Int): String {
     val (hours, rest) = minutes / 60 to minutes % 60
     return listOfNotNull(
         stringResource(MR.strings.hour_short, hours).takeIf { hours > 0 },
-        stringResource(MR.strings.minute_short, rest).takeIf { hours == 0 || hours < 10 && rest > 0 },
+        stringResource(MR.strings.minute_short, rest).takeIf { hours == 0 || (hours < 10 && rest > 0) },
     ).joinToString(" ")
 }
 
@@ -374,6 +376,7 @@ private fun NovelReaderTopBar(
     onReloadLocal: () -> Unit,
     onReloadSource: () -> Unit,
     onEditBottomBar: () -> Unit,
+    onStory: (() -> Unit)?,
     onRetranslate: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -403,6 +406,9 @@ private fun NovelReaderTopBar(
                             onClick = onToggleBookmarked,
                         ),
                     )
+                    if (onStory != null) {
+                        add(AppBar.OverflowAction(stringResource(TDMR.strings.story_so_far), onStory))
+                    }
                     add(
                         AppBar.OverflowAction(
                             title = stringResource(TDMR.strings.action_reload_local),

@@ -19,7 +19,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.work.Configuration
 import androidx.work.WorkManager
 import app.yomeru.ai.AiAccessService
+import app.yomeru.backup.FullBackupJob
 import app.yomeru.cloud.CloudSyncJob
+import app.yomeru.pdf.ImportFolder
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.memory.MemoryCache
@@ -136,7 +138,10 @@ class App :
 
         // It starts the jobs that are due at once, and without the modules they fail for good. So the manifest keeps it from
         // starting before this.
-        if (isMainProcess) WorkManager.getInstance(this)
+        if (isMainProcess) {
+            WorkManager.getInstance(this)
+            FullBackupJob.check(this)
+        }
 
         // Asynchronously init expensive components for a faster cold start. Must run after all
         // modules are imported
@@ -156,6 +161,7 @@ class App :
         if (isMainProcess) {
             ProcessLifecycleOwner.get().lifecycle.addObserver(CloudSyncJob.WithApp(this))
             ProcessLifecycleOwner.get().lifecycle.addObserver(AiAccessService.WithApp(this))
+            ProcessLifecycleOwner.get().lifecycle.addObserver(ImportFolder(this))
         }
 
         val scope = ProcessLifecycleOwner.get().lifecycleScope

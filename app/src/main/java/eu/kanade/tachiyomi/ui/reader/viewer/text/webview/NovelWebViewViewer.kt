@@ -96,11 +96,13 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
 
     private companion object {
         const val REMEMBER_MENU_ITEM_ID = 0xBEEF // arbitrary unique ID
+        const val WHO_MENU_ITEM_ID = 0xBEF0
         const val ATTR_DATA_EDITABLE = "data-tsundoku-editable"
         const val ID_EDIT_MODE_STYLE = "edit-mode-style"
         const val SEEK_ECHO_SUPPRESS_MS = 350L
         const val AUTO_SCROLL_START_VERIFY_MS = 400L
         const val AUTO_SCROLL_MAX_START_ATTEMPTS = 3
+        const val CHAPTER_POLL_MS = 100L
         const val PAGED_CHAPTER_SWITCH_WATCHDOG_MS = 8_000L
 
         const val TTS_TEXT_EXTRACTION_JS = """
@@ -244,6 +246,9 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
     //   ERROR         error placeholder committed; body counts as ready but has no DOM to append onto
     private enum class DocState { LOADING, LOADING_REAL, READY, ERROR }
     private var docState = DocState.LOADING
+
+    /** Every chapter document carries its number, see [whenChapterIsThere]. */
+    private var loadCount = 0
 
     // Real content or an error placeholder is committed. Error counts as ready so a failed load
     // can't block infinite-scroll appends forever; webChapterIsError then suppresses the append.
@@ -613,6 +618,15 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                             )
                                 .setIcon(android.R.drawable.ic_menu_save)
                                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
+                            if (activity.canAskAboutStory()) {
+                                menu.add(
+                                    Menu.NONE,
+                                    WHO_MENU_ITEM_ID,
+                                    Menu.NONE,
+                                    activity.stringResource(TDMR.strings.story_who),
+                                )
+                                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
+                            }
                             return result
                         }
                         override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean =
@@ -620,6 +634,10 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                         override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
                             if (item.itemId == REMEMBER_MENU_ITEM_ID) {
                                 onRememberSelectedText(mode)
+                                return true
+                            }
+                            if (item.itemId == WHO_MENU_ITEM_ID) {
+                                onAskAboutSelectedText(mode)
                                 return true
                             }
                             return callback.onActionItemClicked(mode, item)
@@ -643,6 +661,15 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                             )
                                 .setIcon(android.R.drawable.ic_menu_save)
                                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
+                            if (activity.canAskAboutStory()) {
+                                menu.add(
+                                    Menu.NONE,
+                                    WHO_MENU_ITEM_ID,
+                                    Menu.NONE,
+                                    activity.stringResource(TDMR.strings.story_who),
+                                )
+                                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
+                            }
                             return result
                         }
                         override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean =
@@ -650,6 +677,10 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                         override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
                             if (item.itemId == REMEMBER_MENU_ITEM_ID) {
                                 onRememberSelectedText(mode)
+                                return true
+                            }
+                            if (item.itemId == WHO_MENU_ITEM_ID) {
+                                onAskAboutSelectedText(mode)
                                 return true
                             }
                             return callback.onActionItemClicked(mode, item)
@@ -717,45 +748,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                     // Loading/error loads also fire onPageFinished(about:blank), and some WebView
                     // builds fire twice per navigation; gate the whole body so scripts/snippets
                     // inject only on the first genuine chapter load.
-                    if (docState != DocState.LOADING_REAL) return
-                    docState = DocState.READY
-                    pagedChapterSwitchPending = false
-
-                    styler.injectScript { buildTsundokuScript() }
-                    styler.injectScrollTracking()
-                    loadedDocumentIsPaged = isPagedModeActive()
-                    if (loadedDocumentIsPaged) styler.injectPagedReader()
-                    // Fresh DOM lost the --tsundoku-safe-* vars and menuVisible flag; re-apply them.
-                    pushReaderChrome()
-                    restoreScrollPosition()
-                    syncShortChapterProgressIfNeeded()
-                    // Paged mode's own edge-swipe chevron replaces this button; it would also
-                    // render inert here anyway since paged-reader.js already moved body's content
-                    // into the page container by this point, leaving the button appended outside
-                    // it and clipped by body's paged overflow:hidden.
-                    if (!preferences.novelInfiniteScroll.get() && !isPagedModeActive()) {
-                        styler.injectNextChapterButton(currentChapters?.nextChapter != null)
-                    }
-                    if (isEditingMode) {
-                        toggleEditMode(true)
-                    }
-                    showHighlights()
-                    // Real content rendered (docState = READY above); TTS may now read the body.
-                    dispatchLoadingChapter(false)
-                    if (pendingTtsAutoStartOnLoad) {
-                        pendingTtsAutoStartOnLoad = false
-                        startTts()
-                    }
-                    ttsController.pendingStartRequest?.let { request ->
-                        ttsController.pendingStartRequest = null
-                        when (request) {
-                            TtsController.StartRequest.NORMAL -> startTts()
-                            TtsController.StartRequest.VIEWPORT -> startTtsFromViewport()
-                        }
-                    }
-                    // A full reload replaces window, dropping the autoscroll rAF loop; re-arm it
-                    // on the new document so autoscroll survives a non-inf-scroll chapter change.
-                    if (isAutoScrolling) startAutoScroll()
+                    whenChapterIsThere(loadCount)
                 }
             }
 
@@ -1040,6 +1033,64 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         webView.webViewClient = WebViewClient()
         webView.webChromeClient = null
         webView.destroy()
+    }
+
+    /**
+     * The loading page can report its end so late that the chapter behind it is only half there. Scripts that come
+     * then find no body, and no page ever turns.
+     */
+    private fun whenChapterIsThere(load: Int) {
+        if (load != loadCount || docState != DocState.LOADING_REAL) return
+        evaluateJavascriptSafe(
+            "document.readyState === 'complete' && document.documentElement.dataset.load === '$load'",
+        ) { isThere ->
+            if (isThere != "true") {
+                webView.postDelayed({ whenChapterIsThere(load) }, CHAPTER_POLL_MS)
+            } else if (load == loadCount && docState == DocState.LOADING_REAL) {
+                onChapterLoaded()
+            }
+        }
+    }
+
+    private fun onChapterLoaded() {
+        docState = DocState.READY
+        pagedChapterSwitchPending = false
+
+        styler.injectScript { buildTsundokuScript() }
+        styler.injectScrollTracking()
+        loadedDocumentIsPaged = isPagedModeActive()
+        if (loadedDocumentIsPaged) styler.injectPagedReader()
+        // Fresh DOM lost the --tsundoku-safe-* vars and menuVisible flag; re-apply them.
+        pushReaderChrome()
+        restoreScrollPosition()
+        syncShortChapterProgressIfNeeded()
+        // Paged mode's own edge-swipe chevron replaces this button; it would also
+        // render inert here anyway since paged-reader.js already moved body's content
+        // into the page container by this point, leaving the button appended outside
+        // it and clipped by body's paged overflow:hidden.
+        if (!preferences.novelInfiniteScroll.get() && !isPagedModeActive()) {
+            styler.injectNextChapterButton(currentChapters?.nextChapter != null)
+        }
+        if (isEditingMode) {
+            toggleEditMode(true)
+        }
+        showHighlights()
+        // Real content rendered (docState = READY above); TTS may now read the body.
+        dispatchLoadingChapter(false)
+        if (pendingTtsAutoStartOnLoad) {
+            pendingTtsAutoStartOnLoad = false
+            startTts()
+        }
+        ttsController.pendingStartRequest?.let { request ->
+            ttsController.pendingStartRequest = null
+            when (request) {
+                TtsController.StartRequest.NORMAL -> startTts()
+                TtsController.StartRequest.VIEWPORT -> startTtsFromViewport()
+            }
+        }
+        // A full reload replaces window, dropping the autoscroll rAF loop; re-arm it
+        // on the new document so autoscroll survives a non-inf-scroll chapter change.
+        if (isAutoScrolling) startAutoScroll()
     }
 
     private fun evaluateJavascriptSafe(js: String, callback: ((String) -> Unit)? = null) {
@@ -1614,6 +1665,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         // Signal to onPageFinished that the next callback is for real chapter content, not
         // the loading-indicator page (which also fires onPageFinished with url="about:blank").
         docState = DocState.LOADING_REAL
+        val load = ++loadCount
         dispatchLoadingChapter(true)
         // New document: hold scroll callbacks and clear the baseline so a stale flush can't write
         // the previous chapter's percent here, restoreScrollPosition seeds the real value.
@@ -1628,7 +1680,8 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         // An imported book must not tell anyone that it is read, or reach devices in the home network.
         webView.settings.blockNetworkLoads =
             activity.viewModel.manga?.isLocalNovel() == true && !preferences.enableEpubJs.get()
-        webView.loadDataWithBaseURL(resolveWebViewBaseUrl(chapterPath), html, "text/html", "UTF-8", null)
+        val document = html.replaceFirst("<html", "<html data-load=\"$load\"")
+        webView.loadDataWithBaseURL(resolveWebViewBaseUrl(chapterPath), document, "text/html", "UTF-8", null)
     }
 
     // Memoized: the manga URL is fixed for the viewer's lifetime, and getMangaUrl() does a source
@@ -3251,6 +3304,13 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         evaluateQuotesScript("takeSelection()") { result ->
             actionMode.finish()
             Json.decodeFromString<SelectedQuote?>(result)?.let { activity.toggleHighlight(it.quote, it.touched) }
+        }
+    }
+
+    private fun onAskAboutSelectedText(actionMode: ActionMode) {
+        evaluateQuotesScript("takeSelection()") { result ->
+            actionMode.finish()
+            Json.decodeFromString<SelectedQuote?>(result)?.let { activity.askAboutStory(it.quote.content) }
         }
     }
 

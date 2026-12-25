@@ -59,7 +59,7 @@ class OnboardingScreen : Screen() {
 
         OnboardingScreen(
             onComplete = finishOnboarding,
-            foundDate = found?.let { DateFormat.getDateInstance(DateFormat.LONG).format(it.lastModified()) },
+            foundDate = found?.let { DateFormat.getDateInstance(DateFormat.LONG).format(GoogleBackup.timeOf(it)) },
             onRestoreFound = {
                 BackupRestoreJob.start(context, Uri.fromFile(found), RestoreOptions())
                 finishOnboarding()

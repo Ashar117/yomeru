@@ -53,7 +53,10 @@ class GoogleBackup(private val context: Context) {
     fun isAndroidSaving() = runCatching { Settings.Secure.getInt(context.contentResolver, "backup_enabled") }
         .getOrDefault(1) != 0
 
-    private companion object {
-        const val MAX_SIZE = 24_000_000L
+    companion object {
+        private const val MAX_SIZE = 24_000_000L
+
+        /** When [file] was made. Android puts files back with a time in seconds where milliseconds belong. */
+        fun timeOf(file: File) = file.lastModified().let { if (it < 100_000_000_000) it * 1000 else it }
     }
 }

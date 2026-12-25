@@ -21,5 +21,6 @@
 *.otf binary
 *.eot binary
 *.woff binary
+*.mobi binary
 *.pyc binary
 *.swp binary

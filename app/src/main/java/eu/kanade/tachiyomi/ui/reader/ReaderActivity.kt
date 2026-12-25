@@ -60,6 +60,9 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import app.yomeru.story.StoryPreferences
+import app.yomeru.story.StoryQuestion
+import app.yomeru.story.StorySheet
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import com.google.android.material.transition.platform.MaterialContainerTransform
 import com.hippo.unifile.UniFile
@@ -241,6 +244,7 @@ class ReaderActivity : BaseActivity() {
 
     // Quotes functionality
     private var showQuotesSheet by mutableStateOf(false)
+    private var storyQuestion by mutableStateOf<StoryQuestion?>(null)
 
     /**
      * Called when the activity is created. Initializes the presenter and configuration.
@@ -638,6 +642,8 @@ class ReaderActivity : BaseActivity() {
             null -> {}
         }
 
+        storyQuestion?.let { StorySheet(it, onDismiss = { storyQuestion = null }) }
+
         // Quotes sheet
         val quotesState = remember { mutableStateOf(viewModel.getQuotes()) }
         val showQuotesState = remember { mutableStateOf(false) }
@@ -999,6 +1005,7 @@ class ReaderActivity : BaseActivity() {
                 onReloadLocal = { viewModel.reloadChapter(fromSource = false) },
                 onReloadSource = { viewModel.reloadChapter(fromSource = true) },
                 onEditBottomBar = { showBottomBarEditor = true },
+                onStory = { askAboutStory() }.takeIf { remember { canAskAboutStory() } },
 
                 showProgressSlider = showProgressSlider,
                 progressSliderMode = progressSliderMode,
@@ -2030,6 +2037,15 @@ class ReaderActivity : BaseActivity() {
      */
     fun onQuotesClicked() {
         showQuotesSheet = true
+    }
+
+    fun canAskAboutStory() = StoryPreferences(Injekt.get()).isReady()
+
+    /** Lets the AI tell who [name] is, or without one what has happened up to this place. */
+    fun askAboutStory(name: String? = null) {
+        val state = viewModel.state.value
+        val chapter = state.novelVisibleChapter?.id ?: state.currentChapter?.chapter?.id ?: return
+        storyQuestion = StoryQuestion(state.manga?.id ?: return, chapter, state.novelProgressPercent, name)
     }
 
     /** Highlights the [selected] text, or removes the highlights it [touched]. */

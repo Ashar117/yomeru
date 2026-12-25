@@ -192,20 +192,7 @@ class ImportEpubScreen(
 
             parsed.errors.forEach { snackbarHostState.showSnackbar(it) }
 
-            val parsedFiles = parsed.files.map {
-                EpubFileInfo(
-                    uri = it.uri,
-                    fileName = it.fileName,
-                    title = it.title,
-                    author = it.author,
-                    description = it.description,
-                    coverUri = it.coverUri,
-                    collection = it.collection,
-                    collectionPosition = it.collectionPosition,
-                    genres = it.genres,
-                    tableOfContents = it.tableOfContents,
-                )
-            }
+            val parsedFiles = parsed.files.map(::toFileInfo)
 
             val existingFiles = volumeGroups.flatMap { group ->
                 group.volumes.map { volume -> volume.file }
@@ -510,24 +497,7 @@ class ImportEpubScreen(
                                 importStarted = true
                                 EpubImportJob.start(
                                     context = context,
-                                    novels = groupsToImport.map { group ->
-                                        EpubImportJob.Novel(
-                                            title = group.title.trim().ifBlank {
-                                                suggestedGroupTitle(group.volumes.map { it.file })
-                                            },
-                                            files = group.volumes.map { volume ->
-                                                ImportEpub.ImportFile(
-                                                    uri = volume.file.uri,
-                                                    fileName = volume.file.fileName,
-                                                    title = volume.title.ifBlank { suggestedVolumeTitle(volume.file) },
-                                                    author = volume.file.author,
-                                                    description = volume.file.description,
-                                                    coverUri = volume.file.coverUri,
-                                                    genres = volume.file.genres,
-                                                )
-                                            },
-                                        )
-                                    },
+                                    novels = groupsToImport.map(::toNovel),
                                     addToLibrary = autoAddToLibrary,
                                     categoryId = selectedCategoryId.takeIf { autoAddToLibrary },
                                 )
@@ -580,6 +550,16 @@ private fun ImportSelectionContent(
                 Icon(Icons.Outlined.FileOpen, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(TDMR.strings.epub_select_files))
+            }
+        }
+
+        if (volumeGroups.isEmpty() && !isParsing) {
+            item {
+                Text(
+                    text = stringResource(TDMR.strings.import_folder_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
 
@@ -1219,6 +1199,38 @@ private fun buildVolumeGroups(files: List<EpubFileInfo>): List<VolumeGroupState>
         }
         .sortedBy { normalizeVolumeKey(it.title) }
 }
+
+/** The same novels as if the user had picked these [files] here and tapped Import. */
+fun novelsOf(files: List<ParseEpubPreview.PreviewFile>): List<EpubImportJob.Novel> =
+    buildVolumeGroups(files.map(::toFileInfo)).map(::toNovel)
+
+private fun toFileInfo(file: ParseEpubPreview.PreviewFile) = EpubFileInfo(
+    uri = file.uri,
+    fileName = file.fileName,
+    title = file.title,
+    author = file.author,
+    description = file.description,
+    coverUri = file.coverUri,
+    collection = file.collection,
+    collectionPosition = file.collectionPosition,
+    genres = file.genres,
+    tableOfContents = file.tableOfContents,
+)
+
+private fun toNovel(group: VolumeGroupState) = EpubImportJob.Novel(
+    title = group.title.trim().ifBlank { suggestedGroupTitle(group.volumes.map { it.file }) },
+    files = group.volumes.map { volume ->
+        ImportEpub.ImportFile(
+            uri = volume.file.uri,
+            fileName = volume.file.fileName,
+            title = volume.title.ifBlank { suggestedVolumeTitle(volume.file) },
+            author = volume.file.author,
+            description = volume.file.description,
+            coverUri = volume.file.coverUri,
+            genres = volume.file.genres,
+        )
+    },
+)
 
 private fun newGroupId(): String = "group-${UUID.randomUUID()}"
 

@@ -44,6 +44,7 @@ class StorageManager(
                         DiskUtil.createNoMediaFile(it, context)
                     }
                     getOrCreateDirectory(parent, FONTS_PATH)
+                    getOrCreateDirectory(parent, IMPORT_PATH)
                     getOrCreateDirectory(parent, TRANSLATIONS_PATH)
                     getOrCreateDirectory(parent, DOWNLOADS_PATH).also {
                         DiskUtil.createNoMediaFile(it, context)
@@ -98,6 +99,11 @@ class StorageManager(
         return getOrCreateDirectory(baseDir, MASS_IMPORT_PATH)
     }
 
+    /** What is put in here becomes a book in the library. */
+    fun getImportDirectory(): UniFile? {
+        return getOrCreateDirectory(baseDir, IMPORT_PATH)
+    }
+
     fun getQuotesDirectory(): UniFile? {
         return getOrCreateDirectory(baseDir, QUOTES_PATH)
     }
@@ -111,4 +117,5 @@ private const val LNREADER_PLUGINS_PATH = "lnreader_plugins"
 private const val FONTS_PATH = "fonts"
 private const val TRANSLATIONS_PATH = "translations"
 private const val MASS_IMPORT_PATH = "mass_import"
+private const val IMPORT_PATH = "import"
 private const val QUOTES_PATH = "quotes"

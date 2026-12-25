@@ -635,7 +635,7 @@ class MainActivity : BaseActivity() {
     }
 
     /**
-     * Return the URIs of any books (PDF, EPUB, HTML or text) attached to [intent], or an empty list
+     * Return the URIs of any books (PDF, EPUB, Kindle, HTML or text) attached to [intent], or an empty list
      * when the intent isn't a request to open or share one.
      *
      * Handles three shapes:

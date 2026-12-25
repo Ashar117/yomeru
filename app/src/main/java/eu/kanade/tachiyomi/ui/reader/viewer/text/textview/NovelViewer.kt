@@ -739,6 +739,10 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
                         )
                         rememberItem.setIcon(android.R.drawable.ic_menu_save)
                         rememberItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
+                        if (activity.canAskAboutStory()) {
+                            menu.add(Menu.NONE, 2, Menu.NONE, activity.stringResource(TDMR.strings.story_who))
+                                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
+                        }
                         return true
                     }
 
@@ -750,6 +754,11 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
                         return when (item.itemId) {
                             1 -> {
                                 onRememberSelectedText()
+                                mode.finish()
+                                true
+                            }
+                            2 -> {
+                                onAskAboutSelectedText()
                                 mode.finish()
                                 true
                             }
@@ -2147,6 +2156,12 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             )
             activity.toggleHighlight(selected, block.selectedHighlights())
         }
+        block.clearSelections()
+    }
+
+    private fun onAskAboutSelectedText() {
+        val block = loadedChapters.firstOrNull { it.block.hasSelection() }?.block ?: return
+        block.selectedText()?.trim()?.ifEmpty { null }?.let(activity::askAboutStory)
         block.clearSelections()
     }
 

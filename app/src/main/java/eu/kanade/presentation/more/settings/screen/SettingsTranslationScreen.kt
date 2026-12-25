@@ -512,7 +512,7 @@ object SettingsTranslationScreen : SearchableSettings {
                     Preference.PreferenceItem.EditTextPreference(
                         preference = prefs.geminiModel(),
                         title = stringResource(TDMR.strings.pref_translation_ollama_model),
-                        subtitle = geminiModel.ifBlank { "gemini-2.0-flash" },
+                        subtitle = geminiModel.ifBlank { "gemini-flash-latest" },
                         isExpert = true,
                     ),
                     Preference.PreferenceItem.PromptPreference(

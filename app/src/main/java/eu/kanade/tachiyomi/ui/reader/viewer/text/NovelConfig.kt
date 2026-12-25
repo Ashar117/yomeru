@@ -40,6 +40,11 @@ class NovelConfig(
             .drop(1)
             .onEach { if (navigationMode == ReaderPreferences.TAPZONE_BOTTOM_INDEX) updateNavigation(navigationMode) }
             .launchIn(scope)
+
+        readerPreferences.novelPagedMode.changes()
+            .drop(1)
+            .onEach { updateNavigation(navigationMode) }
+            .launchIn(scope)
     }
 
     override var navigator: ViewerNavigation = navigationFor(readerPreferences.navigationModeNovel.get())
@@ -71,7 +76,9 @@ class NovelConfig(
         ReaderPreferences.TAPZONE_CENTER_LARGE_INDEX -> CenterNavigation(large = true)
         ReaderPreferences.TAPZONE_BOTTOM_INDEX ->
             BottomNavigation(readerPreferences.novelBottomZoneHeight.get() / 100f)
-        ReaderPreferences.TAPZONE_DISABLED_INDEX -> DisabledNavigation()
+        // For scrolling, a tap anywhere opens the menu. Whoever turns pages expects a tap at the edge to turn one.
+        ReaderPreferences.TAPZONE_DISABLED_INDEX ->
+            if (readerPreferences.novelPagedMode.get()) RightAndLeftNavigation() else DisabledNavigation()
         else -> defaultNavigation()
     }
 

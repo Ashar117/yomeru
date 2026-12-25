@@ -88,7 +88,7 @@ class ImportEpub(
                 val novelTitle = customTitle ?: files.first().fileName.substringBeforeLast('.', files.first().fileName)
                 val sanitizedTitle = sanitizeFileName(novelTitle)
                 val novelFolderName = if (forceUniqueFolderName) {
-                    createUniqueFolderName(sanitizedTitle)
+                    folderNameFor(localNovelsDir, sanitizedTitle)
                 } else {
                     sanitizedTitle
                 }
@@ -150,7 +150,7 @@ class ImportEpub(
                     val novelTitle = if (files.size == 1 && customTitle != null) customTitle else file.title
                     val sanitizedTitle = sanitizeFileName(novelTitle)
                     val novelFolderName = if (forceUniqueFolderName) {
-                        createUniqueFolderName(sanitizedTitle)
+                        folderNameFor(localNovelsDir, sanitizedTitle)
                     } else {
                         sanitizedTitle
                     }
@@ -281,12 +281,14 @@ class ImportEpub(
         return errors
     }
 
-    private fun createUniqueFolderName(baseName: String): String {
+    private suspend fun folderNameFor(localNovelsDir: UniFile, baseName: String): String {
         val safeBase = sanitizeFileName(baseName).ifBlank { "Imported EPUB" }
         val suffix = "-" + UUID.randomUUID().toString().substring(0, 8)
         val maxBaseLength = (200 - suffix.length).coerceAtLeast(1)
         val trimmedBase = safeBase.take(maxBaseLength).trimEnd(' ', '.', '_')
-        return "$trimmedBase$suffix"
+        val inLibrary = mangaRepository.getFavoriteSourceAndUrl()
+            .mapNotNull { (source, url) -> url.takeIf { source == LOCAL_NOVEL_SOURCE_ID } }
+        return lostFolder(trimmedBase, inLibrary) { localNovelsDir.findFile(it) != null } ?: "$trimmedBase$suffix"
     }
 
     private fun buildVolumeFileName(file: ImportFile, orderIndex: Int? = null): String {
@@ -418,3 +420,15 @@ internal fun detailsJson(title: String, author: String?, description: String?, g
     if (!description.isNullOrBlank()) put("description", description)
     if (genres.isNotEmpty()) put("genre", JsonArray(genres.map(::JsonPrimitive)))
 }.toString()
+
+/**
+ * The folder of a book in the library whose file is gone, for example because the library came back from the user's
+ * Google account. A book that is imported again goes there, and so it keeps its read marks and places.
+ *
+ * shortcut: goes by the title alone, compare the chapters if people mix up different books of the same name.
+ */
+internal fun lostFolder(baseName: String, inLibrary: List<String>, exists: (String) -> Boolean): String? {
+    val name = Regex(Regex.escape(baseName) + "(-[0-9a-f]{8})?")
+    // With several of the same name, nobody knows which one it is.
+    return inLibrary.filter { name.matches(it) && !exists(it) }.singleOrNull()
+}

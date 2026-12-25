@@ -4,12 +4,13 @@
 
 One Android app for light novels, manga and manhwa.
 
-- **Your own books:** import a PDF, EPUB, HTML or text file. PDFs are rebuilt with real chapters, real paragraphs and their illustrations, so they read like an e-book and not like a picture of a page.
+- **Your own books:** import a PDF, EPUB, Kindle, HTML or text file, or copy them into a folder and they import themselves. PDFs are rebuilt with real chapters, real paragraphs and their illustrations, so they read like an e-book and not like a picture of a page.
 - **Online:** add extensions the way you do in Mihon or Tachiyomi, then browse, read and download novels and manga. LNReader plugins work too.
 - **Reader:** scroll straight from one chapter into the next, auto-scroll, a night mode button, highlights, time left in the chapter and the book, twelve fonts with OpenDyslexic among them, sizes and themes, read aloud with a sleep timer, translation, and it remembers where you stopped. Page turning is there too, but still experimental.
 - **Library:** categories, reading history, new chapter checks, trackers and backups.
 - **New phone:** the old one shows a code, the new one scans it, and everything comes over. No account, no cable, no cloud.
 - **Backup:** your phone keeps a copy of your library in your own Google account, and if you like, Yomeru keeps all your books in your Google Drive too. An account that syncs between phones is there as well, but nobody needs one to read.
+- **Story so far:** you come back to a novel after weeks, and an AI tells you what happened up to your place, or who somebody is. It is off until you pick an AI.
 - **AI access:** let Claude, or an AI that runs on your own computer, see what you read, sort your books and answer questions about them. It takes a code and a double-click.
 
 **[Download Yomeru 1.1.3](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.3.apk)** (72 MB)
@@ -19,7 +20,7 @@ Needs Android 8.0 or later. Yomeru comes with no sources and hosts no content.
 ## Getting started
 
 1. Open Yomeru. The first page asks where you want to start: read a book you have, find something online, or bring everything over from another phone. You don't need an account, and nothing on that page is a must. **More**, **Help** tells you where everything is later.
-2. **Read a file:** in **Library**, tap **Import books** (in the menu once you have some). You can also open or share a file to Yomeru from any other app. The import goes on when you leave the app, and a notification tells you when the book is ready.
+2. **Read a file:** in **Library**, tap **Import books** (in the menu once you have some). You can also open or share a file to Yomeru from any other app. The import goes on when you leave the app, and a notification tells you when the book is ready. For many books, see [The import folder](#the-import-folder).
 3. **Read online:** open **Browse**, then **Novel Extensions** or **Manga Extensions**, tap **Add a store**, and paste the link of a store you trust. Yomeru takes the links for LNReader, Mihon and Tachiyomi, the **Add** buttons of their websites, and the page of a store on GitHub, and shows you what is in it before you add it. Install an extension from it, then open it under **Novel Sources** or **Manga Sources**. For another store later, tap **Extension stores**, then **+**.
 4. **Read offline:** tap the download arrow next to a chapter. Downloads wait for Wi-Fi unless you turn that off in **More**, **Settings**, **Downloads**. If the queue says it is paused, open it and tap **Resume**.
 5. **Read at night:** tap the page, then the moon. To make the whole app dark, use **More**, **Settings**, **Appearance**.
@@ -31,11 +32,20 @@ Needs Android 8.0 or later. Yomeru comes with no sources and hosts no content.
 11. **Jump to a chapter:** tap **#** at the top of a book's page and type the number.
 12. **See what you read:** **More**, **Statistics** shows your reading time by day, week and month, the books it went into, and which ones you finished, put aside or never opened.
 13. **Settings:** you see what most people need. **Expert options** at the end of the list shows all the others.
-14. **Keep everything:** see [Backup and a new phone](#backup-and-a-new-phone).
+14. **Forgot what happened?** See [Story so far](#story-so-far).
+15. **Keep everything:** see [Backup and a new phone](#backup-and-a-new-phone).
 
 A PDF that has its own list of chapters keeps it. Otherwise Yomeru looks for the titles in the text. Scanned PDFs, which are only pictures of pages, can't be converted.
 
 Web pages work as `.html` and as `.mhtml`, which is what Chrome on a phone saves with **Download page**. Yomeru takes the text out of the page and cuts it at its chapter titles. Pictures come along if they are inside the file, as in `.mhtml`. If you saved a page per chapter, name them like `My Novel Chapter 1.html` and pick them all at once, and they become one book.
+
+Kindle files work as `.mobi`, `.prc`, `.azw` and `.azw3`, as long as they have no copy protection. What you buy from Amazon usually has it, and Yomeru doesn't remove it.
+
+### The import folder
+
+Give Yomeru a folder of your own under **More**, **Settings**, **Data and storage**. In it you find a folder with the name `import`. Copy your books there, from a computer for example, and the next time you open Yomeru, they get into your library by themselves.
+
+The files stay where they are, and none is imported twice. If a book is there in several formats, the way Calibre keeps them, Yomeru takes the best one.
 
 ## Backup and a new phone
 
@@ -118,6 +128,18 @@ Good to know:
 - What an AI reads goes to the company that runs it, and stays at home only with a model on your own computer.
 - It works while the notification **AI access is on** is there. After a long time with the screen off, a phone falls asleep. Then turn the screen on and ask again.
 
+## Story so far
+
+You come back to a novel after a month and forgot half of it? Open it, tap the page, then **⋮** and **Story so far**. An AI sums up what happened up to the place where you are. Or hold a name and tap **Who is this?**, which can be behind the three dots.
+
+The AI only gets the text up to your place, and Yomeru tells it to use nothing else. If it knows a famous novel by heart, it could still slip.
+
+It is off until you pick an AI under **More**, **Backup, account and AI**, **Story so far**:
+
+- **Gemini** is free with a Google account. Tap **Get a key**, create one, copy it and paste it into Yomeru. With a free key, Google may learn from the text.
+- **Claude**, **ChatGPT** and **DeepSeek** work the same way, but you pay the company for what you use.
+- **On my own computer** is for [Ollama](https://ollama.com) and [LM Studio](https://lmstudio.ai). Then nothing leaves your home.
+
 ## Privacy and security
 
 No ads, no tracking, no server of ours. [Privacy](PRIVACY.md) says what leaves your phone and where it goes. [Security](SECURITY.md) says how you check a download, what Yomeru protects you from and what not, and how to report a hole.
@@ -152,7 +174,7 @@ The apps are written to `app/build/outputs/apk/release/`.
 They are signed with the debug key of the computer that built them, unless a `keystore.properties` file names another key.
 Android only installs an update that has the same key as the app it replaces.
 
-Most of what Yomeru adds is in `app/src/main/java/app/yomeru`: the import in `pdf`, the accounts in `cloud`, the move to a new phone in `move`, the backups to Google in `backup`, and the AI access in `ai`, with its tools in `LibraryTools` and the relay in [`server`](server). To add another kind of account, implement `CloudStorage` and put it into the list in `CloudAccount`.
+Most of what Yomeru adds is in `app/src/main/java/app/yomeru`: the import in `pdf`, the accounts in `cloud`, the move to a new phone in `move`, the backups to Google in `backup`, and the AI access in `ai`, with its tools in `LibraryTools` and the relay in [`server`](server). **Story so far** is in `story`, and can be taken out by deleting that folder and the few lines that don't compile any more. To add another kind of account, implement `CloudStorage` and put it into the list in `CloudAccount`.
 
 ## Credits
 

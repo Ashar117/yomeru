@@ -153,6 +153,9 @@
                 <data android:mimeType="application/xhtml+xml" />
                 <data android:mimeType="multipart/related" />
                 <data android:mimeType="application/x-mimearchive" />
+                <data android:mimeType="application/x-mobipocket-ebook" />
+                <data android:mimeType="application/vnd.amazon.ebook" />
+                <data android:mimeType="application/vnd.amazon.mobi8-ebook" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
 
@@ -194,6 +197,9 @@
                 <data android:mimeType="application/xhtml+xml" />
                 <data android:mimeType="multipart/related" />
                 <data android:mimeType="application/x-mimearchive" />
+                <data android:mimeType="application/x-mobipocket-ebook" />
+                <data android:mimeType="application/vnd.amazon.ebook" />
+                <data android:mimeType="application/vnd.amazon.mobi8-ebook" />
             </intent-filter>
 
             <!-- Share-target: multiple books sent via the system share sheet -->
@@ -209,6 +215,9 @@
                 <data android:mimeType="application/xhtml+xml" />
                 <data android:mimeType="multipart/related" />
                 <data android:mimeType="application/x-mimearchive" />
+                <data android:mimeType="application/x-mobipocket-ebook" />
+                <data android:mimeType="application/vnd.amazon.ebook" />
+                <data android:mimeType="application/vnd.amazon.mobi8-ebook" />
             </intent-filter>
 
             <!--suppress AndroidDomInspection -->

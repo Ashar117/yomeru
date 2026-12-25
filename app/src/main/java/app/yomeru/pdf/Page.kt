@@ -2,6 +2,7 @@ package app.yomeru.pdf
 
 import okhttp3.MultipartReader
 import okio.BufferedSource
+import okio.ByteString.Companion.encodeUtf8
 import okio.buffer
 import okio.source
 import org.jsoup.Jsoup
@@ -20,7 +21,7 @@ import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.util.Base64
 
-/** A web page, a page that a browser saved into one file with its pictures (MHTML), or a plain text. */
+/** A web page, a page that a browser saved into one file with its pictures (MHTML), a Kindle book or a plain text. */
 class Page(val title: String, val isText: Boolean, val open: () -> InputStream)
 
 /** A paragraph, title, list or table. The [level] of a title is 1 for h1, and 0 for everything that is none. */
@@ -64,13 +65,23 @@ fun pagesToEpub(out: OutputStream, title: String, pages: List<Page>) {
     var language: String? = null
     val chapters = pages.flatMap { page ->
         val blocks = mutableListOf<Block>()
+        var hasContents = false
         page.open().use { file ->
             if (page.isText) {
                 blocks += paragraphs(file.readBytes())
             } else {
                 val attached = HashMap<String, ByteArray>()
                 val source = file.source().buffer()
-                val document = source.readSavedPage(attached) ?: Jsoup.parse(source.inputStream(), null, "")
+                val kindle = if (source.isKindleBook()) KindleBook.open(source.readByteArray()) else null
+                if (kindle != null) {
+                    author = author ?: kindle.author
+                    language = language ?: kindle.language
+                    hasContents = kindle.hasContents
+                    kindle.cover?.takeIf { pictures.isEmpty() }?.let { pictures += it }
+                }
+                val document = kindle?.page(attached)
+                    ?: source.readSavedPage(attached)
+                    ?: Jsoup.parse(source.inputStream(), null, "")
                 author = author ?: document.selectFirst("meta[name~=(?i)^(dc.)?(author|creator)$]")?.attr("content")
                 language = language ?: document.selectFirst("html[lang]")?.attr("lang")
                 val text = document.mainPart()
@@ -78,7 +89,11 @@ fun pagesToEpub(out: OutputStream, title: String, pages: List<Page>) {
                 text.flatten(blocks)
             }
         }
-        chapters(blocks, page.title)
+        if (hasContents) {
+            cut(blocks, page.title, blocks.indices.filterTo(HashSet()) { blocks[it].level == 1 })
+        } else {
+            chapters(blocks, page.title)
+        }
     }
     if (chapters.isEmpty()) throw IOException("There is no text in it.")
     writeEpub(
@@ -91,6 +106,8 @@ fun pagesToEpub(out: OutputStream, title: String, pages: List<Page>) {
         jpeg = { pictures[it - 1] },
     )
 }
+
+private fun BufferedSource.isKindleBook() = peek().run { request(68) && rangeEquals(60, "BOOKMOBI".encodeUtf8()) }
 
 /** Such a file is a mail with the page and everything that belongs to it. Returns null if this is none. */
 private fun BufferedSource.readSavedPage(attached: MutableMap<String, ByteArray>): Document? {
@@ -265,7 +282,12 @@ internal fun chapters(blocks: List<Block>, name: String): List<Chapter> {
         count[0] > biggest.size -> titled
         else -> biggest
     }.toSet()
+    return cut(blocks, name, titles)
+}
 
+/** Every one of the [titles], which are numbers of [blocks], begins a chapter. */
+private fun cut(blocks: List<Block>, name: String, titles: Set<Int>): List<Chapter> {
+    if (blocks.isEmpty()) return emptyList()
     val single = titles.singleOrNull()
     val chapters = mutableListOf(Chapter(if (single != null) blocks[single].text else name))
     blocks.forEachIndexed { i, block ->

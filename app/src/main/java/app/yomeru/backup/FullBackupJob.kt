@@ -93,6 +93,9 @@ class FullBackupJob(private val context: Context, workerParams: WorkerParameters
     }
 
     private suspend fun save(contents: Everything.Contents, uri: Uri) {
+        if (context.contentResolver.persistedUriPermissions.none { it.uri == uri && it.isWritePermission }) {
+            throw IOException(context.stringResource(TDMR.strings.full_backup_no_access))
+        }
         val hidesNames = Injekt.get<SecurityPreferences>().hideNotificationContent.get()
         val output = UniFile.fromUri(context, uri)?.openOutputStream() ?: throw IOException("The file is gone")
         output.use {
@@ -130,12 +133,24 @@ class FullBackupJob(private val context: Context, workerParams: WorkerParameters
             }
             Injekt.get<BackupPreferences>().fullBackupUri.set(uri.toString())
             startNow(context)
+            startDaily(context)
+            return true
+        }
+
+        /** For every start of the app. A phone that died right after [turnOn] knows the place, but not the work. */
+        fun check(context: Context) {
+            val preferences = Injekt.get<BackupPreferences>()
+            if (!preferences.fullBackupUri.isSet()) return
+            if (!preferences.fullBackupTime.isSet() && !preferences.fullBackupError.isSet()) startNow(context)
+            startDaily(context)
+        }
+
+        private fun startDaily(context: Context) {
             val request = PeriodicWorkRequestBuilder<FullBackupJob>(1, TimeUnit.DAYS)
                 .setInitialDelay(1, TimeUnit.DAYS)
                 .setConstraints(Constraints(NetworkType.UNMETERED, requiresBatteryNotLow = true))
                 .build()
-            context.workManager.enqueueUniquePeriodicWork(TAG, ExistingPeriodicWorkPolicy.UPDATE, request)
-            return true
+            context.workManager.enqueueUniquePeriodicWork(TAG, ExistingPeriodicWorkPolicy.KEEP, request)
         }
 
         /** Like "Yomeru.zip · Drive" */

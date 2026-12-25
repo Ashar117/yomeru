@@ -4,7 +4,6 @@ import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -44,11 +43,8 @@ class OpenAITranslateEngine(
 
     @Serializable
     private data class ChatRequest(
-        val model: String = "gpt-3.5-turbo",
+        val model: String,
         val messages: List<Message>,
-        val temperature: Double = 0.3,
-        @SerialName("max_tokens")
-        val maxTokens: Int = 4096,
     )
 
     @Serializable
@@ -132,6 +128,7 @@ class OpenAITranslateEngine(
         )
 
         val request = ChatRequest(
+            model = "gpt-6-luna",
             messages = listOf(
                 Message(role = "system", content = systemPrompt),
                 Message(role = "user", content = userPrompt),

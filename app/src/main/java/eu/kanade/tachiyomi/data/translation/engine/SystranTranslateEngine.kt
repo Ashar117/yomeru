@@ -190,6 +190,7 @@ class SystranTranslateEngine(
     ) : Exception(message)
 
     companion object {
-        const val ENGINE_ID = 5L
+        // It was 5 like Hugging Face, so nobody could pick this one.
+        const val ENGINE_ID = 12L
     }
 }

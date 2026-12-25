@@ -413,7 +413,7 @@ class TranslationPreferences(
 
     fun geminiModel() = preferenceStore.getString(
         "translation_gemini_model",
-        "gemini-2.0-flash",
+        "gemini-flash-latest",
     )
 
     /**

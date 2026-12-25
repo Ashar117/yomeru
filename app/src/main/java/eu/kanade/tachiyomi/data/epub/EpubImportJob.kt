@@ -31,6 +31,8 @@ import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /** Turns everything picked into EPUBs and adds it to the library, also after the import screen is gone. */
 class EpubImportJob(private val context: Context, workerParams: WorkerParameters) :
@@ -41,7 +43,13 @@ class EpubImportJob(private val context: Context, workerParams: WorkerParameters
     /** Without a [total] nobody knows yet how long it takes. */
     data class Progress(val title: String, val step: String, val done: Int = 0, val total: Int = 0)
 
-    private class Request(val novels: List<Novel>, val addToLibrary: Boolean, val categoryId: Long?)
+    private class Request(
+        val novels: List<Novel>,
+        val addToLibrary: Boolean,
+        val categoryId: Long?,
+        val errors: List<String>,
+        val onDone: (Novel) -> Unit,
+    )
 
     private val importEpub = ImportEpub()
     private val parser = ParseEpubPreview()
@@ -65,17 +73,19 @@ class EpubImportJob(private val context: Context, workerParams: WorkerParameters
     private var notifiedAt = 0L
 
     override suspend fun doWork(): Result {
-        val current = request
+        val current = requests.remove(id)
         return try {
+            // Also after a cut, because only then does Android take away the notification that it has put back
+            setForegroundSafely()
             if (current == null) {
                 // The files of the import that was cut off are still there
                 context.cacheDir.listFiles { file ->
                     file.name.startsWith("book_import_") || file.name.startsWith("PDFBox")
                 }?.forEach { it.delete() }
                 notifyDone("Import stopped", "Android closed Yomeru before the import was done. Please start it again.")
-                return Result.failure()
+                // A failure would take the imports with it that are waiting behind this one
+                return Result.success()
             }
-            setForegroundSafely()
             val result = withContext(Dispatchers.IO) { import(current) }
             val title = when (result.successCount) {
                 0 -> "Import failed"
@@ -89,19 +99,19 @@ class EpubImportJob(private val context: Context, workerParams: WorkerParameters
             )
             results.emit(result)
             Result.success()
+        } catch (e: CancellationException) {
+            current?.run { novels.forEach(onDone) }
+            throw e
         } finally {
-            if (request === current) {
-                request = null
-                progress.value = null
-            }
+            progress.value = null
             context.cancelNotification(Notifications.ID_BOOK_IMPORT_PROGRESS)
         }
     }
 
     private suspend fun import(request: Request): ImportEpub.Result {
-        val errors = mutableListOf<String>()
+        val errors = request.errors.toMutableList()
         val done = request.novels.mapNotNull { novel ->
-            val files = if (novel.files.none { it.isEpub() || it.fileName.endsWith(".pdf") }) {
+            val files = if (novel.files.all { it.fileName.endsWith(".html") || it.fileName.endsWith(".txt") }) {
                 // Web pages are often chapters, and as files of their own each would count as a volume.
                 listOfNotNull(convert(novel.files, novel.title, errors))
             } else {
@@ -110,6 +120,7 @@ class EpubImportJob(private val context: Context, workerParams: WorkerParameters
                 }
             }
             currentCoroutineContext().ensureActive()
+            request.onDone(novel)
             if (files.isEmpty()) return@mapNotNull null
 
             show(Progress(novel.title, "Adding the book"), now = true)
@@ -211,22 +222,33 @@ class EpubImportJob(private val context: Context, workerParams: WorkerParameters
         private const val PROGRESS_NOTIFY_INTERVAL_MS = 500L
 
         // Kept in memory only, so a PDF that crashes the app isn't tried again at every start.
-        @Volatile
-        private var request: Request? = null
+        private val requests = ConcurrentHashMap<UUID, Request>()
 
         val progress = MutableStateFlow<Progress?>(null)
 
         /** Only reaches a screen that is open when the import ends. The notification tells everyone else. */
         val results = MutableSharedFlow<ImportEpub.Result>()
 
-        fun start(context: Context, novels: List<Novel>, addToLibrary: Boolean, categoryId: Long?) {
-            request = Request(novels, addToLibrary, categoryId)
-            progress.value = Progress(novels.first().title, "Starting")
+        /**
+         * [errors] are what went wrong before, and show up in the result. [onDone] is called for each novel that doesn't
+         * need another try, so not when Android closes the app before.
+         */
+        fun start(
+            context: Context,
+            novels: List<Novel>,
+            addToLibrary: Boolean = true,
+            categoryId: Long? = null,
+            errors: List<String> = emptyList(),
+            onDone: (Novel) -> Unit = {},
+        ) {
             val work = OneTimeWorkRequestBuilder<EpubImportJob>().addTag(TAG).build()
+            requests[work.id] = Request(novels, addToLibrary, categoryId, errors, onDone)
+            progress.compareAndSet(null, Progress(novels.firstOrNull()?.title.orEmpty(), "Starting"))
             context.workManager.enqueueUniqueWork(TAG, ExistingWorkPolicy.APPEND_OR_REPLACE, work)
         }
 
         fun stop(context: Context) {
+            requests.clear()
             context.workManager.cancelUniqueWork(TAG)
             progress.value = null
         }
