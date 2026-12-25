@@ -1,9 +1,11 @@
 package eu.kanade.domain
 
+import android.app.Application
 import eu.kanade.domain.chapter.interactor.GetAvailableScanlators
 import eu.kanade.domain.chapter.interactor.SetReadStatus
 import eu.kanade.domain.chapter.interactor.SyncChaptersWithSource
 import eu.kanade.domain.download.interactor.DeleteDownload
+import eu.kanade.domain.extension.interactor.FindExtensionStore
 import eu.kanade.domain.extension.interactor.GetExtensionLanguages
 import eu.kanade.domain.extension.interactor.GetExtensionSources
 import eu.kanade.domain.extension.interactor.GetExtensionsByType
@@ -32,6 +34,8 @@ import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.domain.track.interactor.RefreshTracks
 import eu.kanade.domain.track.interactor.SyncChapterProgressWithTrack
 import eu.kanade.domain.track.interactor.TrackChapter
+import eu.kanade.tachiyomi.extension.util.StoreClients
+import eu.kanade.tachiyomi.util.system.isOnline
 import mihon.data.extension.repository.ExtensionStoreRepositoryImpl
 import mihon.data.extension.service.ExtensionStoreService
 import mihon.domain.chapter.interactor.FilterChaptersForDownload
@@ -229,9 +233,10 @@ class DomainModule : InjektModule {
         addFactory { DeleteSourcePinGroup(get()) }
         addSingletonFactory { TrustExtension(get(), get()) } // Singleton to enable caching of trusted fingerprints
 
-        addSingletonFactory { ExtensionStoreService(get(), get()) }
+        addSingletonFactory { ExtensionStoreService(StoreClients(get()), get()) }
         addSingletonFactory<ExtensionStoreRepository> { ExtensionStoreRepositoryImpl(get(), get()) }
         addFactory { AddExtensionStore(get()) }
+        addFactory { FindExtensionStore(get(), get(), get()) { get<Application>().isOnline() } }
         addFactory { GetExtensionStoreCountAsFlow(get()) }
         addFactory { GetExtensionStores(get()) }
         addFactory { RemoveExtensionStore(get()) }

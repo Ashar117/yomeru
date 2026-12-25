@@ -41,6 +41,7 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.data.release.isDownloadFrom
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
 import uy.kohesive.injekt.injectLazy
@@ -68,7 +69,7 @@ class AppUpdateDownloadJob(private val context: Context, workerParams: WorkerPar
     override suspend fun doWork(): Result {
         val url = inputData.getString(EXTRA_DOWNLOAD_URL)
 
-        if (url.isNullOrEmpty()) {
+        if (url == null || !isDownloadFrom(GITHUB_REPO, url)) {
             return Result.failure()
         }
 

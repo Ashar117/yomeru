@@ -22,17 +22,15 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +39,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AppBar
-import eu.kanade.presentation.more.settings.screen.browse.components.ExtensionStoreConfirmDialog
+import eu.kanade.presentation.more.settings.screen.browse.components.AddStoreDialog
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.jsplugin.model.JsPluginRepository
 import eu.kanade.tachiyomi.util.system.copyToClipboard
@@ -65,9 +63,8 @@ class NovelExtensionReposScreen(
         val state by screenModel.state.collectAsState()
 
         // Any website can open this screen, so a store from a link is only added after the user agrees.
-        LaunchedEffect(url, state is NovelRepoScreenState.Loading) {
-            url?.let { screenModel.showDialog(NovelRepoDialog.ConfirmJs(it)) }
-        }
+        var linkToAdd by rememberSaveable { mutableStateOf(url) }
+        linkToAdd?.let { AddStoreDialog(link = it, onDismissRequest = { linkToAdd = null }) }
 
         Scaffold(
             topBar = {
@@ -86,7 +83,7 @@ class NovelExtensionReposScreen(
             },
             floatingActionButton = {
                 FloatingActionButton(
-                    onClick = { screenModel.showDialog(NovelRepoDialog.ChooseType) },
+                    onClick = { linkToAdd = "" },
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Add,
@@ -165,41 +162,6 @@ class NovelExtensionReposScreen(
 
             when (val dialog = successState.dialog) {
                 null -> {}
-                is NovelRepoDialog.ChooseType -> {
-                    RepoTypeChooserDialog(
-                        onDismissRequest = screenModel::dismissDialog,
-                        onChooseJs = {
-                            screenModel.dismissDialog()
-                            screenModel.showDialog(NovelRepoDialog.CreateJs)
-                        },
-                        onChooseKotlin = {
-                            screenModel.dismissDialog()
-                            screenModel.showDialog(NovelRepoDialog.CreateKotlin)
-                        },
-                    )
-                }
-                is NovelRepoDialog.CreateJs -> {
-                    NovelRepoCreateDialog(
-                        onDismissRequest = screenModel::dismissDialog,
-                        onCreate = { name, url -> screenModel.createJsRepo(name, url) },
-                    )
-                }
-                is NovelRepoDialog.ConfirmJs -> {
-                    ExtensionStoreConfirmDialog(
-                        onDismissRequest = screenModel::dismissDialog,
-                        onCreate = { screenModel.createJsRepo(dialog.url, dialog.url) },
-                        storeIndexUrl = dialog.url,
-                        storeAlreadyExists = successState.jsRepos.any { it.url == dialog.url },
-                        processing = false,
-                        errorMessage = null,
-                    )
-                }
-                is NovelRepoDialog.CreateKotlin -> {
-                    KotlinRepoCreateDialog(
-                        onDismissRequest = screenModel::dismissDialog,
-                        onCreate = { url -> screenModel.createKotlinRepo(url) },
-                    )
-                }
                 is NovelRepoDialog.DeleteJs -> {
                     NovelRepoDeleteDialog(
                         onDismissRequest = screenModel::dismissDialog,
@@ -304,51 +266,6 @@ private fun NovelRepoListItem(
             }
         }
     }
-}
-
-@Composable
-private fun NovelRepoCreateDialog(
-    onDismissRequest: () -> Unit,
-    onCreate: (String, String) -> Unit,
-) {
-    var name by remember { mutableStateOf("") }
-    var url by remember { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        title = { Text(text = stringResource(MR.strings.extensionStoresScreen_addStore_title)) },
-        text = {
-            androidx.compose.foundation.layout.Column {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(text = "Name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = url,
-                    onValueChange = { url = it },
-                    label = { Text(text = "URL") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onCreate(name.ifBlank { url }, url) },
-                enabled = url.isNotBlank(),
-            ) {
-                Text(text = stringResource(MR.strings.action_add))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(MR.strings.action_cancel))
-            }
-        },
-    )
 }
 
 @Composable
@@ -472,62 +389,4 @@ private fun KotlinRepoListItem(
             }
         }
     }
-}
-
-@Composable
-private fun KotlinRepoCreateDialog(
-    onDismissRequest: () -> Unit,
-    onCreate: (String) -> Unit,
-) {
-    var url by remember { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        title = { Text(text = stringResource(MR.strings.extensionStoresScreen_addStore_title)) },
-        text = {
-            OutlinedTextField(
-                value = url,
-                onValueChange = { url = it },
-                label = { Text(text = "Repository URL") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onCreate(url) },
-                enabled = url.isNotBlank(),
-            ) {
-                Text(text = stringResource(MR.strings.action_add))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(MR.strings.action_cancel))
-            }
-        },
-    )
-}
-
-@Composable
-private fun RepoTypeChooserDialog(
-    onDismissRequest: () -> Unit,
-    onChooseJs: () -> Unit,
-    onChooseKotlin: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        title = { Text(text = stringResource(MR.strings.extensionStoresScreen_addStore_title)) },
-        text = { Text(text = "Which app is it made for?") },
-        confirmButton = {
-            TextButton(onClick = onChooseKotlin) {
-                Text(text = "Mihon or Tsundoku")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onChooseJs) {
-                Text(text = "LNReader")
-            }
-        },
-    )
 }

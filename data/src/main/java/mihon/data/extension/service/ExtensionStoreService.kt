@@ -2,9 +2,7 @@ package mihon.data.extension.service
 
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.network.GET
-import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.awaitSuccess
-import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
 import kotlinx.serialization.decodeFromByteArray
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.okio.decodeFromBufferedSource
@@ -15,20 +13,21 @@ import mihon.data.extension.model.NetworkLegacyExtension
 import mihon.data.extension.model.NetworkLegacyExtensionRepo
 import mihon.data.extension.model.toAvailableExtensions
 import mihon.domain.extension.model.ExtensionStore
+import okhttp3.OkHttpClient
 import okio.BufferedSource
 import okio.buffer
 import okio.gzip
 import tachiyomi.core.common.util.system.logcat
 import kotlin.coroutines.cancellation.CancellationException
 
+/** No list of a store comes near it. Reading more could use up the memory of the phone. */
+const val MAX_STORE_SIZE = 10L * 1024 * 1024
+
 class ExtensionStoreService(
-    private val network: NetworkHelper,
+    /** Gives the client for the link of a store, and it is used for everything that this store names. */
+    private val clientFor: (String) -> OkHttpClient,
     private val protoBuf: ProtoBuf,
 ) {
-    // Extension repo hosts aren't novel/manga sources - exempt them same as the sibling
-    // ExtensionInstaller (which downloads the APK these fetches point to).
-    private val client by lazy { network.client.rateLimitExempt() }
-
     // protobuf's canonical JSON mapping renders int64 fields (versionCode, source ids) as
     // quoted strings, so this needs isLenient to accept indexes published via json_format.
     private val json = Json {
@@ -37,18 +36,18 @@ class ExtensionStoreService(
         isLenient = true
     }
 
-    suspend fun fetch(indexUrl: String): Result<ExtensionStore> {
+    suspend fun fetch(indexUrl: String): Result<ExtensionStore> = fetch(indexUrl, movedFrom = null)
+
+    private suspend fun fetch(indexUrl: String, movedFrom: String?): Result<ExtensionStore> {
         var updatedIndexUrl: String = indexUrl
         return try {
+            val client = clientFor(movedFrom ?: indexUrl)
             val response = client.newCall(GET(updatedIndexUrl)).awaitSuccess()
             val store = response.body.source().decompressIfGzipped().use { source ->
                 val networkStore = when (source.peek().readByte()) {
                     // "[..."
                     0x5B.toByte() -> run {
-                        if (!indexUrl.endsWith("/index.min.json")) {
-                            throw IllegalArgumentException("Provided legacy store url is not valid")
-                        }
-                        updatedIndexUrl = indexUrl.replace("/index.min.json", "/repo.json")
+                        updatedIndexUrl = indexUrl.substringBeforeLast('/') + "/repo.json"
                         client.newCall(GET(updatedIndexUrl)).awaitSuccess()
                             .body.source().decompressIfGzipped().use {
                                 json.decodeFromBufferedSource<NetworkLegacyExtensionRepo>(it)
@@ -63,11 +62,13 @@ class ExtensionStoreService(
                     else -> protoBuf.decodeFromByteArray<NetworkExtensionStore>(source.readByteArray())
                 }
 
-                if (networkStore is NetworkLegacyExtensionRepo && networkStore.indexV2 != null) {
-                    return fetch(networkStore.indexV2)
+                // Only once, because a store could send us around in circles
+                if (networkStore is NetworkLegacyExtensionRepo && networkStore.indexV2 != null && movedFrom == null) {
+                    return fetch(networkStore.indexV2, movedFrom = indexUrl)
                 }
 
                 networkStore.toExtensionStore(updatedIndexUrl)
+                    .let { it.copy(name = it.name.asPlainText(), badgeLabel = it.badgeLabel.asPlainText()) }
             }
             Result.success(store)
         } catch (e: CancellationException) {
@@ -82,6 +83,7 @@ class ExtensionStoreService(
 
     suspend fun getExtensions(store: ExtensionStore): Result<List<Extension.Available>> {
         return try {
+            val client = clientFor(store.indexUrl)
             val extensions = if (store.extensionListUrl != null) {
                 val response = client.newCall(GET(store.extensionListUrl!!)).awaitSuccess()
                 response.body.source().decompressIfGzipped().use { source ->
@@ -130,6 +132,14 @@ class ExtensionStoreService(
             }
         }
 
-        return if (isGzip) gzip().buffer() else this
+        // A few bytes can unpack to more than the phone has memory
+        return if (isGzip) gzip().buffer().also { require(!it.request(MAX_STORE_SIZE)) { "Too big" } } else this
+    }
+
+    /** Strangers choose the names, so there are no line breaks in them, no signs that turn the text around, and no end. */
+    private fun String.asPlainText() = filterNot { it.isISOControl() || it.category in INVISIBLE }.trim().take(60)
+
+    private companion object {
+        val INVISIBLE = setOf(CharCategory.FORMAT, CharCategory.LINE_SEPARATOR, CharCategory.PARAGRAPH_SEPARATOR)
     }
 }

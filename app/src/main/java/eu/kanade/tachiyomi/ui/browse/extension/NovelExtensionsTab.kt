@@ -114,7 +114,6 @@ fun novelExtensionsTab(
                     }
                 },
                 onRefresh = extensionsViewModel::findAvailableExtensions,
-                onEmptyReposAction = { navigator.push(NovelExtensionReposScreen()) },
             )
 
             privateExtensionToUninstall?.let { extension ->

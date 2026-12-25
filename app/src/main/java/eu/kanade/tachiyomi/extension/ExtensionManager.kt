@@ -142,11 +142,16 @@ class ExtensionManager(
     /**
      * Finds the available extensions in the [api] and updates [availableExtensionMapFlow].
      */
-    suspend fun findAvailableExtensions() {
-        // Skip if another fetch is already in progress — both ExtensionsScreenModel
-        // and NovelExtensionsViewModel call this from init, but the result flows
-        // through availableExtensionMapFlow so both observe the same data.
-        if (!findExtensionsMutex.tryLock()) return
+    suspend fun findAvailableExtensions(forceRefresh: Boolean = false) {
+        if (forceRefresh) {
+            // Wait, a fetch already in progress may have missed a store that was just added
+            findExtensionsMutex.lock()
+        } else if (!findExtensionsMutex.tryLock()) {
+            // Skip if another fetch is already in progress — both ExtensionsScreenModel
+            // and NovelExtensionsViewModel call this from init, but the result flows
+            // through availableExtensionMapFlow so both observe the same data.
+            return
+        }
         try {
             val extensions: List<Extension.Available> = try {
                 api.findExtensions()

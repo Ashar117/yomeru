@@ -64,6 +64,7 @@ import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.presentation.more.settings.screen.data.RestoreBackupScreen
 import eu.kanade.presentation.util.AssistContentScreen
 import eu.kanade.presentation.util.DefaultNavigatorScreenTransition
+import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.data.cache.ChapterCache
 import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
@@ -84,8 +85,10 @@ import eu.kanade.tachiyomi.ui.more.OnboardingScreen
 import eu.kanade.tachiyomi.ui.setting.SettingsScreen
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.isNavigationBarNeedsScrim
+import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.updaterEnabled
 import eu.kanade.tachiyomi.util.view.setComposeContent
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -93,6 +96,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.core.migration.Migrator
@@ -102,6 +107,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.release.interactor.GetApplicationRelease
 import tachiyomi.domain.release.model.Release
+import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.injectLazy
@@ -122,6 +128,9 @@ class MainActivity : BaseActivity() {
     var ready = false
 
     private var navigator: Navigator? = null
+
+    // From the notification about a new version
+    private val updateRequests = Channel<Boolean>(Channel.CONFLATED)
 
     init {
         registerSecureActivity(this)
@@ -296,15 +305,18 @@ class MainActivity : BaseActivity() {
 
         // App updates
         LaunchedEffect(Unit) {
-            // A first start belongs to the onboarding
-            if (updaterEnabled && preferences.shownOnboardingFlow.get()) {
+            if (!updaterEnabled) return@LaunchedEffect
+            updateRequests.receiveAsFlow().onStart { emit(false) }.collect { isAsked ->
                 try {
-                    val result = AppUpdateChecker().checkForUpdate()
+                    val result = AppUpdateChecker().checkForUpdate(forceCheck = isAsked)
                     if (result is GetApplicationRelease.Result.NewUpdate) {
                         newRelease = result.release
+                    } else if (isAsked) {
+                        context.toast(MR.strings.update_check_no_new_updates)
                     }
                 } catch (e: Exception) {
                     logcat(LogPriority.ERROR, e)
+                    if (isAsked) context.toast(with(context) { e.formattedMessage })
                 }
             }
         }
@@ -547,6 +559,10 @@ class MainActivity : BaseActivity() {
             Constants.SHORTCUT_DOWNLOADS -> {
                 navigator.popUntilRoot()
                 HomeScreen.Tab.More(toDownloads = true)
+            }
+            Constants.SHORTCUT_APP_UPDATE -> {
+                updateRequests.trySend(true)
+                null
             }
             Intent.ACTION_APPLICATION_PREFERENCES -> {
                 navigator.popUntilRoot()

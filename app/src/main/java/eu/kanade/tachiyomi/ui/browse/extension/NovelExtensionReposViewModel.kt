@@ -6,34 +6,26 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.jsplugin.JsPluginManager
 import eu.kanade.tachiyomi.jsplugin.model.JsPluginRepository
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import mihon.core.viewmodel.StateViewModel
-import mihon.domain.extension.interactor.AddExtensionStore
 import mihon.domain.extension.interactor.GetExtensionStores
 import mihon.domain.extension.interactor.RemoveExtensionStore
 import mihon.domain.extension.interactor.UpdateExtensionStores
 import mihon.domain.extension.model.ExtensionStore
 import tachiyomi.core.common.util.lang.launchIO
-import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
 class NovelExtensionReposViewModel(
     private val jsPluginManager: JsPluginManager = Injekt.get(),
     private val getExtensionStores: GetExtensionStores = Injekt.get(),
-    private val addExtensionStore: AddExtensionStore = Injekt.get(),
     private val removeExtensionStore: RemoveExtensionStore = Injekt.get(),
     private val updateExtensionStores: UpdateExtensionStores = Injekt.get(),
     private val extensionManager: ExtensionManager = Injekt.get(),
     private val sourcePreferences: SourcePreferences = Injekt.get(),
 ) : StateViewModel<NovelRepoScreenState>(NovelRepoScreenState.Loading) {
-
-    private val _events: Channel<NovelRepoEvent> = Channel(Int.MAX_VALUE)
-    val events = _events.receiveAsFlow()
 
     init {
         viewModelScope.launchIO {
@@ -52,31 +44,6 @@ class NovelExtensionReposViewModel(
                     state.copy(dialog = (it as? NovelRepoScreenState.Success)?.dialog)
                 }
             }
-        }
-    }
-
-    /**
-     * Create a JS plugin repository
-     */
-    fun createJsRepo(name: String, url: String) {
-        viewModelScope.launchIO {
-            jsPluginManager.addRepository(name, url)
-            dismissDialog()
-        }
-    }
-
-    /**
-     * Add a Kotlin extension store (mihon extension index).
-     */
-    fun createKotlinRepo(indexUrl: String) {
-        viewModelScope.launchIO {
-            addExtensionStore(indexUrl, isNovel = true).fold(
-                onSuccess = {
-                    extensionManager.findAvailableExtensions()
-                    dismissDialog()
-                },
-                onFailure = { _events.send(NovelRepoEvent.InvalidUrl) },
-            )
         }
     }
 
@@ -138,17 +105,7 @@ class NovelExtensionReposViewModel(
     }
 }
 
-sealed class NovelRepoEvent {
-    sealed class LocalizedMessage(val stringRes: dev.icerock.moko.resources.StringResource) : NovelRepoEvent()
-    data object InvalidUrl : LocalizedMessage(MR.strings.invalid_repo_name)
-    data object RepoAlreadyExists : LocalizedMessage(MR.strings.error_repo_exists)
-}
-
 sealed class NovelRepoDialog {
-    data object ChooseType : NovelRepoDialog()
-    data object CreateJs : NovelRepoDialog()
-    data class ConfirmJs(val url: String) : NovelRepoDialog()
-    data object CreateKotlin : NovelRepoDialog()
     data class DeleteJs(val repo: JsPluginRepository) : NovelRepoDialog()
     data class DeleteKotlin(val indexUrl: String) : NovelRepoDialog()
 }

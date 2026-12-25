@@ -31,6 +31,14 @@ class BasePreferences(
         0,
     )
 
+    /** Without it Yomeru never looks for a new version by itself. */
+    val appUpdateMessages: Preference<Boolean> = preferenceStore.getBoolean("pref_app_update_messages", true)
+
+    val skippedAppVersion: Preference<String> = preferenceStore.getString(
+        Preference.appStateKey("skipped_app_version"),
+        "",
+    )
+
     val hideMangaUi: Preference<Boolean> = preferenceStore.getBoolean(
         Preference.appStateKey("pref_hide_manga_ui"),
         false,

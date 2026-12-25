@@ -22,10 +22,12 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.more.AppUpdateDialog
 import eu.kanade.presentation.more.LogoHeader
+import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
@@ -50,12 +52,14 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.release.interactor.GetApplicationRelease
 import tachiyomi.domain.release.model.Release
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.components.LinkIcon
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.icons.CustomIcons
 import tachiyomi.presentation.core.icons.Github
+import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import kotlin.time.Instant
@@ -69,6 +73,7 @@ object AboutScreen : Screen() {
         val uriHandler = LocalUriHandler.current
         val handleBack = LocalBackPress.current
         val navigator = LocalNavigator.currentOrThrow
+        val preferences = remember { Injekt.get<BasePreferences>() }
         var isCheckingUpdates by remember { mutableStateOf(false) }
         var newRelease by rememberSaveable { mutableStateOf<Release?>(null) }
 
@@ -134,6 +139,15 @@ object AboutScreen : Screen() {
                                     }
                                 }
                             },
+                        )
+                    }
+                    item {
+                        val messages by preferences.appUpdateMessages.collectAsState()
+                        SwitchPreferenceWidget(
+                            title = stringResource(TDMR.strings.update_messages),
+                            subtitle = stringResource(TDMR.strings.update_messages_summary),
+                            checked = messages,
+                            onCheckedChanged = preferences.appUpdateMessages::set,
                         )
                     }
                 }

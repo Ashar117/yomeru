@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.GetApp
 import androidx.compose.material.icons.outlined.Public
@@ -34,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,7 +51,7 @@ import eu.kanade.presentation.browse.components.BaseBrowseItem
 import eu.kanade.presentation.browse.components.ExtensionIcon
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.presentation.manga.components.DotSeparatorNoSpaceText
-import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
+import eu.kanade.presentation.more.settings.screen.browse.components.AddStoreDialog
 import eu.kanade.presentation.util.rememberRequestPackageInstallsPermissionState
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.InstallStep
@@ -87,9 +89,9 @@ fun ExtensionScreen(
     onOpenExtension: (Extension) -> Unit,
     onClickUpdateAll: () -> Unit,
     onRefresh: () -> Unit,
-    onEmptyReposAction: (() -> Unit)? = null,
 ) {
-    val navigator = LocalNavigator.currentOrThrow
+    var isAddingStore by rememberSaveable { mutableStateOf(false) }
+    if (isAddingStore) AddStoreDialog(onDismissRequest = { isAddingStore = false })
 
     PullRefresh(
         refreshing = state.isRefreshing,
@@ -109,9 +111,9 @@ fun ExtensionScreen(
                     modifier = Modifier.padding(contentPadding),
                     actions = listOf(
                         EmptyScreenAction(
-                            stringRes = MR.strings.extensionStores,
-                            icon = Icons.Outlined.Settings,
-                            onClick = onEmptyReposAction ?: { navigator.push(ExtensionStoresScreen()) },
+                            stringRes = TDMR.strings.add_store,
+                            icon = Icons.Outlined.Add,
+                            onClick = { isAddingStore = true },
                         ),
                     ),
                 )

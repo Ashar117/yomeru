@@ -1,15 +1,16 @@
 package eu.kanade.presentation.more.settings.screen.browse
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import eu.kanade.presentation.more.settings.screen.browse.components.ExtensionStoreConfirmDialog
-import eu.kanade.presentation.more.settings.screen.browse.components.ExtensionStoreCreateDialog
+import eu.kanade.presentation.more.settings.screen.browse.components.AddStoreDialog
 import eu.kanade.presentation.more.settings.screen.browse.components.ExtensionStoreDeleteDialog
 import eu.kanade.presentation.more.settings.screen.browse.components.ExtensionStoresScreen
 import eu.kanade.presentation.util.Screen
@@ -29,10 +30,9 @@ class ExtensionStoresScreen(
         val viewModel = viewModel<ExtensionStoresViewModel>()
         val state by viewModel.state.collectAsState()
 
-        // The dialog can only open once the stores are loaded.
-        LaunchedEffect(url, state is ExtensionStoreScreenState.Loading) {
-            url?.let { viewModel.addFromDeeplink(url) }
-        }
+        // Any website can open this screen, so a store from a link is only added after the user agrees.
+        var linkToAdd by rememberSaveable { mutableStateOf(url) }
+        linkToAdd?.let { AddStoreDialog(link = it, onDismissRequest = { linkToAdd = null }) }
 
         if (state is ExtensionStoreScreenState.Loading) {
             LoadingScreen()
@@ -43,7 +43,7 @@ class ExtensionStoresScreen(
 
         ExtensionStoresScreen(
             state = successState,
-            onClickCreate = { viewModel.showDialog(ExtensionStoreDialog.Create()) },
+            onClickCreate = { linkToAdd = "" },
             onCopy = { context.copyToClipboard(it.indexUrl, it.indexUrl) },
             onOpenWebsite = { it.contact.website.let(context::openInBrowser) },
             onOpenDiscord = { it.contact.discord?.let(context::openInBrowser) },
@@ -55,31 +55,12 @@ class ExtensionStoresScreen(
 
         when (val dialog = successState.dialog) {
             null -> {}
-            is ExtensionStoreDialog.Create -> {
-                ExtensionStoreCreateDialog(
-                    onDismissRequest = viewModel::dismissDialog,
-                    onCreate = { viewModel.createRepo(it) },
-                    storeIndexUrls = successState.stores.map { it.indexUrl }.toSet(),
-                    processing = dialog.processing,
-                    errorMessage = dialog.errorMessage,
-                )
-            }
             is ExtensionStoreDialog.Delete -> {
                 ExtensionStoreDeleteDialog(
                     onDismissRequest = viewModel::dismissDialog,
                     onDelete = { viewModel.deleteRepo(dialog.store.indexUrl) },
                     storeName = dialog.store.name,
                     storeIndexUrl = dialog.store.indexUrl,
-                )
-            }
-            is ExtensionStoreDialog.Confirm -> {
-                ExtensionStoreConfirmDialog(
-                    onDismissRequest = viewModel::dismissDialog,
-                    onCreate = { viewModel.createRepo(dialog.url) },
-                    storeIndexUrl = dialog.url,
-                    storeAlreadyExists = dialog.alreadyExists,
-                    processing = dialog.processing,
-                    errorMessage = dialog.errorMessage,
                 )
             }
         }

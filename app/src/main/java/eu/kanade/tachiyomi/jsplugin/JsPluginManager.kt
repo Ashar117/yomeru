@@ -4,6 +4,7 @@ import android.content.Context
 import app.yomeru.cloud.CloudAccount
 import com.hippo.unifile.UniFile
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.tachiyomi.extension.util.StoreClients
 import eu.kanade.tachiyomi.jsplugin.model.InstalledJsPlugin
 import eu.kanade.tachiyomi.jsplugin.model.JsPlugin
 import eu.kanade.tachiyomi.jsplugin.model.JsPluginRepository
@@ -49,6 +50,7 @@ class JsPluginManager(
     // Plugin repo/list/icon fetches, not a source's own content requests (JsSource routes
     // through JSLibraryProvider's fetch() instead) - not paced by novel-source throttling.
     private val client: OkHttpClient get() = networkHelper.client.rateLimitExempt()
+    private val clientFor = StoreClients(networkHelper)
     private val json = Json {
         ignoreUnknownKeys = true
         isLenient = true
@@ -194,28 +196,23 @@ class JsPluginManager(
     }
 
     /**
-     * Fetch plugin list from a repository URL
+     * Fetch plugin list from a repository URL. It is empty if there is something else.
      */
-    private suspend fun fetchPluginList(url: String): List<JsPlugin> = withContext(Dispatchers.IO) {
+    suspend fun fetchPluginList(url: String): List<JsPlugin> = withContext(Dispatchers.IO) {
+        // Use URL as is, do not append index or modify
+        val response = clientFor(url).newCall(GET(url)).execute()
+        val body = response.use { resp ->
+            if (!resp.isSuccessful) {
+                throw Exception("HTTP ${resp.code}")
+            }
+            resp.body?.string() ?: return@withContext emptyList()
+        }
         try {
-            // Use URL as is, do not append index or modify
-            val response = client.newCall(GET(url)).execute()
-            val body = response.use { resp ->
-                if (!resp.isSuccessful) {
-                    throw Exception("HTTP ${resp.code}")
-                }
-                resp.body?.string() ?: return@withContext emptyList()
+            json.decodeFromString<List<JsPlugin>>(body).filter { it.hasSafeId() }
+        } catch (e: kotlinx.serialization.SerializationException) {
+            logcat(LogPriority.WARN) {
+                "Failed to parse $url as JS plugin list: ${e.message}"
             }
-            try {
-                json.decodeFromString<List<JsPlugin>>(body).filter { it.hasSafeId() }
-            } catch (e: kotlinx.serialization.SerializationException) {
-                logcat(LogPriority.WARN) {
-                    "Failed to parse $url as JS plugin list: ${e.message}"
-                }
-                emptyList()
-            }
-        } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e) { "Failed to fetch plugin list from $url" }
             emptyList()
         }
     }
@@ -692,7 +689,7 @@ class JsPluginManager(
             val iconFile = File(iconsCacheDir, "${plugin.id}.png")
             if (iconFile.exists() && iconFile.length() > 0) continue
             try {
-                val response = client.newCall(GET(plugin.iconUrl)).execute()
+                val response = clientFor(plugin.repositoryUrl.orEmpty()).newCall(GET(plugin.iconUrl)).execute()
                 response.use { resp ->
                     if (resp.isSuccessful) {
                         resp.body?.byteStream()?.use { input ->

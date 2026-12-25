@@ -350,7 +350,7 @@
     <string name="selector_review_desc">Check the captured selectors, run a full test, then save.</string>
     <string name="selector_review_none">Not captured</string>
 
-    <string name="extensions_empty">No extensions yet. Add the link of an extension store to see what it offers.</string>
+    <string name="extensions_empty">With an extension you can read what a website offers, and a store is a list of extensions. Add the link of a store you trust to see what it has.</string>
 
     <!-- EPUB Export/Import (novel-specific) -->
     <string name="epub_chapters_export_count">%d chapter(s) will be exported.</string>
@@ -1200,4 +1200,17 @@
     <string name="stats_never_opened">Never opened</string>
     <string name="stats_last_read">Last read: %1$s</string>
     <string name="stats_no_books">No books here</string>
+
+    <string name="update_skip">Skip this version</string>
+    <string name="update_messages">Tell me about new versions</string>
+    <string name="update_messages_summary">Yomeru looks for one about once a day. It never updates by itself.</string>
+    <string name="add_store">Add a store</string>
+    <string name="add_store_link">Link of the store</string>
+    <string name="add_store_hint">A link for Mihon, Tachiyomi or LNReader, or the page of a store on GitHub</string>
+    <string name="add_store_check">Check</string>
+    <string name="add_store_manga">Manga extensions: %1$d</string>
+    <string name="add_store_novels">Novel extensions: %1$d</string>
+    <string name="add_store_warning">Extensions are programs that other people made. Only add a store you trust.</string>
+    <string name="add_store_nothing">Yomeru found no store with manga or novels there. Check the link, or try again later.</string>
+    <string name="add_store_at_home">This link leads into your own network. Yomeru only adds stores from the internet.</string>
 </resources>
