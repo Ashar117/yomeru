@@ -112,7 +112,7 @@ Good to know:
 
 Every version stays here, as an app to install and as the code it was built from.
 
-- **1.1.0**, 25 December 2026: sign in with Google or another cloud of yours and get everything back on a new phone, sync between phones, AI access, and a new logo. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.0.apk), [code](https://github.com/Ashar117/yomeru/tree/f853a9ee9e0a8dca35f76781c6188dd50a15f597)
+- **1.1.0**, 25 December 2026: sign in with Google or another cloud of yours and get everything back on a new phone, sync between phones, AI access, and a new logo. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.0.apk), [code](https://github.com/Ashar117/yomeru/tree/2944e3850c33c302ff77c02507661ed1face8fca)
 - **1.0.3**, 24 December 2026: highlights, time left in the chapter and the book, a sleep timer for reading aloud, reading aloud goes on when the phone is locked, slide to select in the library and in Updates. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.0.3.apk), [code](https://github.com/Ashar117/yomeru/tree/1393ddd22478d7fd285c32f214b8e5ef04f8c92a)
 - **1.0.2**, 24 December 2026: imports go on in the background, imported books start with chapter 1, jump to a chapter by its number. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.0.2.apk), [code](https://github.com/Ashar117/yomeru/tree/ce8d673a5fc2e6a3ee9988a1cc5e714f9a5224f8)
 - **1.0.1**, 24 December 2026: hold a chapter and slide to select many at once. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.0.1.apk), [code](https://github.com/Ashar117/yomeru/tree/aee084dc75c0b66ca4e358dcae042e1044785481)
