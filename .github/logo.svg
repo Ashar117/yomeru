@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="18 18 72 72">
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="108" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0D0C29"/>
+      <stop offset="1" stop-color="#40339A"/>
+    </linearGradient>
+  </defs>
+  <rect x="18" y="18" width="72" height="72" rx="18" fill="url(#night)"/>
+  <path fill="#FFD879" d="M54,48.6C49.6,45.2 45.6,43.8 41.6,43.1L33.4,32.6C32.5,31.4 30.8,32 30.8,33.5L30.8,68.6C30.8,70.5 32.2,71.7 34,71.6C41.6,71.1 48.6,72.7 54,77.4Z"/>
+  <path fill="#F7BE4F" d="M54,48.6C58.4,45.2 62.4,43.8 66.4,43.1L74.6,32.6C75.5,31.4 77.2,32 77.2,33.5L77.2,68.6C77.2,70.5 75.8,71.7 74,71.6C66.4,71.1 59.4,72.7 54,77.4Z"/>
+  <path fill="none" stroke="#1B1745" stroke-width="2.8" stroke-linecap="round" d="M38.8,55.6C40.2,58.6 44.6,58.6 46,55.6M62,55.6C63.4,58.6 67.8,58.6 69.2,55.6"/>
+  <path fill="#1B1745" d="M51.6,60.6L56.4,60.6C57.3,60.6 57.7,61.6 57.1,62.2L54.7,64.8C54.3,65.2 53.7,65.2 53.3,64.8L50.9,62.2C50.3,61.6 50.7,60.6 51.6,60.6Z"/>
+  <path stroke="#A67E33" stroke-width="1.9" stroke-linecap="round" d="M34.8,62.4L43,63.4M34.8,66.4L41.2,67.2M73.2,62.4L65,63.4M73.2,66.4L66.8,67.2"/>
+</svg>

@@ -1,3 +1,5 @@
+<img src=".github/logo.svg" width="96" alt="">
+
 # Yomeru
 
 One Android app for light novels, manga and manhwa.
