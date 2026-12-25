@@ -1,8 +1,14 @@
 package app.yomeru.cloud
 
+import android.app.Application
+import android.content.ContentResolver
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
 import com.hippo.unifile.UniFile
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import java.io.File
 import java.io.IOException
 
@@ -30,6 +36,8 @@ class BookSync(
 
     enum class Step { UPLOAD, DOWNLOAD }
 
+    private class Entry(val name: String, val file: UniFile, val isFolder: Boolean, val stamp: Stamp)
+
     /**
      * [cloud] is a fresh list of what is there. Files at or below one of the [deleted] paths go away in the cloud
      * first. With [canTransfer] false it only finds out how many files wait. Returns how many still do.
@@ -53,7 +61,7 @@ class BookSync(
         known -= known.keys.filter { path -> deleted.any { path == it || path.startsWith("$it/") } }.toSet()
 
         val there = remaining.filter { it.path.substringBefore('/') in folders }.associateBy { it.path }
-        val stamps = here.mapValues { it.value.stamp() }
+        val stamps = here.mapValues { it.value.stamp }
         val steps = plan(stamps, there.mapValues { it.value.stamp() }, known)
         if (!canTransfer) return steps.size
 
@@ -63,7 +71,7 @@ class BookSync(
                 onProgress(path, index, steps.size)
                 when (step) {
                     Step.UPLOAD -> {
-                        val file = here.getValue(path)
+                        val file = here.getValue(path).file
                         val stamp = file.stamp()
                         storage.upload(path, file, there[path])
                         uploaded[path] = stamp
@@ -129,16 +137,52 @@ class BookSync(
         private fun UniFile.stamp() = Stamp(length(), lastModified())
         private fun CloudFile.stamp() = Stamp(size, modified)
 
-        private fun UniFile.filesBelow(path: String): List<Pair<String, UniFile>> =
-            listFiles().orEmpty().flatMap { file ->
-                val name = file.name.orEmpty()
+        private fun UniFile.filesBelow(path: String): List<Pair<String, Entry>> {
+            val entries = if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
+                query()
+            } else {
+                listFiles()?.map { Entry(it.name.orEmpty(), it, it.isDirectory, it.stamp()) }
+            }
+            // It must not look empty, or everything would be downloaded again.
+            if (entries == null) throw IOException("Couldn't read the folder $path")
+            return entries.flatMap {
+                val name = it.name
                 when {
                     name.isEmpty() || name.startsWith(".") -> emptyList()
                     name.endsWith(PART) || name.endsWith(".tmp") -> emptyList()
-                    file.isDirectory -> file.filesBelow("$path/$name")
-                    else -> listOf("$path/$name" to file)
+                    it.isFolder -> it.file.filesBelow("$path/$name")
+                    else -> listOf("$path/$name" to it)
                 }
             }
+        }
+
+        /** What is in a folder from the system's picker. UniFile would ask Android three more times for every file. */
+        private fun UniFile.query(): List<Entry>? {
+            val context = Injekt.get<Application>()
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(uri, DocumentsContract.getDocumentId(uri))
+            val columns = arrayOf(
+                Document.COLUMN_DOCUMENT_ID,
+                Document.COLUMN_DISPLAY_NAME,
+                Document.COLUMN_MIME_TYPE,
+                Document.COLUMN_SIZE,
+                Document.COLUMN_LAST_MODIFIED,
+            )
+            return context.contentResolver.query(children, columns, null, null, null)?.use { row ->
+                buildList {
+                    while (row.moveToNext()) {
+                        val file = DocumentsContract.buildDocumentUriUsingTree(uri, row.getString(0))
+                        add(
+                            Entry(
+                                name = row.getString(1).orEmpty(),
+                                file = UniFile.fromUri(context, file)!!,
+                                isFolder = row.getString(2) == Document.MIME_TYPE_DIR,
+                                stamp = Stamp(size = row.getLong(3), modified = row.getLong(4)),
+                            ),
+                        )
+                    }
+                }
+            }
+        }
 
         /**
          * A file missing here comes back, because deleting a book in Yomeru deletes it in the cloud first. A file

@@ -1,8 +1,10 @@
 package app.yomeru.cloud
 
+import android.net.Uri
 import android.text.TextUtils
 import com.hippo.unifile.UniFile
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.runBlocking
@@ -47,15 +49,16 @@ class BookSyncTest {
         fun files() = dir.walk().filter { it.isFile }.associate { it.relativeTo(dir).path to it.readText() }
     }
 
-    // UniFile asks Android whether a name is empty.
+    // UniFile asks Android whether a name is empty, and the sync what kind of folder it has.
     @BeforeEach
     fun mockAndroid() {
-        mockkStatic(TextUtils::class)
+        mockkStatic(TextUtils::class, Uri::class)
+        every { Uri.fromFile(any()) } returns mockk { every { scheme } returns "file" }
         every { TextUtils.isEmpty(any()) } answers { firstArg<CharSequence?>().isNullOrEmpty() }
     }
 
     @AfterEach
-    fun unmockAndroid() = unmockkStatic(TextUtils::class)
+    fun unmockAndroid() = unmockkStatic(TextUtils::class, Uri::class)
 
     private fun cloudPaths() = cloud.files.values.map { it.first.path }.toSet()
 
