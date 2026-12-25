@@ -13,7 +13,9 @@ One Android app for light novels, manga and manhwa.
 - **Story so far:** you come back to a novel after weeks, and an AI tells you what happened up to your place, or who somebody is. It is off until you pick an AI.
 - **AI access:** let Claude, or an AI that runs on your own computer, see what you read, sort your books and answer questions about them. It takes a code and a double-click.
 
-**[Download Yomeru 1.1.3](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.3.apk)** (72 MB)
+**[Download Yomeru 1.2.0](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.2.0.apk)** (72 MB)
+
+Your phone may say that Google Play Protect hasn't seen this app before, because Yomeru isn't from the Play Store. Tap **Scan app**, and a moment later it tells you whether the app looks safe. Leave Play Protect on: you don't have to turn anything off for Yomeru.
 
 Needs Android 8.0 or later. Yomeru comes with no sources and hosts no content.
 
@@ -24,16 +26,17 @@ Needs Android 8.0 or later. Yomeru comes with no sources and hosts no content.
 3. **Read online:** open **Browse**, then **Novel Extensions** or **Manga Extensions**, tap **Add a store**, and paste the link of a store you trust. Yomeru takes the links for LNReader, Mihon and Tachiyomi, the **Add** buttons of their websites, and the page of a store on GitHub, and shows you what is in it before you add it. Install an extension from it, then open it under **Novel Sources** or **Manga Sources**. For another store later, tap **Extension stores**, then **+**.
 4. **Read offline:** tap the download arrow next to a chapter. Downloads wait for Wi-Fi unless you turn that off in **More**, **Settings**, **Downloads**. If the queue says it is paused, open it and tap **Resume**.
 5. **Read at night:** tap the page, then the moon. To make the whole app dark, use **More**, **Settings**, **Appearance**.
-6. **Change the font:** open **More**, **Settings**, **Novel Reader**, **Font family**. **+** adds your own font or one from Google Fonts.
-7. **Highlight:** hold a word, pull the ends to where you want them, and tap **Highlight** (it can be behind the three dots). Do the same on a highlight to remove it. The quotes button lists everything you highlighted in the book.
-8. **Time left:** tap the page to see how long the chapter and the book still take. It learns your speed while you read.
-9. **Listen:** tap the page, then the speaker. Play reads the chapter from its beginning, the eye reads from the page you are on. It reads on when the phone is locked. The moon next to the play button is a sleep timer.
-10. **Mark many chapters at once:** on a book's page, hold a chapter and slide up or down, then use the bar at the bottom. To reach far, hold the first chapter, scroll or jump, and hold the last one. The button at the top selects all. Sliding works in the library and in **Updates** too.
-11. **Jump to a chapter:** tap **#** at the top of a book's page and type the number.
-12. **See what you read:** **More**, **Statistics** shows your reading time by day, week and month, the books it went into, and which ones you finished, put aside or never opened.
-13. **Settings:** you see what most people need. **Expert options** at the end of the list shows all the others.
-14. **Forgot what happened?** See [Story so far](#story-so-far).
-15. **Keep everything:** see [Backup and a new phone](#backup-and-a-new-phone).
+6. **Scroll or turn pages:** tap the page, then the gear, then the hand, and choose **Scrolling** or **Pages**. With pages, swipe, or tap the right edge for the next page and the left one to go back.
+7. **Change the font:** open **More**, **Settings**, **Novel Reader**, **Font family**. **+** adds your own font or one from Google Fonts.
+8. **Highlight:** hold a word, pull the ends to where you want them, and tap **Highlight** (it can be behind the three dots). Do the same on a highlight to remove it. The quotes button lists everything you highlighted in the book.
+9. **Time left:** tap the page to see how long the chapter and the book still take. It learns your speed while you read.
+10. **Listen:** tap the page, then the speaker. Play reads the chapter from its beginning, the eye reads from the page you are on. It reads on when the phone is locked. The moon next to the play button is a sleep timer.
+11. **Mark many chapters at once:** on a book's page, hold a chapter and slide up or down, then use the bar at the bottom. To reach far, hold the first chapter, scroll or jump, and hold the last one. The button at the top selects all. Sliding works in the library and in **Updates** too.
+12. **Jump to a chapter:** tap **#** at the top of a book's page and type the number.
+13. **See what you read:** **More**, **Statistics** shows your reading time by day, week and month, the books it went into, and which ones you finished, put aside or never opened.
+14. **Settings:** you see what most people need. **Expert options** at the end of the list shows all the others.
+15. **Forgot what happened?** See [Story so far](#story-so-far).
+16. **Keep everything:** see [Backup and a new phone](#backup-and-a-new-phone).
 
 A PDF that has its own list of chapters keeps it. Otherwise Yomeru looks for the titles in the text. Scanned PDFs, which are only pictures of pages, can't be converted.
 
@@ -61,6 +64,7 @@ All of this is under **More**, **Backup, account and AI**. You can use one of th
 Good to know:
 
 - Whatever is on the new phone already stays there. If it is signed in to an account of its own, it keeps that one.
+- The files of your books aren't in what Android saves to Google. Import them again on the new phone, all at once if you like, and Yomeru still knows what you have read in each.
 - Android decides when it saves your library to Google: about once a day, while the phone charges, sleeps and is on Wi-Fi.
 - Besides that, Yomeru saves a backup into its own folder every 12 hours and keeps the last four. Choose a folder of your own for it under **More**, **Settings**, **Data and storage**, because Android deletes the other one together with the app.
 
@@ -148,6 +152,7 @@ No ads, no tracking, no server of ours. [Privacy](PRIVACY.md) says what leaves y
 
 Every version stays here, as an app to install and as the code it was built from.
 
+- **1.2.0**, 25 December 2026: an AI tells you the story so far or who somebody is, if you want it to, Kindle files without copy protection become books, a folder that imports by itself, and a tap at the edge turns the page. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.2.0.apk), [code](https://github.com/Ashar117/yomeru/tree/6ff6632e80b7ffb5dec83ed35a829d55f1e603d9)
 - **1.1.3**, 25 December 2026: move to a new phone with a code, a backup in your own Google account, an account that is easy to create, a message about new versions that lets you choose, an AI is connected with a code and a double-click, reading time by day, week and book, fewer settings, extension stores in one step, and more security fixes. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.3.apk), [code](https://github.com/Ashar117/yomeru/tree/24cf9324db46d4557853d66d8b6c388ea9ff84d6)
 - **1.1.2**, 25 December 2026: the first start is one simple page, PDF chapters in the right order, HTML and text files become books, nine more fonts with OpenDyslexic among them, a message when a new version is out, a help page, and many security fixes. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.2.apk), [code](https://github.com/Ashar117/yomeru/tree/d0bd79ae98acabe2b3b202821688b8dc97466530)
 - **1.1.1**, 25 December 2026: a new logo, an open book in front of a golden moon. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.1.apk), [code](https://github.com/Ashar117/yomeru/tree/872cc2b2b94f2ef5bfff9fae6b022745bf102f67)
