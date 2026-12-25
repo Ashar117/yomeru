@@ -1208,7 +1208,7 @@ class JSLibraryProvider(
             val value = args.getOrNull(1)?.toString() ?: ""
             storage[key] = value
             prefs.edit().putString(key, value).apply()
-            logcat(LogPriority.DEBUG) { "[$pluginId] storage.set('$key', '$value')" }
+            logcat(LogPriority.DEBUG) { "[$pluginId] storage.set('$key')" }
         }
 
         runtime.function("__storageDelete") { args ->

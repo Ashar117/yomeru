@@ -26,6 +26,11 @@ class BasePreferences(
         false,
     )
 
+    val nextAppUpdateCheck: Preference<Long> = preferenceStore.getLong(
+        Preference.appStateKey("next_app_update_check"),
+        0,
+    )
+
     val hideMangaUi: Preference<Boolean> = preferenceStore.getBoolean(
         Preference.appStateKey("pref_hide_manga_ui"),
         false,

@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import logcat.logcat
+import tachiyomi.source.local.isLocalNovel
 import coil3.size.Dimension as CoilDimension
 import coil3.size.Size as CoilSize
 
@@ -85,6 +86,11 @@ internal class CoilImageGetter(
 
         if (source.startsWith("data:")) {
             decodeBase64InlineImage(source, wrapper)
+            return wrapper
+        }
+
+        // A picture from the web would tell its owner that this imported book is read.
+        if (activity.viewModel.manga?.isLocalNovel() == true && !source.startsWith("tsundoku-novel-image://")) {
             return wrapper
         }
 

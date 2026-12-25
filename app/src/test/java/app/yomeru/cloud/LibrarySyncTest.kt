@@ -5,12 +5,14 @@ import com.hippo.unifile.UniFile
 import dev.icerock.moko.resources.StringResource
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import java.time.Duration
 import kotlin.random.Random
 
 /** A cloud in memory. The hooks can let something else happen while an upload is on its way, or break it. */
@@ -185,6 +187,51 @@ class LibrarySyncTest {
         a.sync()
         a.sync()
         assertEquals(emptySet<String>(), a.words)
+    }
+
+    private fun put(name: String, size: Long = 4) {
+        cloud.files[name] = CloudFile(LibrarySync.FOLDER + name, size, 1, name) to "evil".toByteArray()
+    }
+
+    @Test
+    fun `files that are each other's parents don't keep the sync busy forever`() {
+        val a = Phone("a").apply { words = setOf("a") }
+        a.sync()
+        put("000002 evil 00000002 00000002.tachibk")
+        put("000003 evil 00000003 00000002+00000004.tachibk")
+        (4..60).forEach { n ->
+            listOf(n, n + 100).forEach { put("%06d evil %08d %08d+%08d.tachibk".format(n, it, n - 1, n + 99)) }
+        }
+        assertTimeoutPreemptively(Duration.ofSeconds(10)) { a.sync() }
+        assertEquals(setOf("a", "evil"), a.words)
+    }
+
+    @Test
+    fun `a number that is too big can't push the library out of the cloud`() {
+        val a = Phone("a").apply { words = setOf("a") }
+        a.sync()
+        val library = cloud.files.keys.single()
+        put("99999999999999 evil 00000001 new.tachibk")
+        put("2147483647 evil 00000002 new.tachibk")
+        a.words += "b"
+        a.sync()
+        assertEquals(setOf("a", "b"), a.words)
+        put("999999999 evil 00000003 new.tachibk")
+        a.words += "c"
+        assertThrows<IOException> { a.sync() }
+        assertEquals(true, library in cloud.files)
+    }
+
+    @Test
+    fun `half a library doesn't stay on the phone`() {
+        put("000001 evil 00000001 new.tachibk", size = 2)
+        put("000002 evil 00000002 new.tachibk", size = Long.MAX_VALUE)
+        val a = Phone("a")
+        repeat(2) {
+            assertThrows<IOException> { a.sync() }
+            assertEquals(0, File(temp, "a").walk().count { it.isFile })
+            cloud.files.remove("000002 evil 00000002 new.tachibk")
+        }
     }
 
     @Test

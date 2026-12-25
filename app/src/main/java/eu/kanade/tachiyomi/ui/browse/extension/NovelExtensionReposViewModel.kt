@@ -147,6 +147,7 @@ sealed class NovelRepoEvent {
 sealed class NovelRepoDialog {
     data object ChooseType : NovelRepoDialog()
     data object CreateJs : NovelRepoDialog()
+    data class ConfirmJs(val url: String) : NovelRepoDialog()
     data object CreateKotlin : NovelRepoDialog()
     data class DeleteJs(val repo: JsPluginRepository) : NovelRepoDialog()
     data class DeleteKotlin(val indexUrl: String) : NovelRepoDialog()

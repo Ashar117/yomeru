@@ -334,6 +334,8 @@ fun WebViewScreenContent(
                 navigator = navigator,
                 onCreated = { webView ->
                     webView.setDefaultSettings()
+                    // The manifest turns the warning about dangerous pages off, but here the user can be tricked.
+                    webView.settings.safeBrowsingEnabled = true
 
                     // Debug mode (chrome://inspect/#devices)
                     if (BuildConfig.DEBUG &&

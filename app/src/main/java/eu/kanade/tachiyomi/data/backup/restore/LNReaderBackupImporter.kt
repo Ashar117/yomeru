@@ -446,25 +446,26 @@ class LNReaderBackupImporter(
                                 }
                             }
                             name == "download.zip" -> {
+                                // Known before it is written, so that half a file goes away when the phone is full.
                                 val tempFile = context.createFileInCacheDir("lnreader_download.zip")
+                                downloadZipFile = tempFile
                                 tempFile.outputStream().use { fos ->
                                     zip.copyTo(fos)
                                 }
-                                downloadZipFile = tempFile
                             }
                             name == "plugins.zip" -> {
                                 val tempFile = context.createFileInCacheDir("lnreader_plugins.zip")
+                                pluginsZipFile = tempFile
                                 tempFile.outputStream().use { fos ->
                                     zip.copyTo(fos)
                                 }
-                                pluginsZipFile = tempFile
                             }
                             name == "novel-files.zip" -> {
                                 val tempFile = context.createFileInCacheDir("lnreader_novel_files.zip")
+                                novelFilesZipFile = tempFile
                                 tempFile.outputStream().use { fos ->
                                     zip.copyTo(fos)
                                 }
-                                novelFilesZipFile = tempFile
                             }
                         }
                         zip.closeEntry()

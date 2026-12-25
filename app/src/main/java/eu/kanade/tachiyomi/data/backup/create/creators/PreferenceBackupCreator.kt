@@ -63,6 +63,11 @@ class PreferenceBackupCreator(
         if (include) {
             this
         } else {
-            this.filter { !Preference.isPrivate(it.key) }
+            this.filter { !Preference.isPrivate(it.key) && !SECRET.containsMatchIn(it.key) }
         }
+
+    private companion object {
+        /** Extensions and the translation settings keep their keys and passwords under ordinary names. */
+        val SECRET = Regex("passw|(^|_)pass$|token|secret|api.?key|cookie|headers", RegexOption.IGNORE_CASE)
+    }
 }

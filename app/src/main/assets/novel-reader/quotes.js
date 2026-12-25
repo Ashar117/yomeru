@@ -69,12 +69,12 @@
         drawn = [];
         document.querySelectorAll('tsundoku-chapter').forEach(function (chapter) {
             var wanted = quotes.filter(function (quote) {
-                return quote.chapterName === chapter.dataset.chapterTitle && visible(quote.content);
+                return quote.chapterName === chapter.dataset.chapterTitle && visible(quote.marked || quote.content);
             });
             if (!wanted.length) return;
             var content = read(chapter);
             wanted.forEach(function (quote) {
-                var text = visible(quote.content);
+                var text = visible(quote.marked || quote.content);
                 var best = -1;
                 for (var at = content.text.indexOf(text); at >= 0; at = content.text.indexOf(text, at + 1)) {
                     if (best < 0 || Math.abs(at - quote.start) < Math.abs(best - quote.start)) best = at;

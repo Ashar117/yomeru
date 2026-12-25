@@ -2,6 +2,8 @@ package eu.kanade.tachiyomi.data.backup.restore.restorers
 
 import android.content.Context
 import android.util.Log
+import app.yomeru.ai.AiPreferences
+import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.backup.create.BackupCreateJob
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
@@ -15,6 +17,7 @@ import eu.kanade.tachiyomi.data.backup.models.StringSetPreferenceValue
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.source.sourcePreferences
 import tachiyomi.core.common.preference.AndroidPreferenceStore
+import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.plusAssign
 import tachiyomi.domain.category.interactor.GetCategories
@@ -32,9 +35,18 @@ class PreferenceRestorer(
     suspend fun restoreApp(
         preferences: List<BackupPreference>,
         backupCategories: List<BackupCategory>?,
+        isSync: Boolean,
     ) {
+        val security = SecurityPreferences(preferenceStore)
+        val ai = AiPreferences(preferenceStore)
+        val kept = buildSet {
+            // The app asks for the fingerprint before these change, and a backup must not be a way around that.
+            if (security.useAuthenticator.get()) addAll(listOf(security.useAuthenticator, security.lockAppAfter))
+            // Whoever made a backup file knows the AI link in it, so only the own cloud may bring one.
+            if (!isSync) addAll(listOf(ai.phoneKey, ai.relay))
+        }.map { it.key() }
         restorePreferences(
-            preferences,
+            preferences.filter { it.key !in kept },
             preferenceStore,
             backupCategories,
         )
@@ -44,7 +56,8 @@ class PreferenceRestorer(
     }
 
     suspend fun restoreSource(preferences: List<BackupSourcePreferences>) {
-        preferences.forEach {
+        // Any other name would open the settings of the app itself.
+        preferences.filter { SOURCE_KEY.matches(it.sourceKey) }.forEach {
             val sourcePrefs = AndroidPreferenceStore(context, sourcePreferences(it.sourceKey))
             restorePreferences(it.prefs, sourcePrefs)
         }
@@ -59,7 +72,8 @@ class PreferenceRestorer(
         val categoriesByName = allCategories.associateBy { it.name }
         val backupCategoriesById = backupCategories?.associateBy { it.id.toString() }.orEmpty()
         val prefs = preferenceStore.getAll()
-        toRestore.forEach { (key, value) ->
+        // No backup of ours has app state in it. In one from a stranger it could sign this phone in to their cloud.
+        toRestore.filterNot { Preference.isAppState(it.key) }.forEach { (key, value) ->
             try {
                 when (value) {
                     is IntPreferenceValue -> {
@@ -133,5 +147,9 @@ class PreferenceRestorer(
             preferenceStore.getStringSet(key) += ids
         }
         return true
+    }
+
+    private companion object {
+        val SOURCE_KEY = Regex("""source_-?\d+""")
     }
 }

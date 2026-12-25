@@ -82,7 +82,7 @@ internal class NovelWebViewInlineFeedback(
                     errorDiv.style.color = '#FF5252';
                     errorDiv.style.backgroundColor = 'rgba(255, 82, 82, 0.1)';
                     errorDiv.style.cursor = 'pointer';
-                    errorDiv.innerHTML = '$escapedLabel';
+                    errorDiv.textContent = '$escapedLabel';
                     errorDiv.onclick = function() { $onClickJs };
 
                     if ($isPrepend) {

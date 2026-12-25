@@ -32,6 +32,7 @@ class BackupProtoReader(
                     else -> source
                 }
 
+                var kept = 0L
                 while (true) {
                     val tag = readVarint(payloadSource) ?: break
                     val wireType = (tag and 0x07).toInt()
@@ -41,7 +42,9 @@ class BackupProtoReader(
                         WIRE_TYPE_LENGTH_DELIMITED -> {
                             val length = readVarint(payloadSource)
                                 ?: throw IOException(context.stringResource(MR.strings.invalid_backup_file_unknown))
-                            if (length > Int.MAX_VALUE) {
+                            // Library entries are read one by one, but everything else stays in memory.
+                            kept += if (fieldNumber == ENTRY) ENTRY_OVERHEAD else length + ENTRY_OVERHEAD
+                            if (length !in 0..MAX_BYTES || kept > MAX_BYTES) {
                                 throw IOException(context.stringResource(MR.strings.invalid_backup_file_unknown))
                             }
                             val bytes = payloadSource.readByteArray(length)
@@ -77,6 +80,11 @@ class BackupProtoReader(
     }
 
     companion object {
+        // A small zip can hold gigabytes. This is room for 600,000 library entries.
+        private const val MAX_BYTES = 64_000_000L
+        private const val ENTRY_OVERHEAD = 100L
+        private const val ENTRY = 1
+
         private const val WIRE_TYPE_VARINT = 0
         private const val WIRE_TYPE_64BIT = 1
         private const val WIRE_TYPE_LENGTH_DELIMITED = 2

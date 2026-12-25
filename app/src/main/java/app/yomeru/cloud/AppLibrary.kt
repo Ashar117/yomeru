@@ -178,7 +178,12 @@ class AppLibrary(private val context: Context) : Library {
             if (number != ENTRY) return@read
             val key = key(data)
             if (key in keys) {
-                put(key, parser.decodeFromByteArray(BackupManga.serializer(), BackupProtoMigration.migrateManga(data)))
+                val entry = parser.decodeFromByteArray(
+                    BackupManga.serializer(),
+                    BackupProtoMigration.migrateManga(data),
+                )
+                // One bad entry must not stop the sync of all others.
+                if (MangaRestorer.isSafe(entry)) put(key, entry)
             }
         }
     }

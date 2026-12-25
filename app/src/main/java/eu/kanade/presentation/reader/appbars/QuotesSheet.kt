@@ -228,7 +228,9 @@ fun QuotesSheet(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        val updatedQuote = editingQuote.value?.copy(content = editedContent.value)
+                        val updatedQuote = editingQuote.value?.let {
+                            it.copy(content = editedContent.value, marked = it.marked ?: it.content)
+                        }
                         if (updatedQuote != null) {
                             onQuoteUpdate(updatedQuote)
                         }

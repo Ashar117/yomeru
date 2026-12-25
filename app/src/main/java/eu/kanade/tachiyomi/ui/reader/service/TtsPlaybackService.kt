@@ -6,6 +6,8 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
+import android.media.AudioTrack
 import android.os.Build
 import android.os.IBinder
 import android.support.v4.media.MediaMetadataCompat
@@ -19,11 +21,11 @@ import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.system.notificationBuilder
-import kotlin.math.roundToInt
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import kotlin.math.roundToInt
 
 class TtsPlaybackService : Service() {
 
@@ -38,6 +40,7 @@ class TtsPlaybackService : Service() {
     private val readerPreferences: ReaderPreferences by lazy { Injekt.get() }
 
     private lateinit var mediaSession: MediaSessionCompat
+    private var silence: AudioTrack? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -90,7 +93,9 @@ class TtsPlaybackService : Service() {
             }
 
             ACTION_SYNC -> {
+                val wasPaused = isPaused
                 isPaused = intent.getBooleanExtra(EXTRA_IS_PAUSED, false)
+                if (!isPaused && (wasPaused || silence == null)) claimMediaButtons()
                 paragraphIndex = intent.getIntExtra(EXTRA_PARAGRAPH_INDEX, 0).coerceAtLeast(0)
                 paragraphCount = intent.getIntExtra(EXTRA_PARAGRAPH_COUNT, 0).coerceAtLeast(0)
                 novelTitle = intent.getStringExtra(EXTRA_NOVEL_TITLE).orEmpty().ifBlank { "TTS playback" }
@@ -108,6 +113,7 @@ class TtsPlaybackService : Service() {
     override fun onDestroy() {
         mediaSession.isActive = false
         mediaSession.release()
+        silence?.release()
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
@@ -119,6 +125,28 @@ class TtsPlaybackService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    /**
+     * Android gives the buttons of a headset to the app that played sound last. What is read aloud comes out of the
+     * speech app, so without a moment of silence from here they would go to whatever played music before.
+     */
+    private fun claimMediaButtons() {
+        silence?.release()
+        silence = try {
+            AudioTrack.Builder()
+                .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .setBufferSizeInBytes(SILENCE_BYTES)
+                .build()
+                .apply {
+                    write(ByteArray(SILENCE_BYTES), 0, SILENCE_BYTES)
+                    play()
+                }
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN, e) { "The buttons of headsets won't work" }
+            null
+        }
+    }
 
     private fun handleStopPlayback() {
         sendControlBroadcast(COMMAND_STOP)
@@ -349,6 +377,8 @@ class TtsPlaybackService : Service() {
         // duration - arbitrary but consistent, only used so the system has *a* unit to render a
         // seek bar and to convert a dragged position back to a paragraph index in onSeekTo.
         private const val SEEK_UNIT_MS = 1_000L
+
+        private const val SILENCE_BYTES = 32_000
 
         private const val ACTION_SYNC =
             "eu.kanade.tachiyomi.ui.reader.service.TtsPlaybackService.SYNC"

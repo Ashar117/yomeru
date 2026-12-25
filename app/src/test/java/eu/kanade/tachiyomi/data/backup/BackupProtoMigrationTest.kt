@@ -8,8 +8,11 @@ import kotlinx.serialization.protobuf.ProtoBuf
 import kotlinx.serialization.protobuf.ProtoNumber
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.time.Duration
+
 /*
 TODO: Remove this test after a few releases, when the migration is no longer needed.
  */
@@ -123,5 +126,15 @@ class BackupProtoMigrationTest {
 
         assertEquals(bytes.toList(), migrated.toList())
         assertTrue(ProtoBuf.decodeFromByteArray(Backup.serializer(), migrated).backupManga[0].isNovel)
+    }
+
+    @Test
+    fun `a length below zero doesn't make it read the same bytes forever`() {
+        // The tag of a text, and -11 as its length
+        val broken = byteArrayOf(0x0A, 0xF5.toByte()) + ByteArray(8) { -1 } + 1
+        assertTimeoutPreemptively(Duration.ofSeconds(5)) {
+            assertEquals(broken.toList(), BackupProtoMigration.migrateManga(broken).toList())
+            assertEquals(broken.toList(), BackupProtoMigration.migrateLegacyIsNovel(broken).toList())
+        }
     }
 }

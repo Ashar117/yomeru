@@ -78,10 +78,12 @@ class CloudAccount(private val context: Application, store: PreferenceStore) {
     /** The library stays on this phone and in the cloud. */
     suspend fun signOut() {
         CloudSyncJob.stop(context)
+        val old = storage
         mutex.withLock {
             forgetSync()
             with(preferences) { listOf(storage, account, address, user, password, lastError) }.forEach { it.delete() }
         }
+        old?.signOut()
     }
 
     private fun forgetSync() {

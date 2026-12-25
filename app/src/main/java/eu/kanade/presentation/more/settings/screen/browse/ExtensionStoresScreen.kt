@@ -29,7 +29,8 @@ class ExtensionStoresScreen(
         val viewModel = viewModel<ExtensionStoresViewModel>()
         val state by viewModel.state.collectAsState()
 
-        LaunchedEffect(url) {
+        // The dialog can only open once the stores are loaded.
+        LaunchedEffect(url, state is ExtensionStoreScreenState.Loading) {
             url?.let { viewModel.addFromDeeplink(url) }
         }
 

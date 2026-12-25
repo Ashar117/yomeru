@@ -21,7 +21,8 @@ class QuoteHighlightsTest {
 
         listOf(first, second).forEach { place ->
             val quote = Quote(chapterName = "Chapter 1", content = "“Run!” he", start = startOf(place))
-            chapter.findHighlights(listOf(quote)).values shouldContainExactly listOf(place..place + "“Run!” he".length - 1)
+            chapter.findHighlights(listOf(quote)).values shouldContainExactly
+                listOf(place..place + "“Run!” he".length - 1)
         }
     }
 
@@ -33,7 +34,18 @@ class QuoteHighlightsTest {
 
     @Test
     fun `still finds the text after the chapter got longer in front of it`() {
-        highlighted("he said again", startOf(chapter.indexOf("he said again")), "A new line.\n$chapter") shouldContainExactly
+        highlighted(
+            "he said again",
+            startOf(chapter.indexOf("he said again")),
+            "A new line.\n$chapter",
+        ) shouldContainExactly
+            listOf("he said again")
+    }
+
+    @Test
+    fun `still finds the text after the quote was edited in the list`() {
+        val quote = Quote(chapterName = "Chapter 1", content = "My favorite", start = 0, marked = "he said again")
+        chapter.findHighlights(listOf(quote)).values.map { chapter.substring(it) } shouldContainExactly
             listOf("he said again")
     }
 

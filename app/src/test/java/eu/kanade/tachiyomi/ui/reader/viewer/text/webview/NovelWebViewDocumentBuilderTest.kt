@@ -15,6 +15,7 @@ class NovelWebViewDocumentBuilderTest {
         css: String = "body { color: black; }",
         infiniteScrollEnabled: Boolean = false,
         blockMedia: Boolean = false,
+        allowChapterJs: Boolean = false,
     ) = NovelWebViewDocumentBuilder.DocumentInput(
         processed = ProcessedContent(text = text, isPlainText = isPlainText, chapterUrl = null),
         chapter = null,
@@ -27,6 +28,7 @@ class NovelWebViewDocumentBuilderTest {
         tsundokuScript = "",
         infiniteScrollEnabled = infiniteScrollEnabled,
         blockMedia = blockMedia,
+        allowChapterJs = allowChapterJs,
     )
 
     // ── escapeForStyleTag ──────────────────────────────────────────────────
@@ -146,6 +148,29 @@ class NovelWebViewDocumentBuilderTest {
         // mentions the class name, so this checks for the divider *element* markup instead of the
         // bare class-name substring.
         assertFalse(html.contains("<div class=\"${NovelWebViewChapterMeta.CHAPTER_DIVIDER_CLASS}\""))
+    }
+
+    @Test
+    fun `assemble only lets its own scripts run`() {
+        for (isPlainText in listOf(false, true)) {
+            val html = NovelWebViewDocumentBuilder.assemble(minimalInput(isPlainText = isPlainText))
+            val policy = html.substringAfter("\"Content-Security-Policy\" content=\"").substringBefore("\"")
+            val nonce = policy.substringAfter("'nonce-").substringBefore("'")
+
+            assertTrue(policy.startsWith("script-src 'nonce-"))
+            assertFalse("unsafe-inline" in policy)
+            // The policy only counts for what comes after it.
+            assertTrue(html.indexOf("Content-Security-Policy") < html.indexOf("<script"))
+            val scripts = Regex("<script[^>]*>").findAll(html).map { it.value }.toList()
+            assertTrue(scripts.isNotEmpty())
+            assertTrue(scripts.all { it == "<script nonce=\"$nonce\">" }) { "Script without the nonce in $scripts" }
+        }
+    }
+
+    @Test
+    fun `assemble has no script policy when the user allows chapter scripts`() {
+        val html = NovelWebViewDocumentBuilder.assemble(minimalInput(allowChapterJs = true))
+        assertFalse("Content-Security-Policy" in html)
     }
 
     // Paged mode CSS: always embedded, gated at runtime by the .tsundoku-paged class

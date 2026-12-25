@@ -74,6 +74,7 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import eu.kanade.domain.manga.interactor.BOOK_TYPES
 import eu.kanade.domain.manga.interactor.ImportEpub
 import eu.kanade.domain.manga.interactor.ParseEpubPreview
 import eu.kanade.presentation.category.visualName
@@ -474,7 +475,8 @@ class ImportEpubScreen(
                         onCategoryMenuExpandedChange = { categoryMenuExpanded = it },
                         onCategorySelected = { selectedCategoryId = it },
                         onPickFiles = {
-                            filePickerLauncher.launch(arrayOf("application/pdf", "application/epub+zip"))
+                            // Many phones don't know what an .mhtml is. Everything else of that kind is refused later.
+                            filePickerLauncher.launch(BOOK_TYPES + "application/octet-stream")
                         },
                         onMoveGroupUp = { groupId -> moveGroup(groupId, -1) },
                         onMoveGroupDown = { groupId -> moveGroup(groupId, 1) },

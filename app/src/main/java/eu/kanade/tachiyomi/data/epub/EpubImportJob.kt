@@ -32,7 +32,7 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 
-/** Turns picked PDFs into EPUBs and adds all picked books, also after the import screen is gone. */
+/** Turns everything picked into EPUBs and adds it to the library, also after the import screen is gone. */
 class EpubImportJob(private val context: Context, workerParams: WorkerParameters) :
     CoroutineWorker(context, workerParams) {
 
@@ -70,7 +70,7 @@ class EpubImportJob(private val context: Context, workerParams: WorkerParameters
             if (current == null) {
                 // The files of the import that was cut off are still there
                 context.cacheDir.listFiles { file ->
-                    file.name.startsWith("pdf_import_") || file.name.startsWith("PDFBox")
+                    file.name.startsWith("book_import_") || file.name.startsWith("PDFBox")
                 }?.forEach { it.delete() }
                 notifyDone("Import stopped", "Android closed Yomeru before the import was done. Please start it again.")
                 return Result.failure()
@@ -101,8 +101,13 @@ class EpubImportJob(private val context: Context, workerParams: WorkerParameters
     private suspend fun import(request: Request): ImportEpub.Result {
         val errors = mutableListOf<String>()
         val done = request.novels.mapNotNull { novel ->
-            val files = novel.files.mapNotNull { file ->
-                if (file.fileName.endsWith(".pdf")) convert(file, errors) else file
+            val files = if (novel.files.none { it.isEpub() || it.fileName.endsWith(".pdf") }) {
+                // Web pages are often chapters, and as files of their own each would count as a volume.
+                listOfNotNull(convert(novel.files, novel.title, errors))
+            } else {
+                novel.files.mapNotNull { file ->
+                    if (file.isEpub()) file else convert(listOf(file), file.title, errors)
+                }
             }
             currentCoroutineContext().ensureActive()
             if (files.isEmpty()) return@mapNotNull null
@@ -138,13 +143,21 @@ class EpubImportJob(private val context: Context, workerParams: WorkerParameters
         )
     }
 
-    private suspend fun convert(file: ImportEpub.ImportFile, errors: MutableList<String>): ImportEpub.ImportFile? {
-        show(Progress(file.title, "Opening the PDF"), now = true)
+    private fun ImportEpub.ImportFile.isEpub() = fileName.endsWith(".epub", ignoreCase = true)
+
+    private suspend fun convert(
+        files: List<ImportEpub.ImportFile>,
+        title: String,
+        errors: MutableList<String>,
+    ): ImportEpub.ImportFile? {
+        val file = files.first()
+        show(Progress(title, "Opening the file"), now = true)
         return try {
-            val epub = parser.convertPdf(context, file.uri, file.title) { page, pages ->
-                show(Progress(file.title, "Page %,d of %,d".format(page, pages), page, pages), now = page == pages)
+            val epub = parser.convert(context, files, title) { page, pages ->
+                show(Progress(title, "Page %,d of %,d".format(page, pages), page, pages), now = page == pages)
             }
             file.copy(
+                title = title,
                 uri = epub.uri,
                 fileName = epub.fileName,
                 author = epub.author,

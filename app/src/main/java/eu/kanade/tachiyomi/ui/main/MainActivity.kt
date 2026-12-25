@@ -32,6 +32,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,11 +52,14 @@ import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.NavigatorDisposeBehavior
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.manga.interactor.BOOK_EXTENSION
+import eu.kanade.domain.manga.interactor.BOOK_TYPES
 import eu.kanade.domain.source.interactor.GetIncognitoState
 import eu.kanade.presentation.components.AppStateBanners
 import eu.kanade.presentation.components.DownloadedOnlyBannerBackgroundColor
 import eu.kanade.presentation.components.IncognitoModeBannerBackgroundColor
 import eu.kanade.presentation.components.IndexingBannerBackgroundColor
+import eu.kanade.presentation.more.AppUpdateDialog
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.presentation.more.settings.screen.data.RestoreBackupScreen
 import eu.kanade.presentation.util.AssistContentScreen
@@ -76,7 +80,6 @@ import eu.kanade.tachiyomi.ui.deeplink.DeepLinkScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.library.ImportEpubScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
-import eu.kanade.tachiyomi.ui.more.NewUpdateScreen
 import eu.kanade.tachiyomi.ui.more.OnboardingScreen
 import eu.kanade.tachiyomi.ui.setting.SettingsScreen
 import eu.kanade.tachiyomi.util.system.dpToPx
@@ -98,9 +101,11 @@ import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.release.interactor.GetApplicationRelease
+import tachiyomi.domain.release.model.Release
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.injectLazy
+import java.io.File
 
 class MainActivity : BaseActivity() {
 
@@ -287,26 +292,24 @@ class MainActivity : BaseActivity() {
     @Composable
     private fun CheckForUpdates() {
         val context = LocalContext.current
-        val navigator = LocalNavigator.currentOrThrow
+        var newRelease by rememberSaveable { mutableStateOf<Release?>(null) }
 
         // App updates
         LaunchedEffect(Unit) {
-            if (updaterEnabled) {
+            // A first start belongs to the onboarding
+            if (updaterEnabled && preferences.shownOnboardingFlow.get()) {
                 try {
                     val result = AppUpdateChecker().checkForUpdate()
                     if (result is GetApplicationRelease.Result.NewUpdate) {
-                        val updateScreen = NewUpdateScreen(
-                            versionName = result.release.version,
-                            changelogInfo = result.release.info,
-                            releaseLink = result.release.releaseLink,
-                            downloadLink = result.release.downloadLink,
-                        )
-                        navigator.push(updateScreen)
+                        newRelease = result.release
                     }
                 } catch (e: Exception) {
                     logcat(LogPriority.ERROR, e)
                 }
             }
+        }
+        newRelease?.let { release ->
+            AppUpdateDialog(release = release, onDismissRequest = { newRelease = null })
         }
 
         // Extensions updates
@@ -324,7 +327,8 @@ class MainActivity : BaseActivity() {
         val navigator = LocalNavigator.currentOrThrow
 
         LaunchedEffect(Unit) {
-            if (!preferences.shownOnboardingFlow.get() && navigator.lastItem !is OnboardingScreen) {
+            // Whoever opens a book with a new Yomeru wants to read it first.
+            if (!preferences.shownOnboardingFlow.get() && navigator.lastItem is HomeScreen) {
                 navigator.push(OnboardingScreen())
             }
         }
@@ -615,7 +619,7 @@ class MainActivity : BaseActivity() {
     }
 
     /**
-     * Return the URIs of any PDF or EPUB files attached to [intent], or an empty list
+     * Return the URIs of any books (PDF, EPUB, HTML or text) attached to [intent], or an empty list
      * when the intent isn't a request to open or share one.
      *
      * Handles three shapes:
@@ -633,8 +637,8 @@ class MainActivity : BaseActivity() {
      */
     private fun extractIncomingEpubUris(intent: Intent): List<android.net.Uri> {
         fun isBookMime(type: String?): Boolean =
-            type == "application/pdf" || type?.contains("epub", ignoreCase = true) == true
-        fun isBookName(name: String): Boolean = name.endsWith(".epub") || name.endsWith(".pdf")
+            type in BOOK_TYPES || type?.contains("epub", ignoreCase = true) == true
+        fun isBookName(name: String): Boolean = name.endsWith(".epub") || BOOK_EXTENSION.containsMatchIn(name)
         fun looksLikeBook(uri: android.net.Uri?): Boolean {
             if (uri == null) return false
             val path = (uri.lastPathSegment ?: uri.path ?: uri.toString()).lowercase()
@@ -665,6 +669,8 @@ class MainActivity : BaseActivity() {
             }
             Intent.ACTION_SEND -> {
                 if (!isBookMime(intent.type)) return emptyList()
+                // Shared words, which can come with a picture.
+                if (intent.type == "text/plain" && intent.hasExtra(Intent.EXTRA_TEXT)) return emptyList()
                 val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
                 } else {
@@ -684,8 +690,13 @@ class MainActivity : BaseActivity() {
                 list?.toList().orEmpty()
             }
             else -> emptyList()
-        }
+        }.filterNot(::isOwnFile)
     }
+
+    /** Another app could hand us one of our own files, and as a book everybody could read it. */
+    private fun isOwnFile(uri: android.net.Uri): Boolean =
+        packageName in uri.authority.orEmpty() ||
+            (uri.scheme == "file" && "/$packageName/" in File(uri.path.orEmpty()).canonicalPath)
 
     /**
      * Take a persistable read-permission grant on each URI so the

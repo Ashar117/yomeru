@@ -18,6 +18,8 @@ import org.jsoup.Jsoup
 import org.jsoup.parser.Parser
 import java.io.IOException
 import java.io.OutputStream
+import java.net.InetAddress
+import java.util.concurrent.atomic.AtomicInteger
 
 /** The files in the folder Yomeru of any cloud or server that speaks WebDAV. */
 class WebDavFiles(
@@ -35,15 +37,28 @@ class WebDavFiles(
 
     private val folders = mutableSetOf<String>()
 
+    /** Whether the password goes through the internet for everybody on the way to read. */
+    fun isExposed() = !root.isHttps && InetAddress.getAllByName(root.host).none(::isAtHome)
+
     suspend fun list(): List<CloudFile> = coroutineScope {
         folders.clear()
         // Creating it also finds out whether the address and the password are right.
         createFolder("")
         val files = mutableListOf<CloudFile>()
         var open = listOf("")
+        var depth = 0
+        val seen = AtomicInteger()
         while (open.isNotEmpty()) {
+            // A folder that is in itself would never end.
+            if (++depth > MAX_DEPTH) throw IOException(TOO_MUCH)
             // Every book has a folder of its own, so one after the other would take long. OkHttp sends five at a time.
-            val found = open.map { folder -> async { folder to children(folder) } }.awaitAll()
+            val found = open.map { folder ->
+                async {
+                    val children = children(folder)
+                    if (seen.addAndGet(children.size) > MAX_FILES) throw IOException(TOO_MUCH)
+                    folder to children
+                }
+            }.awaitAll()
             open = found.flatMap { (folder, children) ->
                 children.mapNotNull { (name, size, modified) ->
                     val path = if (folder.isEmpty()) name else "$folder/$name"
@@ -87,6 +102,7 @@ class WebDavFiles(
     private suspend fun children(folder: String): List<Triple<String, Long?, Long>> {
         val url = address("$folder/")
         val document = send(url) { method("PROPFIND", PROPERTIES).header("Depth", "1") }.use {
+            if (it.body.source().request(MAX_ANSWER)) throw IOException(TOO_MUCH)
             Jsoup.parse(it.body.string(), Parser.xmlParser())
         }
         val entries = document.select("*|response").map { entry ->
@@ -98,11 +114,14 @@ class WebDavFiles(
         }
         // The answer includes the folder itself, which is one level above the rest. Without it, this is no WebDAV.
         val ownDepth = entries.minOfOrNull { it.first.size } ?: throw IOException(NO_FOLDER)
-        return entries.filter { it.first.size != ownDepth }.map { (names, entry) ->
+        // A name with a slash or a zero in it comes from no phone and would be the path of another file.
+        return entries.filter { (names) ->
+            names.size != ownDepth && names.last().none { it == '/' || it == '\u0000' }
+        }.map { (names, entry) ->
             val isFolder = entry.selectFirst("*|resourcetype *|collection") != null
             val size = entry.selectFirst("*|getcontentlength")?.text()?.toLongOrNull() ?: 0
             val modified = entry.selectFirst("*|getlastmodified")?.text()
-                ?.let { headersOf("Date", it).getDate("Date")?.time } ?: 0
+                ?.let { runCatching { headersOf("Date", it).getDate("Date")?.time }.getOrNull() } ?: 0
             Triple(names.last(), size.takeIf { !isFolder }, modified)
         }
     }
@@ -137,6 +156,11 @@ class WebDavFiles(
     private companion object {
         const val PART = ".part"
         const val NO_FOLDER = "There is no WebDAV folder at this address"
+        const val TOO_MUCH = "There is more in the folder Yomeru of your cloud than this phone can read"
+
+        const val MAX_DEPTH = 50
+        const val MAX_FILES = 500_000
+        const val MAX_ANSWER = 32_000_000L
 
         val PROPERTIES = """<?xml version="1.0" encoding="utf-8"?>
             <propfind xmlns="DAV:"><prop><resourcetype/><getcontentlength/><getlastmodified/></prop></propfind>

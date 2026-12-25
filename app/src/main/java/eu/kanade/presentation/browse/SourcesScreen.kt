@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.AlertDialog
@@ -39,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.components.BaseSourceItem
+import eu.kanade.presentation.more.onboarding.GuideRow
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.ui.browse.source.SourcesViewModel
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel.Listing
@@ -57,6 +59,7 @@ import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.theme.header
 import tachiyomi.presentation.core.util.plus
 import tachiyomi.source.local.isLocal
+import tachiyomi.source.local.isLocalNovel
 
 @Composable
 fun SourcesScreen(
@@ -67,6 +70,7 @@ fun SourcesScreen(
     onLongClickPin: (Source) -> Unit,
     onRemoveFromGroup: (Source, String) -> Unit,
     onLongClickItem: (Source) -> Unit,
+    onFindExtensions: () -> Unit,
 ) {
     when {
         state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
@@ -111,6 +115,19 @@ fun SourcesScreen(
                             onClickPin = onClickPin,
                             onLongClickPin = onLongClickPin,
                             onRemoveFromGroup = onRemoveFromGroup,
+                        )
+                    }
+                }
+                if (state.items.none {
+                        it is SourceUiModel.Item && !it.source.isLocal() && !it.source.isLocalNovel()
+                    }
+                ) {
+                    item(key = "find-extensions") {
+                        GuideRow(
+                            icon = Icons.Outlined.Extension,
+                            title = stringResource(TDMR.strings.guide_no_websites),
+                            summary = stringResource(TDMR.strings.guide_no_websites_summary),
+                            onClick = onFindExtensions,
                         )
                     }
                 }

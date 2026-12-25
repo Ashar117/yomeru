@@ -46,6 +46,9 @@ interface CloudStorage {
     suspend fun download(file: CloudFile, to: OutputStream)
 
     suspend fun delete(file: CloudFile)
+
+    /** Forgets what is still in memory. [CloudAccount] takes care of the settings. */
+    suspend fun signOut() = Unit
 }
 
 /** The account doesn't let Yomeru in any more. Only the user can change that. */

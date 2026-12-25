@@ -11,8 +11,6 @@ class GetApplicationRelease(
 
         // Check if latest version is different from current version
         val isNewVersion = isNewVersion(
-            arguments.isPreview,
-            arguments.commitCount,
             arguments.versionName,
             release.version,
         )
@@ -22,43 +20,25 @@ class GetApplicationRelease(
         }
     }
 
-    private fun isNewVersion(
-        isPreview: Boolean,
-        commitCount: Int,
-        versionName: String,
-        versionTag: String,
-    ): Boolean {
-        // Removes prefixes like "r" or "v"
-        val newVersion = versionTag.replace("[^\\d.]".toRegex(), "")
-        return if (isPreview) {
-            // Preview builds: based on releases in "tsundoku-otaku/tsundoku-preview" repo
-            // tagged as something like "r1234"
-            newVersion.toInt() > commitCount
-        } else {
-            // Release builds: based on releases in "tsundoku-otaku/tsundoku" repo
-            // tagged as something like "v0.1.2"
-            val oldVersion = versionName.replace("[^\\d.]".toRegex(), "")
-
-            val newSemVer = newVersion.split(".").map { it.toInt() }
-            val oldSemVer = oldVersion.split(".").map { it.toInt() }
-
-            oldSemVer.mapIndexed { index, i ->
-                if (newSemVer[index] > i) {
-                    return true
-                }
-            }
-
-            false
+    /** The first part that differs decides, and a missing part counts as 0. */
+    private fun isNewVersion(versionName: String, versionTag: String): Boolean {
+        val oldParts = getParts(versionName)
+        val newParts = getParts(versionTag)
+        for (i in 0 until maxOf(oldParts.size, newParts.size)) {
+            val difference = newParts.getOrElse(i) { 0 } - oldParts.getOrElse(i) { 0 }
+            if (difference != 0) return difference > 0
         }
+        return false
+    }
+
+    // Debug builds have a suffix like in "1.1.1-2045"
+    private fun getParts(version: String): List<Int> {
+        return version.removePrefix("v").substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
     }
 
     data class Arguments(
-        val isFoss: Boolean,
-        val isPreview: Boolean,
-        val commitCount: Int,
         val versionName: String,
         val repository: String,
-        val forceCheck: Boolean = false,
     )
 
     sealed interface Result {

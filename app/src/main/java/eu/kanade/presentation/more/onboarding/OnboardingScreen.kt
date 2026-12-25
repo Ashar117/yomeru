@@ -1,91 +1,50 @@
 package eu.kanade.presentation.more.onboarding
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.RocketLaunch
+import androidx.compose.material.icons.outlined.SettingsBackupRestore
+import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import soup.compose.material.motion.animation.materialSharedAxisX
-import soup.compose.material.motion.animation.rememberSlideDistance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
+import eu.kanade.tachiyomi.R
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.InfoScreen
 
+/** The only page of the first start. Nothing on it has to be done. */
 @Composable
-fun OnboardingScreen(
+internal fun OnboardingScreen(
     onComplete: () -> Unit,
-    onSignIn: () -> Unit,
     onRestoreBackup: () -> Unit,
+    guides: Guides,
 ) {
-    val slideDistance = rememberSlideDistance()
-
-    var currentStep by rememberSaveable { mutableIntStateOf(0) }
-    val steps = remember {
-        listOf(
-            ThemeStep(),
-            StorageStep(),
-            PermissionStep(),
-            GuidesStep(onSignIn = onSignIn, onRestoreBackup = onRestoreBackup),
-        )
-    }
-    val isLastStep = currentStep == steps.lastIndex
-
-    BackHandler(enabled = currentStep != 0) {
-        currentStep--
-    }
-
     InfoScreen(
-        icon = Icons.Outlined.RocketLaunch,
+        icon = ImageVector.vectorResource(R.drawable.ic_mihon),
         headingText = stringResource(MR.strings.onboarding_heading),
-        subtitleText = stringResource(MR.strings.onboarding_description),
-        acceptText = stringResource(
-            if (isLastStep) {
-                MR.strings.onboarding_action_finish
-            } else {
-                MR.strings.onboarding_action_next
-            },
-        ),
-        canAccept = steps[currentStep].isComplete,
-        onAcceptClick = {
-            if (isLastStep) {
-                onComplete()
-            } else {
-                currentStep++
-            }
-        },
+        subtitleText = stringResource(TDMR.strings.guide_welcome),
+        acceptText = stringResource(MR.strings.onboarding_action_finish),
+        onAcceptClick = onComplete,
     ) {
-        Box(
-            modifier = Modifier
-                .padding(vertical = MaterialTheme.padding.small)
-                .clip(MaterialTheme.shapes.small)
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-        ) {
-            AnimatedContent(
-                targetState = currentStep,
-                transitionSpec = {
-                    materialSharedAxisX(
-                        forward = targetState > initialState,
-                        slideDistance = slideDistance,
-                    )
-                },
-                label = "stepContent",
-            ) {
-                steps[it].Content()
-            }
+        val cardModifier = Modifier.padding(vertical = MaterialTheme.padding.small)
+        Card(modifier = cardModifier) { SignInRows() }
+        Text(
+            text = stringResource(TDMR.strings.guide_start),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Card(modifier = cardModifier) {
+            guides.FirstRows()
+            GuideRow(
+                icon = Icons.Outlined.SettingsBackupRestore,
+                title = stringResource(TDMR.strings.guide_before),
+                summary = stringResource(TDMR.strings.guide_before_summary),
+                onClick = onRestoreBackup,
+            )
         }
     }
 }

@@ -2,6 +2,8 @@ package eu.kanade.domain.manga.interactor
 
 import android.content.Context
 import android.net.Uri
+import app.yomeru.pdf.Page
+import app.yomeru.pdf.pagesToEpub
 import app.yomeru.pdf.pdfToEpub
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.source.model.SChapter
@@ -12,13 +14,16 @@ import mihon.core.archive.EpubReader
 import mihon.core.archive.epubReader
 import org.jsoup.nodes.Element
 import tachiyomi.source.local.metadata.fillMetadata
-import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 
-private val PDF_EXTENSION = Regex("(?i)\\.pdf$")
+/** Of everything that has to become an EPUB first. */
+val BOOK_EXTENSION = Regex("(?i)\\.(pdf|x?html?|mhtml?|mht|txt)$")
+private val WEB_PAGE_TYPES =
+    setOf("text/html", "application/xhtml+xml", "multipart/related", "application/x-mimearchive")
+
+/** What the file picker offers. The last type is what some phones say about a page saved by a browser. */
+val BOOK_TYPES = arrayOf("application/pdf", "application/epub+zip", "text/plain") + WEB_PAGE_TYPES + "message/rfc822"
 
 class ParseEpubPreview {
 
@@ -51,7 +56,7 @@ class ParseEpubPreview {
         val errors: List<String>,
     )
 
-    /** A PDF is only listed by its name here, because [convertPdf] takes minutes for a big one. */
+    /** Everything but an EPUB is only listed by its name here, because [convert] takes minutes for a big PDF. */
     fun parseSelected(context: Context, uris: List<Uri>): Result {
         val errors = mutableListOf<String>()
         val files = uris.mapNotNull { uri ->
@@ -59,15 +64,23 @@ class ParseEpubPreview {
                 val inputStream = context.contentResolver.openInputStream(uri) ?: return@mapNotNull null
                 val fileName = getFileNameFromUri(context, uri) ?: "unknown.epub"
 
-                val isPdf = fileName.endsWith(".pdf", ignoreCase = true) ||
-                    context.contentResolver.getType(uri) == "application/pdf"
-                if (isPdf) {
-                    inputStream.close()
-                    val name = fileName.replace(PDF_EXTENSION, "")
-                    return@mapNotNull PreviewFile(uri = uri, fileName = "$name.pdf", title = name)
+                val extension = fileName.substringAfterLast('.', "").lowercase()
+                val type = context.contentResolver.getType(uri)
+                val kind = when {
+                    extension == "epub" -> null
+                    extension == "pdf" || type == "application/pdf" -> "pdf"
+                    extension == "txt" -> "txt"
+                    BOOK_EXTENSION.containsMatchIn(fileName) || type in WEB_PAGE_TYPES -> "html"
+                    type == "text/plain" -> "txt"
+                    else -> null
                 }
-                if (!fileName.endsWith(".epub", ignoreCase = true)) {
-                    errors += "Skipped file that is neither PDF nor EPUB: $fileName"
+                if (kind != null) {
+                    inputStream.close()
+                    val name = fileName.replace(BOOK_EXTENSION, "")
+                    return@mapNotNull PreviewFile(uri = uri, fileName = "$name.$kind", title = name)
+                }
+                if (extension != "epub") {
+                    errors += "Skipped file that is no PDF, EPUB, HTML or text: $fileName"
                     inputStream.close()
                     return@mapNotNull null
                 }
@@ -85,19 +98,42 @@ class ParseEpubPreview {
         return Result(files = files, errors = errors)
     }
 
-    /** Rebuilds a PDF as an EPUB in the cache, which [ImportEpub] deletes once it is in the library. */
-    suspend fun convertPdf(
+    /**
+     * Rebuilds a PDF, or the web pages and texts that make up one book, as an EPUB in the cache. [ImportEpub] deletes
+     * it once it is in the library.
+     */
+    suspend fun convert(
         context: Context,
-        uri: Uri,
+        files: List<ImportEpub.ImportFile>,
         title: String,
         onPage: (page: Int, pages: Int) -> Unit,
     ): PreviewFile {
         val caller = currentCoroutineContext()
-        val pdf = context.contentResolver.openInputStream(uri) ?: throw IOException("The file can't be opened.")
-        val epub = pdf.use {
-            pdfToEpub(context, it, title) { page, pages ->
-                caller.ensureActive()
-                onPage(page, pages)
+        fun open(file: ImportEpub.ImportFile) =
+            context.contentResolver.openInputStream(file.uri) ?: throw IOException("The file can't be opened.")
+
+        val epub = if (files.first().fileName.endsWith(".pdf")) {
+            open(files.first()).use {
+                pdfToEpub(context, it, title) { page, pages ->
+                    caller.ensureActive()
+                    onPage(page, pages)
+                }
+            }
+        } else {
+            File.createTempFile("book_import_", ".epub", context.cacheDir).also { epub ->
+                val pages = files.mapIndexed { i, file ->
+                    Page(file.title, isText = file.fileName.endsWith(".txt")) {
+                        caller.ensureActive()
+                        onPage(i + 1, files.size)
+                        open(file)
+                    }
+                }
+                try {
+                    pagesToEpub(epub.outputStream(), title, pages)
+                } catch (e: Throwable) {
+                    epub.delete()
+                    throw e
+                }
             }
         }
         return parseEpub(context, epub, Uri.fromFile(epub), "$title.epub")
@@ -225,17 +261,7 @@ class ParseEpubPreview {
                 ?: "png"
 
             val coverStream = if (!coverHref.isNullOrBlank()) {
-                if (coverHref.startsWith("http://") || coverHref.startsWith("https://")) {
-                    runCatching {
-                        val connection = URL(coverHref).openConnection() as HttpURLConnection
-                        connection.connectTimeout = 10_000
-                        connection.readTimeout = 10_000
-                        val bytes = connection.inputStream.use { it.readBytes() }
-                        ByteArrayInputStream(bytes)
-                    }.getOrNull()
-                } else {
-                    epubReader.getInputStream(coverHref)
-                }
+                epubReader.getInputStream(coverHref)
             } else {
                 val commonNames = listOf(
                     "cover.jpg", "cover.jpeg", "cover.png",

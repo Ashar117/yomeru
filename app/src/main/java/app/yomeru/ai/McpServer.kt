@@ -1,6 +1,8 @@
 package app.yomeru.ai
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -152,13 +154,15 @@ class McpServer(private val version: String, private val instructions: String, p
             if (unknown.isNotEmpty()) {
                 throw ToolError("$name has no parameter ${unknown.joinToString()}. It has: ${known.joinToString()}.")
             }
-            tool.call(arguments)
-        } catch (e: CancellationException) {
-            throw e
+            tool.call(arguments).also { texts ->
+                if (texts.sumOf { it.length } > MAX_ANSWER) throw ToolError("This is too much at once. Ask for less.")
+            }
         } catch (e: ToolError) {
             isError = true
             listOf(e.message.orEmpty())
         } catch (e: Exception) {
+            // Some sources throw this too when they take too long, and then the AI still waits for an answer.
+            if (e is CancellationException) currentCoroutineContext().ensureActive()
             logcat(LogPriority.ERROR, e) { "$name failed" }
             isError = true
             listOf("Yomeru couldn't do that: ${e.message ?: e}")
@@ -184,6 +188,9 @@ class McpServer(private val version: String, private val instructions: String, p
             Json.parseToJsonElement(body)
         } catch (e: SerializationException) {
             throw Rejected(400, PARSE_ERROR, "This is not JSON")
+        } catch (e: StackOverflowError) {
+            // A few thousand brackets inside each other are enough for it, and it would take the app down.
+            throw Rejected(400, PARSE_ERROR, "This is nested too deeply")
         }
         return json as? JsonObject ?: throw Rejected(400, INVALID_REQUEST, "Send one JSON-RPC message per request")
     }
@@ -236,6 +243,9 @@ class McpServer(private val version: String, private val instructions: String, p
             add(CURRENT)
             OLDER.forEach { add(it) }
         }
+
+        /** In characters. No AI can use that much. */
+        const val MAX_ANSWER = 500_000
 
         const val PARSE_ERROR = -32700
         const val INVALID_REQUEST = -32600

@@ -8,6 +8,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,6 +58,8 @@ class WebDav(private val preferences: CloudPreferences) : CloudStorage {
         var address by rememberSaveable { mutableStateOf(preferences.address.get()) }
         var user by rememberSaveable { mutableStateOf(preferences.user.get()) }
         var password by remember { mutableStateOf("") }
+        // Koofr is right for nearly everybody, and then nobody has to know what an address is.
+        var isKoofr by rememberSaveable { mutableStateOf(address == preferences.address.defaultValue()) }
         var isSigningIn by remember { mutableStateOf(false) }
         var problem by remember { mutableStateOf<String?>(null) }
 
@@ -68,7 +71,20 @@ class WebDav(private val preferences: CloudPreferences) : CloudStorage {
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(stringResource(TDMR.strings.cloud_webdav_help))
+                    if (isKoofr) {
+                        Text(stringResource(TDMR.strings.cloud_koofr_help))
+                        OutlinedButton(
+                            onClick = { uriHandler.openUri(KOOFR_URL) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(stringResource(TDMR.strings.cloud_koofr_account)) }
+                        OutlinedButton(
+                            onClick = { uriHandler.openUri(KOOFR_PASSWORD_URL) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(stringResource(TDMR.strings.cloud_koofr_password)) }
+                        Text(stringResource(TDMR.strings.cloud_koofr_paste))
+                    } else {
+                        Text(stringResource(TDMR.strings.cloud_webdav_help))
+                    }
                     OutlinedTextField(
                         value = user,
                         onValueChange = { user = it },
@@ -93,14 +109,26 @@ class WebDav(private val preferences: CloudPreferences) : CloudStorage {
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Password },
                     )
-                    OutlinedTextField(
-                        value = address,
-                        onValueChange = { address = it },
-                        label = { Text(stringResource(TDMR.strings.cloud_webdav_address)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    if (isKoofr) {
+                        TextButton(onClick = { isKoofr = false }) {
+                            Text(stringResource(TDMR.strings.cloud_webdav_other))
+                        }
+                    } else {
+                        OutlinedTextField(
+                            value = address,
+                            onValueChange = { address = it },
+                            label = { Text(stringResource(TDMR.strings.cloud_webdav_address)) },
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Uri,
+                                imeAction = ImeAction.Done,
+                            ),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    if (address.trim().startsWith("http://", ignoreCase = true)) {
+                        Text(stringResource(TDMR.strings.cloud_webdav_http))
+                    }
                     problem?.let { Text(text = it, color = MaterialTheme.colorScheme.error) }
                 }
             },
@@ -113,13 +141,18 @@ class WebDav(private val preferences: CloudPreferences) : CloudStorage {
                         scope.launch {
                             try {
                                 val login = withIOContext {
-                                    WebDavFiles(address.trim(), user.trim(), password).also { it.list() }
+                                    WebDavFiles(address.trim(), user.trim(), password).also {
+                                        if (it.isExposed()) throw IOException(EXPOSED)
+                                        it.list()
+                                    }
                                 }
                                 preferences.address.set(address.trim())
                                 preferences.user.set(user.trim())
                                 preferences.password.set(password)
                                 files = login
-                                onSignedIn("${user.trim()} · ${address.trim().substringAfter("://")}")
+                                // Some addresses have the password in front of the server.
+                                val server = address.trim().substringAfter("://").replace(Regex("^[^/]*@"), "")
+                                onSignedIn("${user.trim()} · $server")
                             } catch (e: IOException) {
                                 problem = e.message ?: e.toString()
                             } finally {
@@ -146,7 +179,15 @@ class WebDav(private val preferences: CloudPreferences) : CloudStorage {
 
     override suspend fun delete(file: CloudFile) = files().delete(file.path)
 
+    override suspend fun signOut() {
+        files = null
+    }
+
     private companion object {
+        const val EXPOSED = "Everybody on the way could read your password, because this address starts with http. " +
+            "Use one that starts with https."
         const val HELP_URL = "https://github.com/Ashar117/yomeru#account-and-sync"
+        const val KOOFR_URL = "https://koofr.eu"
+        const val KOOFR_PASSWORD_URL = "https://app.koofr.net/app/admin/preferences/password"
     }
 }

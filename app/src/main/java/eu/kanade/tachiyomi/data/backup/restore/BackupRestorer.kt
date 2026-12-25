@@ -254,6 +254,7 @@ class BackupRestorer(
         preferenceRestorer.restoreApp(
             preferences,
             categories,
+            isSync,
         )
 
         val progress = restoreProgress.incrementAndFetch()

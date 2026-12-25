@@ -69,8 +69,14 @@ class LibrarySync(
         suspend fun fetch(snapshot: Snapshot): File {
             val remote = files.getValue(snapshot.name)
             val file = File(dir, snapshot.name)
-            file.outputStream().use { storage.download(remote, it) }
-            if (file.length() != remote.size) throw IOException("The download of your library was cut off")
+            if (remote.size > dir.usableSpace) throw IOException("There is no room on this phone for your library")
+            try {
+                file.outputStream().use { storage.downloadTo(it, remote) }
+                if (file.length() != remote.size) throw IOException("The download of your library was cut off")
+            } catch (e: Exception) {
+                file.delete()
+                throw e
+            }
             return file
         }
 
@@ -108,6 +114,8 @@ class LibrarySync(
 
         val parents = listOfNotNull(newest, base)
         val number = (parents.maxOfOrNull { it.number } ?: 0) + 1
+        // Nobody would read a name with more digits, but the clean-up below would take the real files along.
+        if (number > MAX_NUMBER) throw IOException("Please delete ${newest?.name} in the folder Yomeru/library")
         val name = "%06d %s %08x %s.tachibk".format(
             number,
             device,
@@ -133,7 +141,13 @@ class LibrarySync(
     /** The newest file that both go back to, or null if there is none. */
     private fun findCommon(base: Snapshot, newest: Snapshot, cloud: Map<String, Snapshot>): Snapshot? {
         val known = cloud + (base.id to base)
-        fun lineage(id: String): Set<String> = setOf(id) + known[id]?.parents.orEmpty().flatMap(::lineage)
+        fun lineage(id: String): Set<String> {
+            val found = mutableSetOf<String>()
+            var open = setOf(id)
+            // Each file only once, or files that name each other as parents would go on forever.
+            while (found.addAll(open)) open = open.flatMap { known[it]?.parents.orEmpty() }.toSet()
+            return found
+        }
 
         val common = (lineage(base.id) intersect lineage(newest.id)).mapNotNull { known[it] }.maxByOrNull { it.number }
         // shortcut: a phone that was away while all files it knew were cleaned up can't tell whether its last upload
@@ -148,7 +162,9 @@ class LibrarySync(
         /** So many of the newest versions stay in the cloud. */
         const val KEEP = 10
 
-        private val NAME = Regex("""(\d+) \S+ (\w+) (\S+)\.tachibk""")
+        private const val MAX_NUMBER = 999_999_999
+
+        private val NAME = Regex("""(\d{1,9}) [^\s/]+ ([0-9a-f]{8}) (new|[0-9a-f]{8}(?:\+[0-9a-f]{8})?)\.tachibk""")
 
         private fun parse(name: String) = NAME.matchEntire(name)?.destructured?.let { (number, id, parents) ->
             Snapshot(name, number.toInt(), id, parents.split('+'))

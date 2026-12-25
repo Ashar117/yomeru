@@ -40,6 +40,12 @@ class TrackPreferences(
 
     fun trackToken(tracker: Tracker) = preferenceStore.getString(Preference.privateKey("track_token_${tracker.id}"), "")
 
+    /** When the user last opened the login page that answers to this [redirectHost], see TrackLoginActivity. */
+    fun loginStarted(redirectHost: String) = preferenceStore.getLong(
+        Preference.appStateKey("tracker_login_started_$redirectHost"),
+        0L,
+    )
+
     val anilistScoreType: Preference<String> = preferenceStore.getString("anilist_score_type", Anilist.POINT_10)
 
     val mangabakaScoreType: Preference<String> = preferenceStore.getString("mangabaka_score_type", MangaBaka.STEP_1)

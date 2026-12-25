@@ -65,8 +65,8 @@ import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta
 import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta.TSUNDOKU_OBJECT_NAME
 import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta.quoteForJson
 import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta.unescapeJsResult
+import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
-import kotlin.math.ceil
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -88,7 +88,9 @@ import logcat.LogPriority
 import logcat.logcat
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.novel.TDMR
+import tachiyomi.source.local.isLocalNovel
 import uy.kohesive.injekt.injectLazy
+import kotlin.math.ceil
 
 class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
 
@@ -181,6 +183,10 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         }
     private var isDestroyed = false
     private var isEditingMode = false
+
+    // Page scripts can call the save function too, so it only listens once after the user saves.
+    private var awaitingEditedContent = false
+
     // Debounces paged mode's next/prev bridge calls, which skip the isLoadingNext guard below.
     // Cleared once the new chapter's document commits (DocState.READY/ERROR).
     private var pagedChapterSwitchPending = false
@@ -672,6 +678,18 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             }
 
             webViewClient = object : WebViewClient() {
+                // Another page must never replace the chapter: it would run its scripts next to our interface.
+                override fun shouldOverrideUrlLoading(
+                    view: WebView?,
+                    request: android.webkit.WebResourceRequest?,
+                ): Boolean {
+                    if (request?.isForMainFrame != true) return false
+                    if (request.hasGesture() && request.url.scheme in listOf("http", "https")) {
+                        activity.openInBrowser(request.url)
+                    }
+                    return true
+                }
+
                 override fun shouldInterceptRequest(
                     view: WebView?,
                     request: android.webkit.WebResourceRequest?,
@@ -1585,6 +1603,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             tsundokuScript = buildTsundokuScript(),
             infiniteScrollEnabled = preferences.novelInfiniteScroll.get(),
             blockMedia = preferences.novelBlockMedia.get(),
+            allowChapterJs = preferences.enableEpubJs.get(),
         )
         val pageLoader = currentPage?.chapter?.pageLoader
         val html = withContext(Dispatchers.Default) {
@@ -1606,6 +1625,9 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         // chapters via the toolbar (instead of tapping the inline retry banner) destroys the banner
         // DOM but leaves the flag set, permanently disabling infinite-scroll auto-append.
         nextLoadRequiresManualRetry = false
+        // An imported book must not tell anyone that it is read, or reach devices in the home network.
+        webView.settings.blockNetworkLoads =
+            activity.viewModel.manga?.isLocalNovel() == true && !preferences.enableEpubJs.get()
         webView.loadDataWithBaseURL(resolveWebViewBaseUrl(chapterPath), html, "text/html", "UTF-8", null)
     }
 
@@ -1843,11 +1865,17 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
               <div class="category">$escapedCategory</div>
               <div class="summary">$escapedSummary</div>
               <div>
-                <button class="retry-btn" onclick="retryErr()">${HtmlUtils.escapeHtml(activity.stringResource(TDMR.strings.novel_error_retry))}</button>
-                <button class="copy-btn" onclick="copyErr()">${HtmlUtils.escapeHtml(activity.stringResource(TDMR.strings.novel_error_copy_details))}</button>
+                <button class="retry-btn" onclick="retryErr()">${HtmlUtils.escapeHtml(
+            activity.stringResource(TDMR.strings.novel_error_retry),
+        )}</button>
+                <button class="copy-btn" onclick="copyErr()">${HtmlUtils.escapeHtml(
+            activity.stringResource(TDMR.strings.novel_error_copy_details),
+        )}</button>
               </div>
               <details>
-                <summary>${HtmlUtils.escapeHtml(activity.stringResource(TDMR.strings.novel_error_technical_details))}</summary>
+                <summary>${HtmlUtils.escapeHtml(
+            activity.stringResource(TDMR.strings.novel_error_technical_details),
+        )}</summary>
                 <pre>$escapedTrace</pre>
               </details>
             </div>
@@ -1995,6 +2023,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             val imm = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
             imm?.hideSoftInputFromWindow(webView.windowToken, 0)
         }
+        awaitingEditedContent = !isEditing
 
         val script = """
             (function() {
@@ -2100,6 +2129,8 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         fun onSaveEditedContent(json: String) {
             logcat(LogPriority.DEBUG) { "NovelWebViewViewer: onSaveEditedContent(length=${json.length})" }
             activity.runOnUiThread {
+                if (!awaitingEditedContent) return@runOnUiThread
+                awaitingEditedContent = false
                 activity.viewModel.saveEditedChapterContent(json)
             }
         }
@@ -2662,7 +2693,9 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
 
         val page = preparedChapter.pages?.firstOrNull() ?: run {
             val prepareError = (preparedChapter.state as? ReaderChapter.State.Error)?.error
-            logcat(LogPriority.ERROR) { "NovelWebViewViewer: No page in prepared next chapter, prepareError=$prepareError" }
+            logcat(LogPriority.ERROR) {
+                "NovelWebViewViewer: No page in prepared next chapter, prepareError=$prepareError"
+            }
             if (prepareError != null) {
                 inlineFeedback.showInlineError(prepareError, isPrepend = false, onRetry = ::retryAppendNextChapter)
             } else {

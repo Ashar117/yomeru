@@ -3,7 +3,9 @@ package app.yomeru.ai
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -17,7 +19,13 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okio.BufferedSink
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.net.InetAddress
+import java.net.Socket
 import java.util.Base64
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 class McpServerTest {
 
@@ -141,11 +149,96 @@ class McpServerTest {
 
     @Test
     fun `web pages are turned away`() {
-        val ping = """{"jsonrpc":"2.0","id":1,"method":"ping"}"""
         post(ping, "host" to "192.168.1.5:8787", "origin" to "https://evil.example").status shouldBe 403
         post(ping, "host" to "192.168.1.5:8787", "origin" to "null").status shouldBe 403
         post(ping, "host" to "192.168.1.5:8787", "origin" to "http://192.168.1.5:8787").status shouldBe 200
         post(ping, "host" to "192.168.1.5:8787").status shouldBe 200
+    }
+
+    /** Sends exactly this [request], which no proper client would, and returns the first line of the answer. */
+    private fun HttpServer.raw(request: String) = Socket("127.0.0.1", port).use { socket ->
+        socket.soTimeout = 5_000
+        socket.getOutputStream().write(request.toByteArray())
+        runCatching { socket.getInputStream().bufferedReader().readLine() }.getOrNull().orEmpty()
+    }
+
+    private val ping = """{"jsonrpc":"2.0","id":1,"method":"ping"}"""
+
+    private fun request(vararg headers: String) =
+        "POST / HTTP/1.1\r\nContent-Length: ${ping.length}\r\n${headers.joinToString("") { "$it\r\n" }}\r\n$ping"
+
+    private fun open(timeoutMs: Long = 5_000, isOpenAt: (InetAddress) -> Boolean = { it.isLoopbackAddress }) =
+        HttpServer(0, isOpenAt, timeoutMs) { method, _, headers, body -> server.handle(method, headers, body) }
+            .apply { start() }
+
+    @Test
+    fun `strangers can't use up its memory or get in from elsewhere`() {
+        open().use { http ->
+            val chunks = "POST / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n"
+            http.raw("$chunks-5\r\n") shouldContain "413"
+            http.raw("${chunks}1\r\nx\r\n7fffffff\r\n") shouldContain "413"
+            http.raw(request()) shouldContain "200"
+        }
+        // Over mobile data, for example
+        open { false }.use { it.raw(request()) shouldBe "" }
+    }
+
+    @Test
+    fun `slow connections don't keep the others out`() {
+        open(timeoutMs = 300).use { http ->
+            val slow = List(16) { Socket("127.0.0.1", http.port) }
+            repeat(10) {
+                slow.forEach { runCatching { it.getOutputStream().write('x'.code) } }
+                Thread.sleep(50)
+            }
+            http.raw(request()) shouldContain "200"
+            slow.forEach { it.close() }
+        }
+    }
+
+    @Test
+    fun `a web page can't pass for the phone with a name of its own`() {
+        open().use { http ->
+            http.raw(request("Host: evil.example:8787", "Origin: http://evil.example:8787")) shouldContain "403"
+            http.raw(request("Host: 192.168.1.5:8787", "Origin: http://192.168.1.5:8787")) shouldContain "200"
+            http.raw(request("Host: localhost:8787")) shouldContain "200"
+        }
+    }
+
+    @Test
+    fun `nothing that goes wrong in an answer ends the app`() {
+        val tools = listOf(
+            Tool("slow", "", "", schema()) { withTimeout(1) { awaitCancellation() } },
+            Tool("long", "", "", schema()) { listOf("x".repeat(500_001)) },
+        )
+        fun call(name: String) = runBlocking {
+            val call = """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"$name"}}"""
+            McpServer("1.0", "", tools).handle("POST", emptyMap(), call)
+        }.result.text("isError") shouldBe "true"
+        call("slow")
+        call("long")
+        post("[".repeat(100_000)).status shouldBe 400
+
+        val before = Thread.getDefaultUncaughtExceptionHandler()
+        val crash = CompletableFuture<Throwable>()
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> crash.complete(e) }
+        try {
+            val isAsked = CountDownLatch(1)
+            val http = HttpServer(0, { true }) { _, _, _, _ ->
+                isAsked.countDown()
+                awaitCancellation()
+            }
+            http.start()
+            Socket("127.0.0.1", http.port).use {
+                it.getOutputStream().write(request().toByteArray())
+                isAsked.await()
+                // The user turns AI access off.
+                http.close()
+            }
+            assertThrows<TimeoutException> { crash.get(500, TimeUnit.MILLISECONDS) }
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(before)
+        }
     }
 
     @Test
@@ -177,7 +270,7 @@ class McpServerTest {
 
     @Test
     fun `answers over the network`() {
-        HttpServer(0) { method, path, headers, body ->
+        HttpServer(0, { it.isLoopbackAddress }) { method, path, headers, body ->
             if (path == "/mcp/secret") server.handle(method, headers, body) else McpServer.Answer(404)
         }.use { http ->
             http.start()

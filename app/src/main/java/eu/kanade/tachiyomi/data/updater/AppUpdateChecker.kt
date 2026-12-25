@@ -1,15 +1,17 @@
 package eu.kanade.tachiyomi.data.updater
 
+import eu.kanade.domain.base.BasePreferences
 import eu.kanade.tachiyomi.BuildConfig
-import eu.kanade.tachiyomi.util.system.isFossBuildType
 import eu.kanade.tachiyomi.util.system.isPreviewBuildType
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.release.interactor.GetApplicationRelease
 import uy.kohesive.injekt.injectLazy
+import kotlin.time.Duration.Companion.days
 
 class AppUpdateChecker {
 
     private val getApplicationRelease: GetApplicationRelease by injectLazy()
+    private val preferences: BasePreferences by injectLazy()
 
     suspend fun checkForUpdate(forceCheck: Boolean = false): GetApplicationRelease.Result {
         // Disable app update checks for older Android versions that we're going to drop support for
@@ -17,20 +19,18 @@ class AppUpdateChecker {
         //     return GetApplicationRelease.Result.OsTooOld
         // }
 
-        return withIOContext {
-            val result = getApplicationRelease.await(
-                GetApplicationRelease.Arguments(
-                    isFossBuildType,
-                    isPreviewBuildType,
-                    BuildConfig.COMMIT_COUNT.toInt(),
-                    BuildConfig.VERSION_NAME,
-                    GITHUB_REPO,
-                    forceCheck,
-                ),
-            )
-
-            result
+        if (!forceCheck && System.currentTimeMillis() < preferences.nextAppUpdateCheck.get()) {
+            return GetApplicationRelease.Result.NoNewUpdate
         }
+
+        val result = withIOContext {
+            getApplicationRelease.await(GetApplicationRelease.Arguments(BuildConfig.VERSION_NAME, GITHUB_REPO))
+        }
+
+        // Whoever got the message about a new version has a few days of peace
+        val pause = if (result is GetApplicationRelease.Result.NewUpdate) 3.days else 1.days
+        preferences.nextAppUpdateCheck.set(System.currentTimeMillis() + pause.inWholeMilliseconds)
+        return result
     }
 }
 

@@ -104,6 +104,7 @@ import tachiyomi.domain.translation.model.ChapterRef
 import tachiyomi.domain.translation.repository.TranslatedChapterRepository
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
+import tachiyomi.source.local.LocalNovelSource
 import tachiyomi.source.local.isLocal
 import tachiyomi.source.local.isLocalNovel
 import uy.kohesive.injekt.Injekt
@@ -590,6 +591,7 @@ class MangaViewModel(
 
     private fun deleteLocalNovelFiles() {
         val state = successState ?: return
+        if (!LocalNovelSource.isInside(state.manga.url)) return
         val localNovelDir = storageManager.getLocalNovelSourceDirectory()
         val deleted = localNovelDir
             ?.findFile(state.manga.url)

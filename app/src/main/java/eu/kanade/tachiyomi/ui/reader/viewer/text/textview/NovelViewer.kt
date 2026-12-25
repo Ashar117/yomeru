@@ -21,10 +21,10 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.toColorInt
-import androidx.core.net.toUri
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
+import eu.kanade.tachiyomi.data.font.FontManager
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
@@ -81,6 +81,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         NovelTextRenderer(activity, preferences, scope)
     }
     private val preferences: ReaderPreferences by injectLazy()
+    private val fontManager: FontManager by injectLazy()
     private val libraryPreferences: tachiyomi.domain.library.service.LibraryPreferences by injectLazy()
     private val contentPipeline = ContentPipeline(preferences)
     private var isAutoScrolling = false
@@ -133,10 +134,6 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
     // Set by restoreProgress, consumed by onChapterTextSet once the matching chapter's text is laid out.
     private var pendingRestoreChapterId: Long? = null
     private var pendingRestoreProgress = 0f
-
-    // Cache the last resolved custom-font so content:// URIs are not re-copied on every style refresh.
-    private var cachedFontUri: String? = null
-    private var cachedTypeface: android.graphics.Typeface? = null
 
     // Debounce chapter transitions: require at least 350 ms between chapter index changes
     // to prevent oscillation when the scroll center hovers at a chapter boundary.
@@ -603,7 +600,9 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
                 }
                 val page = preparedChapter.pages?.firstOrNull() ?: run {
                     val prepareError = (preparedChapter.state as? ReaderChapter.State.Error)?.error
-                    logcat(LogPriority.ERROR) { "NovelViewer: No page in prepared next chapter, prepareError=$prepareError" }
+                    logcat(LogPriority.ERROR) {
+                        "NovelViewer: No page in prepared next chapter, prepareError=$prepareError"
+                    }
                     loadFailed = true
                     if (prepareError != null) {
                         inlineFeedback.showInlineError(prepareError, isPrepend = false, onRetry = retry)
@@ -1614,7 +1613,10 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
                     inlineFeedback.showInlineError(
                         activity.stringResource(TDMR.strings.novel_error_empty_chapter),
                         isPrepend = false,
-                        onRetry = { nextLoadRequiresManualRetry = false; loadNextChapterIfAvailable() },
+                        onRetry = {
+                            nextLoadRequiresManualRetry = false
+                            loadNextChapterIfAvailable()
+                        },
                     )
                 } else {
                     abortPendingTtsOnLoadFailure()
@@ -1761,7 +1763,6 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         val fontColor = preferences.novelFontColor.get()
         val theme = preferences.novelTheme.get()
         val textAlign = preferences.novelTextAlign.get()
-        val fontFamily = preferences.novelFontFamily.get()
 
         val density = activity.resources.displayMetrics.density
         val leftPx = (marginLeft * density).toInt()
@@ -1771,43 +1772,12 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         textView.setPadding(leftPx, topPx, rightPx, bottomPx)
 
         textView.textSize = fontSize.toFloat()
-        textView.setLineSpacing(0f, lineHeight)
         // Drop the font's leading pad on the first/last line so spacing matches the WebView, which
         // has no such padding.
         textView.includeFontPadding = false
 
-        textView.typeface = when {
-            fontFamily.startsWith("file://") || fontFamily.startsWith("content://") -> {
-                if (fontFamily == cachedFontUri && cachedTypeface != null) {
-                    cachedTypeface!!
-                } else {
-                    try {
-                        val fontUri = fontFamily.toUri()
-                        val fontFile = if (fontFamily.startsWith("content://")) {
-                            val tempFile = java.io.File(activity.cacheDir, "custom_font.ttf")
-                            activity.contentResolver.openInputStream(fontUri)?.use { input ->
-                                tempFile.outputStream().use { output -> input.copyTo(output) }
-                            }
-                            tempFile
-                        } else {
-                            java.io.File(fontUri.path ?: fontFamily.removePrefix("file://"))
-                        }
-                        android.graphics.Typeface.createFromFile(fontFile).also {
-                            cachedFontUri = fontFamily
-                            cachedTypeface = it
-                        }
-                    } catch (e: Exception) {
-                        logcat(LogPriority.ERROR) { "Failed to load custom font: ${e.message}" }
-                        android.graphics.Typeface.SANS_SERIF
-                    }
-                }
-            }
-            fontFamily.contains("serif", ignoreCase = true) && !fontFamily.contains("sans", ignoreCase = true) ->
-                android.graphics.Typeface.SERIF
-            fontFamily.contains("monospace", ignoreCase = true) ->
-                android.graphics.Typeface.MONOSPACE
-            else -> android.graphics.Typeface.SANS_SERIF
-        }
+        textView.typeface = fontManager.getTypeface(preferences.novelFontFamily.get())
+        textView.setLineSpacing(0f, lineSpacing(textView.paint, lineHeight))
 
         textView.gravity = when (textAlign) {
             "center" -> Gravity.CENTER_HORIZONTAL

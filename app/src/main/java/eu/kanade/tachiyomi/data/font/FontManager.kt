@@ -21,6 +21,7 @@ import tachiyomi.domain.storage.service.StorageManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.File
+import java.io.InputStream
 
 /**
  * Manages custom fonts for the novel reader.
@@ -79,17 +80,16 @@ class FontManager(
     }
 
     /**
-     * Get system fonts.
+     * Get the fonts of the phone and the ones that come with the app.
      */
     fun getSystemFonts(): List<FontInfo> {
         return listOf(
             FontInfo("Sans Serif", "sans-serif", "sans-serif", false),
             FontInfo("Serif", "serif", "serif", false),
             FontInfo("Monospace", "monospace", "monospace", false),
-            FontInfo("Georgia", "Georgia, serif", "Georgia, serif", false),
-            FontInfo("Times New Roman", "Times New Roman, serif", "Times New Roman, serif", false),
-            FontInfo("Arial", "Arial, sans-serif", "Arial, sans-serif", false),
-        )
+        ) + context.assets.list("fonts").orEmpty().filter { it.endsWith("tf") }.map {
+            FontInfo(it.substringBeforeLast("."), it, ASSETS + it, false)
+        }
     }
 
     /**
@@ -398,56 +398,35 @@ class FontManager(
     }
 
     /**
-     * Get a Typeface for a font.
+     * Get the Typeface for a value of the font setting.
      */
-    fun getTypeface(fontInfo: FontInfo): Typeface? {
-        if (!fontInfo.isCustom) {
-            return when (fontInfo.path) {
-                "serif" -> Typeface.SERIF
-                "monospace" -> Typeface.MONOSPACE
-                else -> Typeface.SANS_SERIF
-            }
-        }
-
-        return typefaceCache.getOrPut(fontInfo.path) {
+    fun getTypeface(path: String): Typeface = when {
+        path.startsWith("file:") || path.startsWith("content:") -> typefaceCache[path] ?: try {
+            val file = File.createTempFile("font_", ".tmp", context.cacheDir)
             try {
-                val uri = Uri.parse(fontInfo.path)
-                val file = UniFile.fromUri(context, uri)
-
-                // Always use temp file method - this works reliably across all Android versions
-                // and storage locations, avoiding issues with content URIs and scoped storage
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    val tempFile = File.createTempFile("font_", ".tmp", context.cacheDir)
-                    tempFile.outputStream().use { output ->
-                        input.copyTo(output)
-                    }
-                    val typeface = Typeface.createFromFile(tempFile)
-                    tempFile.delete()
-                    typeface
-                } ?: Typeface.DEFAULT
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e) { "Failed to load typeface: ${fontInfo.path}" }
-                Typeface.DEFAULT
+                context.openFont(path)!!.use { input -> file.outputStream().use { input.copyTo(it) } }
+                Typeface.createFromFile(file).also { typefaceCache[path] = it }
+            } finally {
+                file.delete()
             }
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e) { "Failed to load typeface: $path" }
+            Typeface.SANS_SERIF
         }
-    }
-
-    /**
-     * Get the CSS font-face declaration for a custom font.
-     */
-    fun getFontFaceCss(fontInfo: FontInfo): String {
-        if (!fontInfo.isCustom) return ""
-
-        return """
-            @font-face {
-                font-family: '${fontInfo.name}';
-                src: url('${fontInfo.path}');
-            }
-        """.trimIndent()
+        path.contains("monospace", ignoreCase = true) -> Typeface.MONOSPACE
+        path.contains("serif", ignoreCase = true) && !path.contains("sans", ignoreCase = true) -> Typeface.SERIF
+        else -> Typeface.SANS_SERIF
     }
 
     companion object {
-        private const val FONTS_PATH = "fonts"
+        private const val ASSETS = "file:///android_asset/fonts/"
+
+        /** Reads a font of the app or of the fonts folder. */
+        fun Context.openFont(path: String): InputStream? = if (path.startsWith(ASSETS)) {
+            assets.open("fonts/" + path.removePrefix(ASSETS))
+        } else {
+            contentResolver.openInputStream(Uri.parse(path))
+        }
     }
 }
 

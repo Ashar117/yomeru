@@ -26,6 +26,8 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.InsertTrack
 import tachiyomi.domain.track.model.Track
+import tachiyomi.source.local.LocalNovelSource
+import tachiyomi.source.local.LocalSource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.util.Date
@@ -71,6 +73,7 @@ class MangaRestorer(
         backupCategories: List<BackupCategory>,
         isMerged: Boolean = false,
     ): Long {
+        require(isSafe(backupManga)) { UNSAFE }
         val restoredManga = database.transactionWithResult {
             val dbManga = findExistingManga(backupManga)
             val manga = backupManga.getMangaImpl()
@@ -120,6 +123,7 @@ class MangaRestorer(
         backupManga: BackupManga,
         backupCategories: List<BackupCategory>,
     ) {
+        require(isSafe(backupManga)) { UNSAFE }
         database.transaction {
             // an existing row may be a non-favorite leftover (e.g. from browse/search)
             if (!existingManga.favorite && backupManga.favorite) {
@@ -503,5 +507,22 @@ class MangaRestorer(
         val toInsert = excludedScanlators.filter { it !in existingExcludedScanlators }
         if (toInsert.isEmpty()) return
         toInsert.forEach { database.excluded_scanlatorsQueries.insert(manga.id, it) }
+    }
+
+    companion object {
+        private const val UNSAFE = "The address leads out of the folder of your local books"
+
+        /**
+         * The address of a local book is where its files are, and deleting the book deletes them. One from a stranger
+         * must not lead to other files or be the folder of all books.
+         */
+        fun isSafe(manga: BackupManga): Boolean {
+            val isNovel = manga.source == LocalNovelSource.ID
+            if (!isNovel && manga.source != LocalSource.ID) return true
+            return LocalNovelSource.isInside(manga.url) && manga.chapters.all { chapter ->
+                // In a novel the rest is the place in the file.
+                LocalNovelSource.isInside(if (isNovel) chapter.url.substringBefore('#') else chapter.url)
+            }
+        }
     }
 }

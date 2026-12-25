@@ -1,14 +1,29 @@
 package eu.kanade.tachiyomi.ui.setting.track
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.lifecycleScope
+import eu.kanade.domain.track.service.TrackPreferences
+import eu.kanade.tachiyomi.util.system.openInBrowser
 import kotlinx.coroutines.launch
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 
 class TrackLoginActivity : BaseOAuthLoginActivity() {
 
     override fun handleResult(uri: Uri) {
+        // Any website or app can open this link, it must not sign the user in to a stranger's account.
+        val loginStarted = Injekt.get<TrackPreferences>().loginStarted(uri.host.orEmpty())
+        val isExpected = isLoginExpected(loginStarted.get(), System.currentTimeMillis())
+        loginStarted.delete()
+        if (!isExpected) {
+            logcat(LogPriority.WARN) { "Ignored a login on ${uri.host} that was not started in the app" }
+            returnToSettings()
+            return
+        }
+
         val data = when {
             !uri.encodedQuery.isNullOrBlank() -> uri.encodedQuery
             !uri.encodedFragment.isNullOrBlank() -> uri.encodedFragment
@@ -90,4 +105,15 @@ class TrackLoginActivity : BaseOAuthLoginActivity() {
             trackerManager.hikka.logout()
         }
     }
+
+    companion object {
+        /** Opens the login page of a tracker, whose answer comes back on [redirectHost]. */
+        fun start(context: Context, redirectHost: String, authUrl: Uri) {
+            Injekt.get<TrackPreferences>().loginStarted(redirectHost).set(System.currentTimeMillis())
+            context.openInBrowser(authUrl, forceDefaultBrowser = true)
+        }
+    }
 }
+
+// shortcut: any answer within an hour is accepted, compare a state value once all trackers send it back
+internal fun isLoginExpected(startedAt: Long, now: Long): Boolean = now - startedAt in 0L..3_600_000L

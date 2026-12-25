@@ -169,10 +169,6 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
      * Resolves a zip path from base and relative components and a path separator.
      */
     private fun resolveZipPath(basePath: String, relativePath: String): String {
-        if (relativePath.startsWith("http://") || relativePath.startsWith("https://")) {
-            return relativePath
-        }
-
         val separator = pathSeparator
         val fullPath = if (relativePath.startsWith(separator)) {
             relativePath
@@ -646,7 +642,7 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
         // chapters get prefixed with the previous entry's title. Structural nesting is preferred over this.
         private val subsectionTitleRegex =
             Regex(
-                "(?i)^(part|section|episode|ep\\.?|act|book|volume|vol\\.?|chapter|ch\\.?)" +
+                "(?i)^(part|section|episode|ep\\.?|act|chapter|ch\\.?)" +
                     "\\s*[0-9ivxlcdm]+\\s*[.:)-]?\\s*$",
             )
 
@@ -714,15 +710,20 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
         }
 
         private fun normalizeByHeuristic(toc: List<EpubChapter>): List<EpubChapter> {
+            // "Prologue - Chapter 3" would be wrong, unless every volume starts again at Chapter 1.
+            val chapters = toc.map { it.title.trim().lowercase() }
+                .filter { it.startsWith("ch") && subsectionTitleRegex.matches(it) }
+            val chaptersRepeat = chapters.size > chapters.toSet().size
             var latestPrimaryTitle: String? = null
 
             return toc.mapIndexed { index, chapter ->
                 val rawTitle = chapter.title.trim()
                 val isSubsection = subsectionTitleRegex.matches(rawTitle)
+                val needsParent = isSubsection && (chaptersRepeat || !rawTitle.startsWith("ch", ignoreCase = true))
 
                 val normalizedTitle = when {
                     rawTitle.isBlank() -> "Chapter ${index + 1}"
-                    isSubsection && !latestPrimaryTitle.isNullOrBlank() -> "$latestPrimaryTitle - $rawTitle"
+                    needsParent && !latestPrimaryTitle.isNullOrBlank() -> "$latestPrimaryTitle - $rawTitle"
                     else -> rawTitle
                 }
 

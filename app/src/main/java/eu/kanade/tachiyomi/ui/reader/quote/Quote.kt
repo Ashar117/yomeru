@@ -19,6 +19,8 @@ data class Quote(
      * How many visible characters of the chapter come before the highlighted text, or null if it is not highlighted.
      */
     @ProtoNumber(6) val start: Int? = null,
+    /** The words in the chapter, if [content] was edited since. */
+    @ProtoNumber(7) val marked: String? = null,
 ) {
     companion object {
         /**

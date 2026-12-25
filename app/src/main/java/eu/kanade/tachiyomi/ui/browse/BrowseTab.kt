@@ -58,10 +58,10 @@ data object BrowseTab : Tab {
         navigator.push(if (hideMangaUi) NovelGlobalSearchScreen() else GlobalSearchScreen())
     }
 
-    private val switchToExtensionTabChannel = Channel<Unit>(1, BufferOverflow.DROP_OLDEST)
+    private val switchToExtensionTabChannel = Channel<Boolean>(1, BufferOverflow.DROP_OLDEST)
 
-    fun showExtension() {
-        switchToExtensionTabChannel.trySend(Unit)
+    fun showExtension(isNovel: Boolean = false) {
+        switchToExtensionTabChannel.trySend(isNovel)
     }
 
     @Composable
@@ -118,8 +118,8 @@ data object BrowseTab : Tab {
         )
         LaunchedEffect(Unit) {
             switchToExtensionTabChannel.receiveAsFlow()
-                .collectLatest {
-                    state.scrollToPage(if (hideMangaBrowseTabs) novelExtensionsTabIndex else 3)
+                .collectLatest { isNovel ->
+                    state.scrollToPage(mangaExtensionsTabIndex.takeUnless { isNovel } ?: novelExtensionsTabIndex)
                 }
         }
 

@@ -126,15 +126,6 @@ private val novelThemes = listOf(
 )
 
 // System fonts - always available
-private val systemFonts = listOf(
-    TDMR.strings.novel_font_sans_serif to "sans-serif",
-    TDMR.strings.novel_font_serif to "serif",
-    TDMR.strings.novel_font_monospace to "monospace",
-    TDMR.strings.novel_font_georgia to "Georgia, serif",
-    TDMR.strings.novel_font_times to "Times New Roman, serif",
-    TDMR.strings.novel_font_arial to "Arial, sans-serif",
-)
-
 private val textAlignments = listOf(
     Icons.AutoMirrored.Outlined.FormatAlignLeft to "left",
     Icons.Outlined.FormatAlignCenter to "center",
@@ -181,15 +172,8 @@ internal fun ColumnScope.NovelReadingTab(viewModel: ReaderSettingsViewModel, ren
     val autoSplitEnabled by viewModel.preferences.novelAutoSplitText.collectAsState()
     val autoSplitWordCount by viewModel.preferences.novelAutoSplitWordCount.collectAsState()
 
-    // Load custom fonts from FontManager
     val fontManager = remember { FontManager(context) }
-    val resolvedSystemFonts = systemFonts.map { (labelRes, value) -> stringResource(labelRes) to value }
-    val allFonts by produceState(initialValue = resolvedSystemFonts) {
-        val customFonts = fontManager.getInstalledFonts().map { font ->
-            font.name to font.path
-        }
-        value = resolvedSystemFonts + customFonts
-    }
+    val allFonts by produceState(initialValue = fontManager.getSystemFonts()) { value = fontManager.getAllFonts() }
 
     // Rendering Mode
     InlineSettingsChipRow(TDMR.strings.pref_novel_rendering_mode) {
@@ -205,7 +189,7 @@ internal fun ColumnScope.NovelReadingTab(viewModel: ReaderSettingsViewModel, ren
     // Font Family
     RadioSelectItem(
         label = stringResource(TDMR.strings.pref_font_family),
-        options = allFonts,
+        options = allFonts.map { it.name to it.path },
         selected = fontFamily,
         onSelect = { viewModel.preferences.novelFontFamily.set(it) },
         defaultValue = viewModel.preferences.novelFontFamily.defaultValue(),

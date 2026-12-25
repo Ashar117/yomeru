@@ -101,7 +101,7 @@ private fun EpubReader.extractCoverUrl(manga: SManga, doc: org.jsoup.nodes.Docum
 
     try {
         val coverPath = getCoverImage()
-        if (!coverPath.isNullOrBlank()) {
+        if (!coverPath.isNullOrBlank() && !isWebAddress(coverPath)) {
             manga.thumbnail_url = coverPath
             return
         }
@@ -114,7 +114,7 @@ private fun EpubReader.extractCoverUrl(manga: SManga, doc: org.jsoup.nodes.Docum
 
         if (!coverId.isNullOrBlank()) {
             val coverHref = doc.select("manifest > item#$coverId").firstOrNull()?.attr("href")
-            if (!coverHref.isNullOrBlank()) {
+            if (!coverHref.isNullOrBlank() && !isWebAddress(coverHref)) {
                 manga.thumbnail_url = coverHref
                 return
             }
@@ -122,11 +122,11 @@ private fun EpubReader.extractCoverUrl(manga: SManga, doc: org.jsoup.nodes.Docum
 
         val pages = getPagesFromDocument(doc)
         if (pages.isNotEmpty()) {
-            val coverImages = getImagesFromPages()
-            if (coverImages.isNotEmpty()) {
-                manga.thumbnail_url = coverImages.first()
-            }
+            getImagesFromPages().firstOrNull { !isWebAddress(it) }?.let { manga.thumbnail_url = it }
         }
     } catch (e: Exception) {
     }
 }
+
+/** Loading a cover from the web would tell its owner who has the book. "http:/" with one slash works too. */
+internal fun isWebAddress(cover: String): Boolean = cover.contains(Regex("^\\w+:"))

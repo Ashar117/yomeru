@@ -40,7 +40,6 @@ import tachiyomi.i18n.novel.TDMR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.IOException
-import java.security.MessageDigest
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -166,9 +165,8 @@ class AiAccessService : Service() {
 
     private fun startServer() {
         server = try {
-            HttpServer(AiAccess.PORT) { method, path, headers, body ->
-                val expected = AiAccess.path(ai.preferences.phoneKey.get())
-                if (MessageDigest.isEqual(path.toByteArray(), expected.toByteArray())) {
+            HttpServer(AiAccess.PORT, ai::isOpenAt) { method, path, headers, body ->
+                if (AiAccess.opens(path, ai.preferences.phoneKey.get())) {
                     answer(method, headers, body)
                 } else {
                     McpServer.Answer(404)
@@ -196,10 +194,17 @@ class AiAccessService : Service() {
     companion object {
         private const val TURN_OFF = "app.yomeru.ai.TURN_OFF"
 
-        /** Only while the app is visible, because Android forbids it otherwise. */
-        fun start(
-            context: Context,
-        ) = ContextCompat.startForegroundService(context, Intent(context, AiAccessService::class.java))
+        /**
+         * Only while the app is visible, because Android forbids it otherwise. Not with startForegroundService, which
+         * ends the whole app when a slow phone needs more than a few seconds to open it.
+         */
+        fun start(context: Context) {
+            try {
+                context.startService(Intent(context, AiAccessService::class.java))
+            } catch (e: IllegalStateException) {
+                logcat(LogPriority.WARN, e) { "AI access couldn't start" }
+            }
+        }
 
         fun stop(context: Context) {
             context.stopService(Intent(context, AiAccessService::class.java))

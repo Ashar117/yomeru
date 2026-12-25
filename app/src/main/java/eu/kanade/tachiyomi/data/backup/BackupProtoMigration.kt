@@ -92,7 +92,7 @@ internal object BackupProtoMigration {
                 val len = reader.readVarint().toInt()
                 val end = reader.pos + len
                 if (subMessageHasLegacyVarint(buf, reader.pos, end, legacyField)) return true
-                reader.pos = end
+                reader.skip(len)
             } else {
                 skipPayload(reader, wire)
             }
@@ -199,6 +199,8 @@ internal object BackupProtoMigration {
         fun readLengthDelimited(): ByteArray = readBytes(readVarint().toInt())
 
         fun skip(n: Int) {
+            // Going back would never end.
+            require(n >= 0)
             pos += n
         }
     }

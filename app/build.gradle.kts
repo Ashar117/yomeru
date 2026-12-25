@@ -32,8 +32,8 @@ android {
     defaultConfig {
         applicationId = "app.yomeru"
 
-        versionCode = 30
-        versionName = "1.1.1"
+        versionCode = 31
+        versionName = "1.1.2"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getLatestCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getLatestCommitSha()}\"")
@@ -293,6 +293,7 @@ dependencies {
 
     // PDF import
     implementation(libs.pdfbox)
+    implementation(libs.bouncyCastle) // PDFBox asks for an old version with known holes
 
     // JavaScript engine (for JS plugins)
     // implementation(libs.bundles.js.engine)
@@ -361,6 +362,11 @@ dependencies {
 
     // media for tts notification
     implementation(libs.androidx.media)
+}
+
+tasks.withType<Test>().configureEach {
+    // ReleaseServiceImplTest reads it, and without this a new README alone wouldn't run the tests again
+    inputs.file(rootProject.file("README.md"))
 }
 
 androidComponents {

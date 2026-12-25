@@ -12,10 +12,11 @@ import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta
 import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta.CHAPTER_TAG_NAME
 import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta.CHAPTER_TITLE_ATTR
 import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta.CHAPTER_URL_ATTR
-import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta.TSUNDOKU_CHAPTER_ATTR
 import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta.TSUNDOKU_CHAPTERS_CONTAINER_ID
+import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta.TSUNDOKU_CHAPTER_ATTR
 import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta.htmlAttributeEscape
 import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta.quoteForJson
+import java.util.UUID
 
 internal object NovelWebViewDocumentBuilder {
 
@@ -27,6 +28,7 @@ internal object NovelWebViewDocumentBuilder {
         val tsundokuScript: String,
         val infiniteScrollEnabled: Boolean,
         val blockMedia: Boolean,
+        val allowChapterJs: Boolean,
     )
 
     fun assemble(input: DocumentInput): String {
@@ -35,6 +37,17 @@ internal object NovelWebViewDocumentBuilder {
         val chapterName = chapterModel?.name.orEmpty()
         val chapterNumber = chapterModel?.chapter_number ?: -1f
         val chapterPath = chapterModel?.url.orEmpty()
+
+        // Removing script tags is not enough: onerror, javascript: links, frames and forms run code too.
+        // New for each document, because the style sheet of a chapter could read it and tell the next one.
+        val scriptNonce = UUID.randomUUID().toString()
+        val scriptPolicy = if (input.allowChapterJs) {
+            ""
+        } else {
+            val policy = "script-src 'nonce-$scriptNonce' 'strict-dynamic' 'unsafe-eval'; " +
+                "frame-src 'none'; object-src 'none'; form-action 'none'"
+            """<meta http-equiv="Content-Security-Policy" content="$policy">"""
+        }
 
         val chapterDivider = buildChapterDivider(chapterId, chapterName, chapterNumber, chapterPath, input)
         val (chapterWrapperStart, chapterWrapperEnd) = buildChapterWrapper(
@@ -60,7 +73,7 @@ internal object NovelWebViewDocumentBuilder {
                 .joinToString(",", prefix = "[", postfix = "]") { quoteForJson(it) }
             """
                 <div class="$PLAIN_TEXT_CLASS" $ATTR_DATA_PLAIN_TEXT="1"></div>
-                <script>
+                <script nonce="$scriptNonce">
                     (function() {
                         var container = document.querySelector('.$PLAIN_TEXT_CLASS');
                         var paragraphs = $paragraphsJsonArray;
@@ -118,6 +131,7 @@ internal object NovelWebViewDocumentBuilder {
             <html>
             <head>
                 <meta charset="UTF-8">
+                $scriptPolicy
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
                 <style>
                     $escapedThemeCss
@@ -214,8 +228,8 @@ internal object NovelWebViewDocumentBuilder {
                     $mediaBlockCss
                 </style>
                 <style id="tsundoku-custom-style">$escapedInitialStyle</style>
-                <script>${input.tsundokuScript}</script>
-                <script>$themeExposureScript</script>
+                <script nonce="$scriptNonce">${input.tsundokuScript}</script>
+                <script nonce="$scriptNonce">$themeExposureScript</script>
             </head>
             <body>
                 $chapterDivider

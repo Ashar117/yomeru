@@ -11,7 +11,7 @@ import java.util.zip.ZipOutputStream
 private const val EPUB = "application/epub+zip"
 
 /**
- * Writes an EPUB 3 book. [jpeg] draws a page of the PDF, and page 1 becomes the cover.
+ * Writes an EPUB 3 book. The first of the [pictures], which are numbers, becomes the cover. [jpeg] makes them.
  *
  * Not [mihon.core.archive.EpubWriter], because that holds every picture in memory at once.
  */
@@ -48,7 +48,6 @@ fun writeEpub(
 <body>$body</body></html>""".toByteArray(),
     )
 
-    val images = (pictures + 1).toSortedSet()
     put(
         "META-INF/container.xml",
         """<?xml version="1.0" encoding="utf-8"?>
@@ -65,16 +64,17 @@ fun writeEpub(
 <dc:identifier id="id">urn:uuid:${UUID.randomUUID()}</dc:identifier>
 <dc:title>${escape(title)}</dc:title>
 <dc:language>${escape(language)}</dc:language>
-<dc:description>Converted from a PDF by Yomeru.</dc:description>
+<dc:description>Converted by Yomeru.</dc:description>
 ${author?.let { "<dc:creator>${escape(it)}</dc:creator>" }.orEmpty()}
 <meta property="dcterms:modified">${Instant.now().truncatedTo(ChronoUnit.SECONDS)}</meta>
-<meta name="cover" content="p1"/>
+${pictures.firstOrNull()?.let { """<meta name="cover" content="p$it"/>""" }.orEmpty()}
 </metadata>
 <manifest>
 <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
 ${chapters.indices.joinToString("\n") { """<item id="c$it" href="c$it.xhtml" media-type="application/xhtml+xml"/>""" }}
-${images.joinToString("\n") {
-            """<item id="p$it" href="p$it.jpg" media-type="image/jpeg"${if (it == 1) " properties=\"cover-image\"" else ""}/>"""
+${pictures.joinToString("\n") {
+            val isCover = it == pictures.first()
+            """<item id="p$it" href="p$it.jpg" media-type="image/jpeg"${if (isCover) " properties=\"cover-image\"" else ""}/>"""
         }}
 </manifest>
 <spine>${chapters.indices.joinToString("") { """<itemref idref="c$it"/>""" }}</spine>
@@ -91,5 +91,5 @@ ${images.joinToString("\n") {
     chapters.forEachIndexed { i, c ->
         page("c$i.xhtml", c.title, "<h1>${escape(c.title)}</h1>\n" + c.html.joinToString("\n"))
     }
-    images.forEach { put("OEBPS/p$it.jpg", jpeg(it)) }
+    pictures.forEach { put("OEBPS/p$it.jpg", jpeg(it)) }
 }

@@ -16,6 +16,7 @@ import eu.kanade.presentation.browse.SourcePinGroupsDialog
 import eu.kanade.presentation.browse.SourcesScreen
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
+import eu.kanade.tachiyomi.ui.browse.BrowseTab
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import kotlinx.coroutines.flow.collectLatest
@@ -56,6 +57,7 @@ fun Screen.sourcesTab(): TabContent {
                 onLongClickItem = viewModel::showSourceDialog,
                 onLongClickPin = viewModel::showPinGroupsDialog,
                 onRemoveFromGroup = viewModel::removeSourceFromGroup,
+                onFindExtensions = { BrowseTab.showExtension() },
             )
 
             val currentDialog = state.dialog

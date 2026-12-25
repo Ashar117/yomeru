@@ -18,6 +18,7 @@ import app.yomeru.ai.AiAccessService
 import app.yomeru.ai.Change
 import app.yomeru.cloud.CloudAccount
 import app.yomeru.cloud.CloudSyncJob
+import app.yomeru.cloud.WebDav
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.util.relativeTimeSpanString
 import eu.kanade.tachiyomi.util.system.copyToClipboard
@@ -52,6 +53,7 @@ object SettingsAccountScreen : SearchableSettings {
         val cloud = remember { Injekt.get<CloudAccount>() }
         val storage by cloud.preferences.storage.collectAsState()
         val account by cloud.preferences.account.collectAsState()
+        val address by cloud.preferences.address.collectAsState()
         val lastSync by cloud.preferences.lastSync.collectAsState()
         val lastError by cloud.preferences.lastError.collectAsState()
         val waiting by cloud.preferences.waiting.collectAsState()
@@ -91,6 +93,8 @@ object SettingsAccountScreen : SearchableSettings {
                         stringResource(TDMR.strings.cloud_waiting, waiting).takeIf { waiting > 0 && progress == null },
                     ).joinToString("\n"),
                 ),
+                Preference.PreferenceItem.InfoPreference(stringResource(TDMR.strings.cloud_webdav_http))
+                    .takeIf { current is WebDav && address.startsWith("http://", ignoreCase = true) },
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(TDMR.strings.cloud_sync_now),
                     subtitle = stringResource(TDMR.strings.cloud_sync_now_summary),
@@ -143,7 +147,7 @@ object SettingsAccountScreen : SearchableSettings {
         val path = remember(phoneKey) { AiAccess.path(phoneKey) }
         val wifiLink = wifiAddress?.let { it + path }
         val relayLink = AiAccess.relayUrl(relay).ifEmpty { null }?.let { it + path }
-        fun copy(link: String) = context.copyToClipboard("Yomeru", link)
+        fun copy(link: String) = context.copyToClipboard("Yomeru", link, isSecret = true)
 
         val items = if (!isOn) {
             listOf(switch)

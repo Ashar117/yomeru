@@ -14,17 +14,22 @@ class Line(
     val text: String,
 )
 
+/** An entry of the table of contents that the PDF file itself holds. It points to the height [y] on a page. */
+class Mark(val title: String, val page: Int, val y: Float)
+
 /** A chapter as XHTML blocks. */
 class Chapter(var title: String, val html: MutableList<String> = mutableListOf())
 
 private val DIGITS = Regex("\\d+")
 private val WORD = Regex("[\\p{L}\\d]")
 private val NOT_A_WORD = Regex("[^\\p{L}'-]+")
+private val PUNCTUATION = Regex("[^\\p{L}\\d]+")
 private val NOT_XML = Regex("[^\\t\\n\\r\\x20-\\uD7FF\\uE000-\\uFFFD\\x{10000}-\\x{10FFFF}]")
-private val HEADING = Regex(
-    "^(?=\\p{Lu})(?i)((chapter|volume|part|act|episode)\\s+" +
-        "([\\divxlc]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)" +
-        "|prologue|epilogue|interlude|intermission|afterword|side story)\\b.{0,80}$",
+internal val HEADING = Regex(
+    "^(?=\\p{Lu})(?i)((chapter|volume|book|part|act|episode)\\s+" +
+        "([\\divxlc]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve" +
+        "|(thir|four|fif|six|seven|eigh|nine)teen|(twen|thir|for|fif|six|seven|eigh|nine)ty)" +
+        "|prologue|epilogue|interlude|intermission|afterword|side story|acknowledge?ments)\\b.{0,80}$",
 )
 private const val HYPHENS = "-\u2010\u00AD"
 
@@ -40,9 +45,9 @@ fun withoutHeaders(lines: List<Line>): List<Line> {
 
 /**
  * Rebuilds chapters and paragraphs from printed lines, since a PDF only stores letters at positions.
- * [pictures] are the pages that hold an illustration, in order.
+ * [pictures] are the pages that hold an illustration, in order. [marks] are the file's own table of contents.
  */
-fun reflow(lines: List<Line>, pictures: List<Int>, bookTitle: String): List<Chapter> {
+fun reflow(lines: List<Line>, pictures: List<Int>, bookTitle: String, marks: List<Mark> = emptyList()): List<Chapter> {
     val size = lines.mode { it.size }
     val body = lines.filter { abs(it.size - size) < .6f }
     // Odd and even pages are measured apart, because printed books mirror their margins.
@@ -55,6 +60,14 @@ fun reflow(lines: List<Line>, pictures: List<Int>, bookTitle: String): List<Chap
     val words = lines.flatMapTo(HashSet()) { it.text.lowercase().split(NOT_A_WORD) }
     val titled = lines.map { HEADING.matches(it.text) }
     val hyphenates = lines.count { it.text.endsWith('-') } > lines.size / 50
+
+    // Three titles in a row or more are a printed table of contents, whose last one is followed by the first chapter.
+    // Only two are a volume and its first chapter.
+    val titles = lines.indices.filter { titled[it] }
+    fun inRow(n: Int) = n > 0 && n < titles.size && (titles[n] - titles[n - 1]).let {
+        it == 1 || (it == 2 && lines[titles[n]].page == lines[titles[n - 1]].page)
+    }
+    val listed = titles.filterIndexedTo(HashSet()) { n, _ -> inRow(n + 1) && (inRow(n) || inRow(n + 2)) }
 
     val chapters = mutableListOf(Chapter(bookTitle))
     val paragraph = StringBuilder()
@@ -70,26 +83,62 @@ fun reflow(lines: List<Line>, pictures: List<Int>, bookTitle: String): List<Chap
         }
     }
 
-    var last: Line? = null
-    var lastWasHeading = false
+    fun gap(i: Int) = lines.getOrNull(i - 1)?.takeIf { it.page == lines[i].page }?.let { lines[i].y - it.y }
+
+    fun isHeading(i: Int): Boolean {
+        val l = lines[i]
+        return i !in listed && l.text.length > 1 && WORD in l.text && (
+            l.size > size * 1.2f ||
+                (
+                    titled[i] && (gap(i) ?: Float.MAX_VALUE) > pitch * 1.6f &&
+                        l.right < (right[l.page % 2] ?: l.right) - size
+                    )
+            )
+    }
+
+    // The file's own table of contents beats guessing, unless it lists little more than the cover or the volumes.
+    val guessed = lines.indices.count { isHeading(it) && !(gap(it) != null && isHeading(it - 1)) }
+    val marked = marks.groupBy { lines.startOf(it) }.takeIf { it.size > 1 && it.size * 2 >= guessed }
+
+    var markedPage = 0
+    fun begin(mark: Mark) {
+        endParagraph(mark.page)
+        val open = chapters.last()
+        // A volume and its first chapter often point to the same place.
+        val sameSpot = mark.page == markedPage && open.html.isEmpty()
+        if (sameSpot) open.title += " " + mark.title else chapters += Chapter(mark.title)
+        markedPage = mark.page
+    }
+
+    // What is left of the title to find in print, or null in the text of a chapter.
+    var title: String? = null
     for ((i, l) in lines.withIndex()) {
-        val prev = last
-        val gap = if (prev?.page == l.page) l.y - prev.y else Float.MAX_VALUE
-        val rightEdge = right[l.page % 2] ?: l.right
-        // Titles in a row are a table of contents.
-        val listed = titled[i] && titled.getOrElse(i + 1) { false }
-        val heading = !listed && l.text.length > 1 && WORD in l.text &&
-            (l.size > size * 1.2f || (titled[i] && gap > pitch * 1.6f && l.right < rightEdge - size))
-        if (heading) {
-            endParagraph(l.page)
-            val open = chapters.last()
-            if (lastWasHeading && gap != Float.MAX_VALUE && open.title.length < 100) {
-                open.title += " " + l.text
-            } else {
-                chapters += Chapter(l.text)
+        val prev = lines.getOrNull(i - 1)
+        val gap = gap(i) ?: Float.MAX_VALUE
+        val heading = isHeading(i)
+        val afterTitle = title != null
+        if (marked != null) {
+            marked[i]?.let {
+                it.forEach(::begin)
+                title = it.joinToString("") { mark -> key(mark.title) }
             }
-        } else {
-            val starts = prev == null || lastWasHeading || titled[i] || WORD !in l.text || WORD !in prev.text || when {
+        } else if (heading && !(afterTitle && gap != Float.MAX_VALUE && chapters.last().title.length < 100)) {
+            endParagraph(l.page)
+            chapters += Chapter(l.text)
+            title = key(l.text)
+        }
+        val rest = title
+        title = when {
+            rest == null -> null
+            l.begins(rest) -> rest.removePrefix(key(l.text))
+            heading && rest.isEmpty() && chapters.last().title.length < 100 -> {
+                chapters.last().title += " " + l.text
+                rest
+            }
+            else -> null
+        }
+        if (title == null) {
+            val starts = prev == null || afterTitle || titled[i] || WORD !in l.text || WORD !in prev.text || when {
                 prev.page == l.page && gap > pitch * 1.6f -> true
                 indented -> l.left - (left[l.page % 2] ?: l.left) > size * .7f
                 prev.page == l.page -> gap > pitch * 1.25f
@@ -111,16 +160,30 @@ fun reflow(lines: List<Line>, pictures: List<Int>, bookTitle: String): List<Chap
                 else -> paragraph.append(' ').append(l.text)
             }
         }
-        last = l
-        lastWasHeading = heading
     }
+    marked?.get(lines.size)?.forEach(::begin)
     endParagraph(Int.MAX_VALUE)
     if (chapters[0].html.isEmpty()) chapters.removeAt(0)
     return chapters.flatMap(::split)
 }
 
+/** Titles are compared by letters and digits only. */
+internal fun key(s: String) = PUNCTUATION.replace(s, "").lowercase()
+
+/** Whether the [title] starts with this line. A single letter is the big first letter of the text. */
+private fun Line.begins(title: String) =
+    WORD in text && (text.length > 1 || text[0].isDigit()) && title.startsWith(key(text))
+
+/** The line where a chapter starts: its printed title, else the first one below the height that [mark] points to. */
+private fun List<Line>.startOf(mark: Mark): Int {
+    fun after(isBefore: (Line) -> Boolean) = binarySearch { if (isBefore(it)) -1 else 1 }.inv()
+    val page = after { it.page < mark.page } until after { it.page <= mark.page }
+    val title = key(mark.title)
+    return page.firstOrNull { this[it].begins(title) } ?: page.firstOrNull { this[it].y > mark.y } ?: (page.last + 1)
+}
+
 /** A chapter this long means its headings were missed, and readers load a chapter as one page. */
-private fun split(chapter: Chapter): List<Chapter> {
+internal fun split(chapter: Chapter): List<Chapter> {
     val parts = mutableListOf(Chapter(chapter.title))
     var length = 0
     for (block in chapter.html) {

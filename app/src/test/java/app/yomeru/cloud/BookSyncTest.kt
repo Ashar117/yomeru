@@ -177,8 +177,28 @@ class BookSyncTest {
 
     @Test
     fun `nothing in the cloud can get out of the book folder`() {
-        cloud.files["evil"] = CloudFile("localnovels/../../evil.html", 1, 1, "evil") to byteArrayOf(1)
-        assertThrows<IOException> { Phone("a").sync() }
+        val evil =
+            listOf("localnovels/../../evil.html", "localnovels//evil.html", "localnovels/evil.part", "localnovels")
+        (evil + "localnovels/Book/1.html").forEach { cloud.files[it] = CloudFile(it, 1, 1, it) to byteArrayOf(1) }
+        val phone = Phone("a").apply { sync() }
         assertEquals(false, File(temp, "evil.html").exists())
+        assertEquals(setOf("Book/1.html"), phone.files().keys)
+        assertEquals(0, phone.sync(canTransfer = false))
+    }
+
+    @Test
+    fun `a cloud that sends more than it announced doesn't fill the phone`() {
+        cloud.files["1"] = CloudFile("localnovels/Book/1.html", 10, 1, "1") to ByteArray(0)
+        var sent = 0
+        val endless = object : CloudStorage by cloud {
+            override suspend fun download(file: CloudFile, to: OutputStream) = repeat(1000) {
+                to.write(ByteArray(1000))
+                sent++
+            }
+        }
+        val phone = Phone("a", endless)
+        assertThrows<IOException> { phone.sync() }
+        assertEquals(0, sent)
+        assertEquals(emptyMap<String, String>(), phone.files())
     }
 }

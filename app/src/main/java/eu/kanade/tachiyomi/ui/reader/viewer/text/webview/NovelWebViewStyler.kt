@@ -2,9 +2,9 @@ package eu.kanade.tachiyomi.ui.reader.viewer.text.webview
 
 import android.view.View
 import android.webkit.WebView
-import androidx.core.net.toUri
 import eu.kanade.presentation.reader.settings.CodeSnippet
 import eu.kanade.presentation.reader.settings.safeTitle
+import eu.kanade.tachiyomi.data.font.FontManager.Companion.openFont
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.NovelProgress
@@ -187,7 +187,7 @@ internal class NovelWebViewStyler(
     private fun loadFontBytes(family: String): ByteArray? {
         cachedFontBytes?.let { if (it.first == family) return it.second }
         return try {
-            val bytes = activity.contentResolver.openInputStream(family.toUri())?.use { it.readBytes() }
+            val bytes = activity.openFont(family)?.use { it.readBytes() }
                 ?: return null
             cachedFontBytes = family to bytes
             bytes
@@ -252,8 +252,11 @@ internal class NovelWebViewStyler(
             (function(){
                 var __snippets = [$entries];
                 var __host = document.head || document.documentElement;
+                // The page only runs script tags with its nonce, see NovelWebViewDocumentBuilder.
+                var __own = document.querySelector('script[nonce]');
                 for (var __i = 0; __i < __snippets.length; __i++) {
                     var __el = document.createElement('script');
+                    if (__own) __el.nonce = __own.nonce;
                     __el.textContent = __snippets[__i].code +
                         '\n//# sourceURL=tsundoku-snippet-' + __snippets[__i].name + '.js';
                     __host.appendChild(__el);

@@ -41,7 +41,8 @@ class BackupFileValidator(
                     }
                 }
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // Also when a hostile file takes more memory than there is.
             throw IllegalStateException(e)
         }
 

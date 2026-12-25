@@ -40,8 +40,12 @@ internal class ParagraphSpacingSpan(private val spacingPx: Int) : LineHeightSpan
     }
 }
 
+/** Android multiplies [lineHeight] with the height of the font. OpenDyslexic is half again as tall as the others. */
+internal fun lineSpacing(paint: Paint, lineHeight: Float): Float =
+    lineHeight * minOf(1f, 1.3f * paint.textSize / paint.fontSpacing)
+
 /** Android multiplies the height of a picture by the line height too, which leaves a big gap above it. */
-internal class PictureLineSpan(private val lineHeight: Preference<Float>) : LineHeightSpan {
+internal class PictureLineSpan(private val lineHeight: Preference<Float>) : LineHeightSpan.WithDensity {
     override fun chooseHeight(
         text: CharSequence,
         start: Int,
@@ -49,11 +53,21 @@ internal class PictureLineSpan(private val lineHeight: Preference<Float>) : Line
         spanstartv: Int,
         lineHeight: Int,
         fm: Paint.FontMetricsInt,
+        paint: TextPaint,
     ) {
         if ((text as Spanned).getSpanStart(this) !in start until end) return
-        fm.ascent = (fm.ascent / this.lineHeight.get()).toInt()
+        fm.ascent = (fm.ascent / lineSpacing(paint, this.lineHeight.get())).toInt()
         fm.top = fm.ascent
     }
+
+    override fun chooseHeight(
+        text: CharSequence,
+        start: Int,
+        end: Int,
+        spanstartv: Int,
+        lineHeight: Int,
+        fm: Paint.FontMetricsInt,
+    ) = Unit
 }
 
 internal class ParagraphIndentSpan(private val indentPx: Int) : LeadingMarginSpan {

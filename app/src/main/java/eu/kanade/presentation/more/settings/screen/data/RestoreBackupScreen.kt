@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.update
 import mihon.core.viewmodel.StateViewModel
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.components.LazyColumnWithAction
 import tachiyomi.presentation.core.components.SectionCard
@@ -99,6 +100,11 @@ class RestoreBackupScreen(
                                     enabled = option.enabled(state.options),
                                 )
                             }
+                            Text(
+                                text = stringResource(TDMR.strings.restore_only_own),
+                                modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
                         }
                     }
                 }

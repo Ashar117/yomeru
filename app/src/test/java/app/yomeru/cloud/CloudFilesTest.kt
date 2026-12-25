@@ -4,6 +4,7 @@ import com.hippo.unifile.UniFile
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
@@ -104,6 +105,54 @@ class CloudFilesTest {
         } finally {
             website.stop(0)
         }
+    }
+
+    /** What a server has that sends [content] for every folder it is asked for. */
+    private fun list(content: (folder: String) -> String): List<String> {
+        val server = HttpServer.create(InetSocketAddress("localhost", 0), 0)
+        server.createContext("/") {
+            val folder = it.requestURI.rawPath
+            val answer = "<d:multistatus xmlns:d=\"DAV:\">${entry(folder, FOLDER)}${content(folder)}</d:multistatus>"
+            it.sendResponseHeaders(207, 0)
+            it.responseBody.use { body -> body.write(answer.toByteArray()) }
+        }
+        server.start()
+        try {
+            val files = WebDavFiles("http://localhost:${server.address.port}", "me", "secret")
+            return runBlocking { withTimeout(20_000) { files.list() } }.map { it.path }
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    private fun entry(path: String, properties: String) =
+        "<d:response><d:href>$path</d:href><d:propstat><d:prop>$properties</d:prop></d:propstat></d:response>"
+
+    @Test
+    fun `names that are paths and dates that are none do no harm`() {
+        val names = listOf("..%2F..%2Fevil.epub", "a%2Fb.epub", "%00.epub", "good.epub")
+        val date = "<d:getlastmodified>yesterday \u00e4\u0001</d:getlastmodified>"
+        assertEquals(listOf("good.epub"), list { folder -> names.joinToString("") { entry(folder + it, date) } })
+    }
+
+    @Test
+    fun `a cloud without an end is given up`() {
+        assertThrows<IOException> { list { folder -> entry("${folder}again/", FOLDER) } }
+        assertThrows<IOException> { list { "<a>".repeat(11_000_000) } }
+    }
+
+    @Test
+    fun `only a server at home can do without https`() {
+        fun isExposed(address: String) = WebDavFiles(address, "me", "secret").isExposed()
+        listOf("192.168.1.2:8080", "10.0.0.2", "127.0.0.1", "100.100.1.2", "[fd00::1]", "[fe80::1]").forEach {
+            assertEquals(false, isExposed("http://$it/dav"), it)
+        }
+        listOf("93.184.215.14", "100.128.0.1", "[2606:2800:21f::1]").forEach {
+            assertEquals(true, isExposed("HTTP://$it/dav"), it)
+            assertEquals(false, isExposed("https://$it/dav"), it)
+            assertEquals(false, isExposed("$it/dav"), it)
+        }
+        assertEquals(false, cloudClient.followSslRedirects)
     }
 
     @Test
@@ -268,5 +317,9 @@ class CloudFilesTest {
         private companion object {
             const val FOLDER = "application/vnd.google-apps.folder"
         }
+    }
+
+    private companion object {
+        const val FOLDER = "<d:resourcetype><d:collection/></d:resourcetype>"
     }
 }

@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +71,7 @@ import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.storage.service.StoragePreferences
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -79,7 +81,7 @@ import uy.kohesive.injekt.api.get
 object SettingsDataScreen : SearchableSettings {
 
     val restorePreferenceKeyString = MR.strings.label_backup
-    const val HELP_URL = "https://tsundoku-otaku.github.io/docs/faq/storage"
+    const val HELP_URL = "https://github.com/Ashar117/yomeru#getting-started"
 
     @ReadOnlyComposable
     @Composable
@@ -151,7 +153,7 @@ object SettingsDataScreen : SearchableSettings {
         val storageDir by storageDirPref.collectAsState()
 
         if (storageDir == storageDirPref.defaultValue()) {
-            return stringResource(MR.strings.no_location_set)
+            return stringResource(TDMR.strings.storage_own_folder)
         }
 
         return remember(storageDir) {
@@ -202,17 +204,43 @@ object SettingsDataScreen : SearchableSettings {
     ): Preference.PreferenceItem.TextPreference {
         val context = LocalContext.current
         val pickStorageLocation = storageLocationPicker(storagePreferences.baseStorageDirectory)
+        var isChanging by rememberSaveable { mutableStateOf(false) }
+
+        if (isChanging) {
+            AlertDialog(
+                onDismissRequest = { isChanging = false },
+                title = { Text(stringResource(MR.strings.pref_storage_location)) },
+                text = { Text(stringResource(TDMR.strings.storage_change_info)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            isChanging = false
+                            try {
+                                pickStorageLocation.launch(null)
+                            } catch (e: ActivityNotFoundException) {
+                                context.toast(MR.strings.file_picker_error)
+                            }
+                        },
+                    ) { Text(stringResource(MR.strings.onboarding_storage_action_select)) }
+                },
+                dismissButton = {
+                    // Android's folder picker can't get at Yomeru's own folder.
+                    if (storagePreferences.baseStorageDirectory.isSet()) {
+                        TextButton(
+                            onClick = {
+                                isChanging = false
+                                storagePreferences.baseStorageDirectory.delete()
+                            },
+                        ) { Text(stringResource(TDMR.strings.storage_use_own)) }
+                    }
+                },
+            )
+        }
 
         return Preference.PreferenceItem.TextPreference(
             title = stringResource(MR.strings.pref_storage_location),
             subtitle = storageLocationText(storagePreferences.baseStorageDirectory),
-            onClick = {
-                try {
-                    pickStorageLocation.launch(null)
-                } catch (e: ActivityNotFoundException) {
-                    context.toast(MR.strings.file_picker_error)
-                }
-            },
+            onClick = { isChanging = true },
         )
     }
 

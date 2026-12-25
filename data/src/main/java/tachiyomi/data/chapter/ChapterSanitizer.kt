@@ -6,6 +6,8 @@ object ChapterSanitizer {
         return trim()
             .removePrefix(title)
             .trim(*CHAPTER_TRIM_CHARS)
+            // The first part of a converted book is called like the book.
+            .ifEmpty { trim() }
     }
 
     private val CHAPTER_TRIM_CHARS = arrayOf(

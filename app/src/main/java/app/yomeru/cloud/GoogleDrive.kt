@@ -127,6 +127,13 @@ class GoogleDrive(context: Context, private val preferences: CloudPreferences) :
 
     override suspend fun delete(file: CloudFile) = files.delete(file)
 
+    /** The permission stays, because Google would take it away from the user's other phones as well. */
+    override suspend fun signOut() {
+        val old = token ?: return
+        token = null
+        runCatching { client.clearToken(ClearTokenRequest.builder().setToken(old).build()).await() }
+    }
+
     private suspend fun getToken(rejected: String?): String = try {
         if (rejected != null) {
             token = null

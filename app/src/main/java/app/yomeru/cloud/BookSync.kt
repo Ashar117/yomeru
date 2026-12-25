@@ -60,7 +60,10 @@ class BookSync(
         gone.forEach { storage.delete(it) }
         known -= known.keys.filter { path -> deleted.any { path == it || path.startsWith("$it/") } }.toSet()
 
-        val there = remaining.filter { it.path.substringBefore('/') in folders }.associateBy { it.path }
+        // Names like ".." would lead out of the folder, and the sync wouldn't find the others again on the phone.
+        val there = remaining.filter {
+            it.path.substringBefore('/', "") in folders && it.path.split('/').none(::isIgnored)
+        }.associateBy { it.path }
         val stamps = here.mapValues { it.value.stamp }
         val steps = plan(stamps, there.mapValues { it.value.stamp() }, known)
         if (!canTransfer) return steps.size
@@ -109,12 +112,6 @@ class BookSync(
 
     private suspend fun download(file: CloudFile): UniFile {
         val parts = file.path.split('/')
-        if (parts.any {
-                it.isEmpty() || it == "." || it == ".."
-            }
-        ) {
-            throw IOException("Unexpected file name: ${file.path}")
-        }
         val folder = parts.subList(1, parts.lastIndex).fold(folders.getValue(parts.first())) { parent, name ->
             parent.findFile(name)?.takeIf { it.isDirectory } ?: parent.createDirectory(name).orFail(name)
         }
@@ -122,8 +119,13 @@ class BookSync(
         val temporary = parts.last() + PART
         folder.findFile(temporary)?.delete()
         val part = folder.createFile(temporary).orFail(temporary)
-        part.openOutputStream().use { storage.download(file, it) }
-        if (part.length() != file.size) throw IOException("The download of ${parts.last()} was cut off")
+        try {
+            part.openOutputStream().use { storage.downloadTo(it, file) }
+            if (part.length() != file.size) throw IOException("The download of ${parts.last()} was cut off")
+        } catch (e: Exception) {
+            part.delete()
+            throw e
+        }
         folder.findFile(parts.last())?.delete()
         if (!part.renameTo(parts.last())) throw IOException("Couldn't save ${parts.last()}")
         return folder.findFile(parts.last()).orFail(parts.last())
@@ -137,6 +139,9 @@ class BookSync(
         private fun UniFile.stamp() = Stamp(length(), lastModified())
         private fun CloudFile.stamp() = Stamp(size, modified)
 
+        private fun isIgnored(name: String) =
+            name.isEmpty() || name.startsWith(".") || name.endsWith(PART) || name.endsWith(".tmp")
+
         private fun UniFile.filesBelow(path: String): List<Pair<String, Entry>> {
             val entries = if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
                 query()
@@ -148,8 +153,7 @@ class BookSync(
             return entries.flatMap {
                 val name = it.name
                 when {
-                    name.isEmpty() || name.startsWith(".") -> emptyList()
-                    name.endsWith(PART) || name.endsWith(".tmp") -> emptyList()
+                    isIgnored(name) -> emptyList()
                     it.isFolder -> it.file.filesBelow("$path/$name")
                     else -> listOf("$path/$name" to it)
                 }

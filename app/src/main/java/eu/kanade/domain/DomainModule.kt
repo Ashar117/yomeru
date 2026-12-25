@@ -165,7 +165,7 @@ class DomainModule : InjektModule {
             )
         }
 
-        addSingletonFactory<ReleaseService> { ReleaseServiceImpl(get(), get()) }
+        addSingletonFactory<ReleaseService> { ReleaseServiceImpl(get()) }
         addFactory { GetApplicationRelease(get()) }
 
         addSingletonFactory<TrackRepository> { TrackRepositoryImpl(get()) }

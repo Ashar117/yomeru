@@ -41,6 +41,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.more.settings.screen.browse.components.ExtensionStoreConfirmDialog
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.jsplugin.model.JsPluginRepository
 import eu.kanade.tachiyomi.util.system.copyToClipboard
@@ -63,9 +64,9 @@ class NovelExtensionReposScreen(
         val screenModel = viewModel<NovelExtensionReposViewModel>()
         val state by screenModel.state.collectAsState()
 
-        LaunchedEffect(url) {
-            val repoUrl = url ?: return@LaunchedEffect
-            screenModel.createJsRepo(repoUrl, repoUrl)
+        // Any website can open this screen, so a store from a link is only added after the user agrees.
+        LaunchedEffect(url, state is NovelRepoScreenState.Loading) {
+            url?.let { screenModel.showDialog(NovelRepoDialog.ConfirmJs(it)) }
         }
 
         Scaffold(
@@ -103,7 +104,7 @@ class NovelExtensionReposScreen(
 
             if (successState.isEmpty) {
                 EmptyScreen(
-                    stringRes = MR.strings.extensionStoresScreen_emptyLabel,
+                    stringRes = TDMR.strings.extension_stores_empty,
                     modifier = Modifier.padding(contentPadding),
                 )
             } else {
@@ -181,6 +182,16 @@ class NovelExtensionReposScreen(
                     NovelRepoCreateDialog(
                         onDismissRequest = screenModel::dismissDialog,
                         onCreate = { name, url -> screenModel.createJsRepo(name, url) },
+                    )
+                }
+                is NovelRepoDialog.ConfirmJs -> {
+                    ExtensionStoreConfirmDialog(
+                        onDismissRequest = screenModel::dismissDialog,
+                        onCreate = { screenModel.createJsRepo(dialog.url, dialog.url) },
+                        storeIndexUrl = dialog.url,
+                        storeAlreadyExists = successState.jsRepos.any { it.url == dialog.url },
+                        processing = false,
+                        errorMessage = null,
                     )
                 }
                 is NovelRepoDialog.CreateKotlin -> {

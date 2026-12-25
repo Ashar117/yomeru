@@ -7,14 +7,14 @@ private fun Char.isVisible() = !isWhitespace() && this != '\uFFFC'
 
 fun CharSequence.visibleCount(): Int = count { it.isVisible() }
 
-/** Where the [quotes] are in this chapter text, by quote id. One that was edited in the list no longer matches. */
+/** Where the [quotes] are in this chapter text, by quote id. */
 fun String.findHighlights(quotes: List<Quote>): Map<String, IntRange> {
     if (quotes.isEmpty()) return emptyMap()
     val places = indices.filter { this[it].isVisible() }
     val text = filter { it.isVisible() }
     return quotes.mapNotNull { quote ->
         val start = quote.start ?: return@mapNotNull null
-        val content = quote.content.filter { it.isVisible() }.ifEmpty { return@mapNotNull null }
+        val content = (quote.marked ?: quote.content).filter { it.isVisible() }.ifEmpty { return@mapNotNull null }
         generateSequence(text.indexOf(content)) { text.indexOf(content, it + 1) }
             .takeWhile { it >= 0 }
             .minByOrNull { abs(it - start) }

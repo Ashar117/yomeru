@@ -34,6 +34,9 @@ data class JsPlugin(
      */
     fun pkgName(): String = "${PKG_PREFIX}$id"
 
+    /** The id becomes a file name, so a store must not be able to point it at another folder. */
+    fun hasSafeId(): Boolean = '/' !in id
+
     /**
      * Generate a stable Long ID for Source compatibility
      */

@@ -101,6 +101,14 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
         }
             .onEach(activity.window::setSecureScreen)
             .launchIn(activity.lifecycleScope)
+
+        // The list of recent apps would show the last page to someone who can't open the lock.
+        // shortcut: Android 13 and newer only, older versions need "Secure screen" set to "Always"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            securityPreferences.useAuthenticator.changes()
+                .onEach { activity.setRecentsScreenshotEnabled(!it) }
+                .launchIn(activity.lifecycleScope)
+        }
     }
 
     private fun setAppLock() {

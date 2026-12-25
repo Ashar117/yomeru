@@ -197,21 +197,9 @@ object SettingsNovelReaderScreen : SearchableSettings {
                         readerPreferences.novelFontSize.set(it)
                     },
                 ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = readerPreferences.novelFontFamily,
-                    entries = mapOf(
-                        "sans-serif" to "Sans Serif",
-                        "serif" to "Serif",
-                        "monospace" to "Monospace",
-                        "Georgia, serif" to "Georgia",
-                        "Times New Roman, serif" to "Times New Roman",
-                        "Arial, sans-serif" to "Arial",
-                    ).toMap(),
-                    title = stringResource(TDMR.strings.pref_font_family),
-                ),
                 Preference.PreferenceItem.TextPreference(
-                    title = "Font Manager",
-                    subtitle = "Download or import custom fonts",
+                    title = stringResource(TDMR.strings.pref_font_family),
+                    subtitle = stringResource(TDMR.strings.pref_font_family_summary),
                     onClick = { navigator.push(FontManagerScreen()) },
                 ),
                 Preference.PreferenceItem.SliderPreference(

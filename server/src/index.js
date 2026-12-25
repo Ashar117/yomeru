@@ -3,6 +3,11 @@ import { DurableObject } from "cloudflare:workers";
 const MAX_BODY = 1_000_000;
 /** AI apps wait for about a minute. */
 const TIMEOUT_MS = 55_000;
+/** What is kept for the time the phone is away. The longest answer, the list of tools, has about 10 000 letters. */
+const MAX_LETTERS = 30_000;
+const MAX_ANSWERS = 20;
+/** As many as the phone answers at once, and as many again that wait. */
+const MAX_WAITING = 32;
 const FORWARDED = ["mcp-protocol-version", "mcp-method", "mcp-name", "origin", "host"];
 
 const ASLEEP =
@@ -42,7 +47,8 @@ export class Phone extends DurableObject {
   waiting = new Map();
 
   async fetch(request) {
-    return request.headers.get("Upgrade") === "websocket" ? this.connect() : this.ask(request);
+    // By the path and not by a header, because /phone is the only one that has checked the key.
+    return new URL(request.url).pathname === "/phone" ? this.connect() : this.ask(request);
   }
 
   connect() {
@@ -53,8 +59,8 @@ export class Phone extends DurableObject {
   }
 
   async ask(request) {
-    const body = await request.text();
-    if (body.length > MAX_BODY) return new Response(null, { status: 413 });
+    const body = await read(request);
+    if (body === undefined) return new Response(null, { status: 413 });
     let message;
     try {
       message = JSON.parse(body) ?? {};
@@ -62,6 +68,7 @@ export class Phone extends DurableObject {
       message = {};
     }
 
+    if (this.waiting.size >= MAX_WAITING) return new Response(null, { status: 429 });
     const phone = this.ctx.getWebSockets().find((socket) => socket.readyState === WebSocket.OPEN);
     const answer = phone && (await this.send(phone, request, body));
 
@@ -72,7 +79,7 @@ export class Phone extends DurableObject {
     const key = `${method} ${version}`;
     if (["initialize", "server/discover", "tools/list"].includes(method)) {
       if (answer?.status === 200) {
-        await this.ctx.storage.put(key, answer.body);
+        await this.keep(key, answer.body);
       } else if (!answer) {
         const last = await this.ctx.storage.get(key);
         if (last) return json({ ...JSON.parse(last), id: message.id });
@@ -92,6 +99,14 @@ export class Phone extends DurableObject {
       return json({ jsonrpc: "2.0", id: message.id, result });
     }
     return json({ jsonrpc: "2.0", id: message.id, error: { code: -32000, message: text } }, 503);
+  }
+
+  /** Anybody can connect a phone of his own here, so what is stored in the owner's account needs a limit. */
+  async keep(key, body) {
+    if (key.length > 100 || body.length > MAX_LETTERS) return;
+    // shortcut: forgets every answer when there are too many, better the oldest one if AI apps ever use 20 versions.
+    if ((await this.ctx.storage.list({ limit: MAX_ANSWERS })).size === MAX_ANSWERS) await this.ctx.storage.deleteAll();
+    await this.ctx.storage.put(key, body);
   }
 
   /** Returns nothing if the phone hangs up or takes too long. */
@@ -128,6 +143,19 @@ export class Phone extends DurableObject {
     phone.close();
     for (const question of this.waiting.values()) if (question.phone === phone) question.resolve();
   }
+}
+
+/** The body as text, or nothing if it is too big. It stops there, because a phone here has only little memory. */
+async function read(request) {
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for await (const part of request.body ?? []) {
+    size += part.length;
+    if (size > MAX_BODY) return undefined;
+    text += decoder.decode(part, { stream: true });
+  }
+  return text + decoder.decode();
 }
 
 function json(value, status = 200) {

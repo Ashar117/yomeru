@@ -43,7 +43,7 @@ class BackupRestoreJob(private val context: Context, workerParams: WorkerParamet
         return try {
             BackupRestorer(context, notifier, isSync).restore(uri, options)
             Result.success()
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             if (e is CancellationException) {
                 notifier.showRestoreError(context.stringResource(MR.strings.restoring_backup_canceled))
                 Result.success()

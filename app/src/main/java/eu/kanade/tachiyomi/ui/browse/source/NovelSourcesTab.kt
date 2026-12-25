@@ -17,6 +17,7 @@ import eu.kanade.presentation.browse.SourcePinGroupsDialog
 import eu.kanade.presentation.browse.SourcesScreen
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
+import eu.kanade.tachiyomi.ui.browse.BrowseTab
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
 import eu.kanade.tachiyomi.ui.browse.source.custom.CustomSourcesScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.NovelGlobalSearchScreen
@@ -74,6 +75,7 @@ fun Screen.novelSourcesTab(): TabContent {
                 onClickPin = screenModel::togglePin,
                 onLongClickPin = screenModel::showPinGroupsDialog,
                 onRemoveFromGroup = screenModel::removeSourceFromGroup,
+                onFindExtensions = { BrowseTab.showExtension(isNovel = true) },
             )
 
             val currentDialog = state.dialog

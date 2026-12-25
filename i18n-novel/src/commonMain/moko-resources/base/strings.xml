@@ -356,8 +356,8 @@
     <string name="epub_chapters_export_count">%d chapter(s) will be exported.</string>
     <string name="epub_filename">Filename</string>
     <string name="epub_export_note">Note: Downloaded chapters will be included. Chapters not yet downloaded will be fetched from the source.</string>
-    <string name="epub_import_title">Import PDF or EPUB</string>
-    <string name="epub_select_files">Select PDF or EPUB files</string>
+    <string name="epub_import_title">Import books</string>
+    <string name="epub_select_files">Select PDF, EPUB, HTML or text files</string>
     <string name="epub_selected_files">Selected files:</string>
     <string name="epub_novel_title">Novel title</string>
     <string name="epub_combine_files">Combine all files into one novel</string>
@@ -424,12 +424,6 @@
     <string name="novel_theme_black">Black</string>
     <string name="novel_theme_grey">Grey</string>
     <string name="novel_theme_custom">Custom</string>
-    <string name="novel_font_sans_serif">Sans Serif</string>
-    <string name="novel_font_serif">Serif</string>
-    <string name="novel_font_monospace">Monospace</string>
-    <string name="novel_font_georgia">Georgia</string>
-    <string name="novel_font_times">Times New Roman</string>
-    <string name="novel_font_arial">Arial</string>
     <string name="novel_align_left">Left</string>
     <string name="novel_align_center">Center</string>
     <string name="novel_align_right">Right</string>
@@ -516,6 +510,7 @@
     <!-- Some novel settings -->
     <string name="pref_font_size">Font size</string>
     <string name="pref_font_family">Font family</string>
+    <string name="pref_font_family_summary">OpenDyslexic, Literata, Lora and more, or add your own</string>
     <string name="pref_novel_js_snippets">JavaScript Snippets</string>
     <string name="pref_hide_manga_ui">Hide manga-related UI</string>
     <string name="pref_hide_manga_ui_summary">Hide manga library tab, manga browse tabs, and manga settings.</string>
@@ -1028,9 +1023,40 @@
     <string name="novel_status_bar_element_progress">Progress</string>
     <string name="novel_status_bar_element_battery">Battery</string>
 
+    <!-- App updates -->
+    <string name="update_is_out">Yomeru %1$s is out</string>
+    <string name="update_later">Later</string>
+    <string name="update_tap_to_install">Tap to install</string>
+    <string name="update_download_failed">The update couldn\'t be downloaded</string>
+
     <!-- Account and AI -->
     <string name="pref_category_account">Account and AI</string>
     <string name="pref_account_summary">Sign in, sync, AI access</string>
+    <string name="guide_welcome">Sign in, and your books come back on every new phone. You can also do it later.</string>
+    <string name="guide_start">Or start right away</string>
+    <string name="guide_import_short">PDF, EPUB, HTML or text file</string>
+    <string name="guide_online_short">With extensions, one for every website</string>
+    <string name="guide_before">I used Yomeru before</string>
+    <string name="guide_before_summary">Restore a backup or pick your old folder</string>
+    <string name="storage_own_folder">Yomeru\'s own folder. If you delete the app, Android deletes it too.</string>
+    <string name="storage_change_info">Books and downloads don\'t move along. They stay in the old folder and show up again when you switch back to it.</string>
+    <string name="storage_use_own">Use Yomeru\'s own</string>
+    <string name="guide_title">What do you want to do?</string>
+    <string name="guide_import">Read a book I have</string>
+    <string name="guide_import_summary">Pick a PDF, EPUB, HTML or text file on this phone. Later you find this in Library.</string>
+    <string name="guide_online">Find novels and manga online</string>
+    <string name="guide_online_summary">Add the link of an extension store you trust, install an extension from it, then search. Later you find this in Browse.</string>
+    <string name="guide_safe">Keep my library safe</string>
+    <string name="guide_safe_summary">Sign in, and a new phone gets everything back. Later you find this in More, Account and AI.</string>
+    <string name="guide_ai">Let an AI sort my library</string>
+    <string name="guide_ai_summary">Connect Claude or another AI app. It can\'t delete anything, and you can undo what it changes. Later you find this in More, Account and AI.</string>
+    <string name="guide_website_summary">Every step in detail, on the website</string>
+    <string name="guide_signed_in">You are signed in. Your library syncs whenever you open or leave the app.</string>
+    <string name="guide_no_websites">Want to read online?</string>
+    <string name="guide_no_websites_summary">Install an extension for every website you like. Tap to see them.</string>
+    <string name="extension_stores_empty">You haven\'t added an extension store yet. Tap + and paste the link of one you trust. Yomeru takes the same links as LNReader, Mihon and Tachiyomi.</string>
+    <string name="crash_info">%1$s ran into an unexpected error. To get it fixed, share the log in an issue on GitHub, where everybody can read it. It can contain titles of your books.</string>
+    <string name="restore_only_own">Restore only your own backups. One from somebody else can bring settings and scripts that do harm.</string>
     <string name="cloud_account">Account</string>
     <string name="cloud_not_signed_in">Not signed in</string>
     <string name="cloud_info">Sign in to keep your library, reading places, highlights, settings and imported books in your own cloud. After a new install or on a new phone, sign in again and everything is back. On a new phone, do it before you add books.</string>
@@ -1041,13 +1067,18 @@
     <string name="cloud_waiting">%1$d files wait for Wi-Fi</string>
     <string name="cloud_sync_now">Sync now</string>
     <string name="cloud_sync_now_summary">It also happens whenever you open or leave the app. This button sends books over mobile data too.</string>
-    <string name="cloud_get_library_back">Sign in and get your library back</string>
     <string name="cloud_google">Sign in with Google</string>
     <string name="cloud_google_summary">Pick your account, done. Your library goes into your Google Drive, where Yomeru only sees its own files.</string>
     <string name="cloud_webdav">Sign in with e-mail and password</string>
     <string name="cloud_webdav_summary">For Koofr, where 10 GB are free, Nextcloud, your own server and every other cloud with WebDAV</string>
-    <string name="cloud_webdav_help">Most clouds want an app password here, which you create in their settings, and not the one you log in with. For Koofr the address is right already.</string>
+    <string name="cloud_koofr_help">Koofr keeps your books for free, up to 10 GB. You do this only once:</string>
+    <string name="cloud_koofr_account">1. Make a free account</string>
+    <string name="cloud_koofr_password">2. Create an app password</string>
+    <string name="cloud_koofr_paste">3. Come back and fill in your e-mail and that app password:</string>
+    <string name="cloud_webdav_other">I use another cloud or my own server</string>
+    <string name="cloud_webdav_help">Most clouds want an app password here, which you create in their settings, and not the one you log in with.</string>
     <string name="cloud_webdav_address">WebDAV address</string>
+    <string name="cloud_webdav_http">This address has no https, so everybody in the same network can read your password and your library. Use it only for a server at home.</string>
     <string name="cloud_webdav_user">E-mail or user name</string>
     <string name="cloud_webdav_password">App password</string>
     <string name="ai_access">AI access</string>

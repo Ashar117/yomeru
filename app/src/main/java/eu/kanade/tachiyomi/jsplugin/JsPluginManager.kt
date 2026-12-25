@@ -18,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -171,9 +172,12 @@ class JsPluginManager(
                     }
                 }
 
-                val dedupedPlugins = allPlugins
-                    .groupBy { it.id }
-                    .map { (_, dupes) -> dupes.reduce { newest, cur -> if (compareVersions(cur.version, newest.version) > 0) cur else newest } }
+                isInitialized.first { it }
+                val dedupedPlugins = newestPlugins(
+                    plugins = allPlugins,
+                    installedFrom = _installedPlugins.value.associate { it.plugin.id to it.repositoryUrl },
+                    enabledStores = _repositories.value.filter { it.enabled }.map { it.url }.toSet(),
+                )
                 _availablePlugins.value = dedupedPlugins
 
                 // Save to cache file
@@ -190,20 +194,6 @@ class JsPluginManager(
     }
 
     /**
-     * Compares two dot-separated version strings numerically segment-by-segment, e.g. "1.9" < "1.10".
-     * Non-numeric or missing segments are treated as 0.
-     */
-    private fun compareVersions(a: String, b: String): Int {
-        val segmentsA = a.split(".")
-        val segmentsB = b.split(".")
-        for (i in 0 until maxOf(segmentsA.size, segmentsB.size)) {
-            val diff = (segmentsA.getOrNull(i)?.toIntOrNull() ?: 0) - (segmentsB.getOrNull(i)?.toIntOrNull() ?: 0)
-            if (diff != 0) return diff
-        }
-        return 0
-    }
-
-    /**
      * Fetch plugin list from a repository URL
      */
     private suspend fun fetchPluginList(url: String): List<JsPlugin> = withContext(Dispatchers.IO) {
@@ -217,7 +207,7 @@ class JsPluginManager(
                 resp.body?.string() ?: return@withContext emptyList()
             }
             try {
-                json.decodeFromString<List<JsPlugin>>(body)
+                json.decodeFromString<List<JsPlugin>>(body).filter { it.hasSafeId() }
             } catch (e: kotlinx.serialization.SerializationException) {
                 logcat(LogPriority.WARN) {
                     "Failed to parse $url as JS plugin list: ${e.message}"
@@ -339,6 +329,7 @@ class JsPluginManager(
             val dir = pluginsDir ?: throw Exception("Plugin directory not available")
 
             val plugin = extractPluginInfo(code, pluginId)
+            require(plugin.hasSafeId()) { "Unusable plugin id '${plugin.id}'" }
 
             val existing = _installedPlugins.value.find { it.plugin.id == plugin.id }
             if (existing != null && existing.installedVersion >= plugin.version) {
@@ -786,4 +777,34 @@ class JsPluginManager(
             output.write(bytes)
         }
     }
+}
+
+/**
+ * Keeps the newest version of each plugin. While the store that a plugin was installed from is in
+ * [enabledStores], only that store can update it: plugins aren't signed, so any other store could
+ * replace the code by offering the same id with a higher version.
+ */
+internal fun newestPlugins(
+    plugins: List<JsPlugin>,
+    installedFrom: Map<String, String>,
+    enabledStores: Set<String>,
+): List<JsPlugin> = plugins
+    .filter { installedFrom[it.id] !in enabledStores || installedFrom[it.id] == it.repositoryUrl }
+    .groupBy { it.id }
+    .map { (_, dupes) ->
+        dupes.reduce { newest, cur -> if (compareVersions(cur.version, newest.version) > 0) cur else newest }
+    }
+
+/**
+ * Compares two dot-separated version strings numerically segment-by-segment, e.g. "1.9" < "1.10".
+ * Non-numeric or missing segments are treated as 0.
+ */
+private fun compareVersions(a: String, b: String): Int {
+    val segmentsA = a.split(".")
+    val segmentsB = b.split(".")
+    for (i in 0 until maxOf(segmentsA.size, segmentsB.size)) {
+        val diff = (segmentsA.getOrNull(i)?.toIntOrNull() ?: 0) - (segmentsB.getOrNull(i)?.toIntOrNull() ?: 0)
+        if (diff != 0) return diff
+    }
+    return 0
 }

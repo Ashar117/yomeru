@@ -40,6 +40,9 @@ class NetworkHelper(
         if (preferences.verboseLogging.get()) {
             val httpLoggingInterceptor = HttpLoggingInterceptor().apply {
                 level = HttpLoggingInterceptor.Level.HEADERS
+                // The user may share these logs, and each of these is a login.
+                listOf("Authorization", "Cookie", "Set-Cookie", "auth", "x-goog-api-key").forEach { redactHeader(it) }
+                redactQueryParams("key", "apiKey")
             }
             builder.addNetworkInterceptor(httpLoggingInterceptor)
         }

@@ -7,6 +7,10 @@ import eu.kanade.domain.chapter.interactor.SyncChaptersWithSource
 import eu.kanade.domain.manga.model.toSManga
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import mihon.domain.manga.model.toDomainManga
 import tachiyomi.domain.category.interactor.SetMangaCategories
 import tachiyomi.domain.manga.interactor.GetLibraryManga
@@ -108,7 +112,7 @@ class ImportEpub(
 
                         if (copied) {
                             copiedCount++
-                            if (!deleteConvertedPdf(context, file.uri)) importedUris += file.uri
+                            if (!deleteConverted(context, file.uri)) importedUris += file.uri
                         }
                     }
 
@@ -171,7 +175,7 @@ class ImportEpub(
 
                         if (copied) {
                             importedNovelUrls.add(novelFolderName)
-                            if (!deleteConvertedPdf(context, file.uri)) importedUris += file.uri
+                            if (!deleteConverted(context, file.uri)) importedUris += file.uri
 
                             file.coverUri?.let {
                                 copyCoverToNovelDir(context, novelDir, it)
@@ -212,8 +216,8 @@ class ImportEpub(
         )
     }
 
-    /** A PDF arrives as an EPUB made in our cache, so it is ours to clear and no original to offer for deletion. */
-    private fun deleteConvertedPdf(context: Context, uri: Uri): Boolean {
+    /** All but EPUBs arrive as one made in our cache, so it is ours to clear and no original to offer for deletion. */
+    private fun deleteConverted(context: Context, uri: Uri): Boolean {
         val file = File(uri.path.orEmpty())
         return uri.scheme == "file" && file.parentFile == context.cacheDir && file.delete()
     }
@@ -275,10 +279,6 @@ class ImportEpub(
         }
 
         return errors
-    }
-
-    private fun sanitizeFileName(name: String): String {
-        return name.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(200)
     }
 
     private fun createUniqueFolderName(baseName: String): String {
@@ -376,18 +376,7 @@ class ImportEpub(
         if (author.isNullOrBlank() && description.isNullOrBlank() && genres.isEmpty()) return
 
         val detailsFile = novelDir.createFile("details.json") ?: return
-        val payload = buildString {
-            append("{")
-            append("\"title\":\"${title.replace("\"", "\\\"")}\"")
-            if (!author.isNullOrBlank()) append(",\"author\":\"${author.replace("\"", "\\\"")}\"")
-            if (!description.isNullOrBlank()) {
-                append(",\"description\":\"${description.replace("\"", "\\\"").replace("\n", "\\n")}\"")
-            }
-            if (genres.isNotEmpty()) {
-                append(",\"genre\":[${genres.joinToString(",") { "\"${it.replace("\"", "\\\"")}\"" }}]")
-            }
-            append("}")
-        }
+        val payload = detailsJson(title, author, description, genres)
         detailsFile.openOutputStream().use { it.write(payload.toByteArray()) }
     }
 
@@ -418,3 +407,14 @@ class ImportEpub(
         return true
     }
 }
+
+/** Only dots would mean the folder around all books. */
+internal fun sanitizeFileName(name: String): String =
+    name.replace(Regex("^\\.+\$|[\\\\/:*?\"<>|]"), "_").take(200)
+
+internal fun detailsJson(title: String, author: String?, description: String?, genres: List<String>) = buildJsonObject {
+    put("title", title)
+    if (!author.isNullOrBlank()) put("author", author)
+    if (!description.isNullOrBlank()) put("description", description)
+    if (genres.isNotEmpty()) put("genre", JsonArray(genres.map(::JsonPrimitive)))
+}.toString()

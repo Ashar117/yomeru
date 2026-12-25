@@ -40,10 +40,8 @@ import tachiyomi.source.local.io.Format
 import tachiyomi.source.local.io.LocalNovelSourceFileSystem
 import tachiyomi.source.local.metadata.fillMetadata
 import uy.kohesive.injekt.injectLazy
-import java.io.ByteArrayInputStream
+import java.io.File
 import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import java.nio.charset.StandardCharsets
 import kotlin.time.Duration.Companion.days
 import tachiyomi.domain.source.model.Source as DomainSource
@@ -373,31 +371,10 @@ class LocalNovelSource : CatalogueSource, UnmeteredSource {
     private fun extractCoverFromOpenEpub(epub: EpubReader, manga: SManga, force: Boolean): Boolean {
         if (!force && coverManager.find(manga.url) != null) return true
         val cover = epub.getCoverImage() ?: return false
-        return when {
-            cover.startsWith("http://") || cover.startsWith("https://") -> {
-                val bytes = downloadCoverBytes(cover) ?: return false
-                logcat(LogPriority.INFO) { "LocalNovelSource: Downloaded external cover $cover" }
-                coverManager.update(manga, ByteArrayInputStream(bytes))
-                true
-            }
-            else -> {
-                val stream = epub.getInputStream(cover) ?: return false
-                logcat(LogPriority.INFO) { "LocalNovelSource: Extracted embedded cover $cover" }
-                stream.use { coverManager.update(manga, it) }
-                true
-            }
-        }
-    }
-
-    private fun downloadCoverBytes(url: String): ByteArray? {
-        return try {
-            val connection = URL(url).openConnection() as HttpURLConnection
-            connection.connectTimeout = 10_000
-            connection.readTimeout = 10_000
-            connection.inputStream.use { it.readBytes() }
-        } catch (_: Exception) {
-            null
-        }
+        val stream = epub.getInputStream(cover) ?: return false
+        logcat(LogPriority.INFO) { "LocalNovelSource: Extracted embedded cover $cover" }
+        stream.use { coverManager.update(manga, it) }
+        return true
     }
 
     // Filters
@@ -556,7 +533,7 @@ class LocalNovelSource : CatalogueSource, UnmeteredSource {
     fun getLocalSourceDir(): android.net.Uri? = fileSystem.getBaseDirectory()?.uri
 
     fun deleteNovelDirectory(mangaUrl: String): Boolean =
-        fileSystem.getNovelDirectory(mangaUrl)?.delete() == true
+        isInside(mangaUrl) && fileSystem.getNovelDirectory(mangaUrl)?.delete() == true
 
     fun findCoverUri(mangaUrl: String): String? =
         coverManager.find(mangaUrl)?.uri?.toString()
@@ -566,6 +543,12 @@ class LocalNovelSource : CatalogueSource, UnmeteredSource {
         const val HELP_URL = "https://tsundoku-otaku.github.io/docs/guides/local-source/novels"
 
         private val LATEST_THRESHOLD = 7.days.inWholeMilliseconds
+
+        /** Whether the address, which can come from the backup of a stranger, stays inside the folder of local books. */
+        fun isInside(url: String): Boolean {
+            val path = File(url).normalize().path.split('/').filter { it.isNotEmpty() }
+            return path.isNotEmpty() && ".." !in path
+        }
 
         private val SUPPORTED_EXTENSIONS = setOf(
             "txt", "text", // Plain text

@@ -86,9 +86,65 @@ class BookTest {
     }
 
     @Test
+    fun followsTheFilesOwnTableOfContents() {
+        // A printed list of chapters, a page for the volume, and a chapter that starts in the middle of a page.
+        val lines = listOf(
+            line(1, 100, "Contents", 250, 330, 18f),
+            line(1, 200, "Book One", 72, 140),
+            line(1, 230, "Chapter Twelve", 72, 160),
+            line(1, 260, "The Ferry", 72, 130),
+            line(1, 290, "Chapter Thirteen", 72, 165),
+            line(1, 320, "Acknowledgments", 72, 170),
+            line(3, 94, "Book One", 250, 340, 18f),
+            line(3, 130, "The river had no name yet.", 72, 230),
+            line(4, 121, "Chapter Twelve", 240, 350, 18f),
+            line(4, 160, "IT RAINED ON THE DAY THE ferry left, and", 72),
+            line(4, 175, "nobody waved.", 72, 160),
+            line(4, 300, "Chapter Thirteen", 240, 350, 18f),
+            line(4, 340, "The far bank was empty.", 72, 230),
+            line(5, 121, "Acknowledgments", 240, 350, 18f),
+            line(5, 160, "Thanks to the ferryman.", 72, 210),
+        )
+        val chapters = listOf("Book One", "Chapter Twelve", "Chapter Thirteen", "Acknowledgments")
+        fun marks(vararg places: Pair<Int, Float>) = chapters.zip(places) { title, (page, y) -> Mark(title, page, y) }
+
+        val marked = reflow(lines, emptyList(), "The River", marks(2 to 0f, 4 to 0f, 4 to 280f, 5 to 0f))
+        assertEquals(listOf("The River") + chapters, marked.map { it.title })
+        assertEquals(listOf("<p>IT RAINED ON THE DAY THE ferry left, and nobody waved.</p>"), marked[2].html)
+        assertEquals(listOf("<p>The far bank was empty.</p>"), marked[3].html)
+
+        // Without such a list, or with one that knows too little, the printed titles have to do.
+        for (few in listOf(emptyList(), marks(2 to 0f))) {
+            val guessed = reflow(lines, emptyList(), "The River", few)
+            assertEquals(listOf("Contents") + chapters, guessed.map { it.title })
+            assertEquals(marked.drop(1).map { it.html }, guessed.drop(1).map { it.html })
+        }
+
+        // A volume right above its first chapter is no list.
+        val volume = listOf(
+            line(1, 100, "The road was long.", 72, 180),
+            line(2, 100, "Volume 2", 240, 350, 18f),
+            line(3, 100, "Chapter 9", 240, 350, 18f),
+            line(3, 160, "The road was short.", 72, 180),
+        )
+        assertEquals(listOf("Roads", "Volume 2", "Chapter 9"), reflow(volume, emptyList(), "Roads").map { it.title })
+
+        // A volume and its first chapter in one place, and a title that is only a picture.
+        val joined =
+            reflow(
+                lines,
+                listOf(2),
+                "The River",
+                listOf(Mark("Volume 1", 2, 0f), Mark("Start", 2, 0f), Mark("Twelve", 4, 0f), Mark("Far", 4, 280f)),
+            )
+        assertEquals(listOf("The River", "Volume 1 Start", "Twelve", "Far"), joined.map { it.title })
+        assertEquals("<p><img src=\"p2.jpg\" alt=\"Illustration\"/></p>", joined[1].html[0])
+    }
+
+    @Test
     fun writesAnEpubThatHoldsTogether() {
         val out = ByteArrayOutputStream()
-        writeEpub(out, "Cats & Dogs", null, "en", chapters, listOf(3)) { byteArrayOf(it.toByte()) }
+        writeEpub(out, "Cats & Dogs", null, "en", chapters, listOf(1, 3)) { byteArrayOf(it.toByte()) }
         val files = LinkedHashMap<String, ByteArray>()
         ZipInputStream(ByteArrayInputStream(out.toByteArray())).use { zip ->
             generateSequence { zip.nextEntry }.forEach {

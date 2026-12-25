@@ -17,8 +17,8 @@ before(async () => {
 
 after(() => relay.dispose());
 
-/** A phone that answers every question with what it was asked. */
-async function phone(phoneKey = key) {
+/** A phone that answers every question with what it was asked, and with [padding] letters more. */
+async function phone(phoneKey = key, padding = 0) {
   const socket = new WebSocket(url.replace("http", "ws") + "/phone", { headers: { Authorization: `Bearer ${phoneKey}` } });
   const closed = new Promise((resolve) => socket.addEventListener("close", resolve));
   socket.addEventListener("message", ({ data }) => {
@@ -27,6 +27,7 @@ async function phone(phoneKey = key) {
     if (message.method === "sleep") return;
     if (message.id === undefined) return socket.send(JSON.stringify({ id, status: 202 }));
     const result = { method, asked: message.method, name: headers["mcp-name"], cookie: headers.cookie };
+    if (padding) result.padding = "x".repeat(padding);
     socket.send(JSON.stringify({ id, status: 200, body: JSON.stringify({ jsonrpc: "2.0", id: message.id, result }) }));
   });
   await new Promise((resolve, reject) => {
@@ -81,4 +82,36 @@ test("the newest phone wins, and other keys lead nowhere", async () => {
   assert.equal((await fetch(url + "/mcp/short", { method: "POST" })).status, 404);
   assert.equal((await fetch(url + link, { method: "POST", body: "x".repeat(1_000_001) })).status, 413);
   assert.match(await (await fetch(url)).text(), new RegExp(url));
+});
+
+test("strangers can't fill the memory or the storage", async () => {
+  // 30 MB without saying so before. It has to answer long before everything is there.
+  let parts = 0;
+  const body = new ReadableStream({
+    async pull(controller) {
+      if (++parts > 300) return controller.close();
+      controller.enqueue(new Uint8Array(100_000));
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    },
+  });
+  assert.equal((await fetch(url + link, { method: "POST", body, duplex: "half" })).status, 413);
+  assert.ok(parts < 300);
+
+  const list = (version) => ask({ id: 1, method: "tools/list" }, { "Mcp-Protocol-Version": version });
+  const big = await phone(key, 200_000);
+  assert.equal((await list("big")).status, 200);
+  big.socket.close();
+  await big.closed;
+  assert.equal((await list("big")).status, 503);
+
+  const { socket, closed } = await phone();
+  for (let i = 0; i <= 25; i++) assert.equal((await list(`v${i}`)).status, 200);
+  const asked = Array.from({ length: 40 }, (_, id) => ask({ id, method: "sleep" }).then((answer) => answer.status));
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  socket.close();
+  await closed;
+  assert.equal((await Promise.all(asked)).filter((status) => status === 429).length, 8);
+  const kept = await Promise.all(Array.from({ length: 26 }, (_, i) => list(`v${i}`).then((answer) => answer.status === 200)));
+  assert.ok(kept.filter(Boolean).length <= 20);
+  assert.equal(kept.at(-1), true);
 });

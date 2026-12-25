@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.backup.restore.restorers
 
+import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import eu.kanade.tachiyomi.data.backup.models.BackupExtensionStore
 import tachiyomi.data.Database
 import uy.kohesive.injekt.Injekt
@@ -12,6 +13,8 @@ class ExtensionStoreRestorer(
     suspend operator fun invoke(
         backupStore: BackupExtensionStore,
     ) {
+        // A backup must not swap the key of a store the user trusts already.
+        if (database.extension_storeQueries.get(backupStore.indexUrl).awaitAsOneOrNull() != null) return
         database.extension_storeQueries.upsert(
             indexUrl = backupStore.indexUrl,
             name = backupStore.name,

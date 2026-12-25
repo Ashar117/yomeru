@@ -68,7 +68,7 @@ class LNReaderImportJob(private val context: Context, workerParams: WorkerParame
             }
 
             Result.success()
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             if (e is CancellationException) {
                 notifier.showRestoreError(context.stringResource(MR.strings.restoring_backup_canceled))
                 Result.success()

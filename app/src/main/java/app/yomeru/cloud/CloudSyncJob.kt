@@ -18,6 +18,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.connectivityManager
@@ -58,7 +59,9 @@ class CloudSyncJob(private val context: Context, workerParams: WorkerParameters)
         return try {
             // On mobile data only if somebody asks for it, because books and manga can be big.
             val waiting = account.sync(isManual || !context.connectivityManager.isActiveNetworkMetered) { step ->
-                notification.setContentText(step)
+                // It is the number of the file and then its name.
+                val hidesNames = Injekt.get<SecurityPreferences>().hideNotificationContent.get()
+                notification.setContentText(if (hidesNames) step.substringBefore(' ') else step)
                 // Only this takes long enough to tell about it and to keep Android from stopping it.
                 if (isForeground) {
                     context.notify(Notifications.ID_CLOUD_SYNC_PROGRESS, notification.build())
@@ -71,7 +74,8 @@ class CloudSyncJob(private val context: Context, workerParams: WorkerParameters)
             Result.success()
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // Whatever is in the cloud, it must not take the app down every time it starts.
             logcat(LogPriority.ERROR, e) { "Sync failed" }
             val canPass = e is IOException && e !is SignInNeededException
             if (canPass && !isManual && runAttemptCount < MAX_RETRIES) return Result.retry()

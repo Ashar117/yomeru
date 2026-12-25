@@ -50,8 +50,30 @@ class EpubReaderNormalizeTocTest {
 
     @Test
     fun `bare label with trailing punctuation still counts as a subsection`() {
-        val result = normalizeFlat("Prologue", "Chapter 3.", "Chapter 4:")
-        assertEquals(listOf("Prologue", "Prologue - Chapter 3.", "Prologue - Chapter 4:"), result)
+        val result = normalizeFlat("The Awakening", "Part 3.", "Part 4:")
+        assertEquals(listOf("The Awakening", "The Awakening - Part 3.", "The Awakening - Part 4:"), result)
+    }
+
+    @Test
+    fun `chapters after a prologue keep their own names`() {
+        val titles = listOf("Prologue", "Chapter 1", "CHAPTER II.", "Volume 2", "Ch. 3", "Epilogue")
+        assertEquals(titles, normalizeFlat(*titles.toTypedArray()))
+    }
+
+    @Test
+    fun `chapters that start again in every volume carry its title`() {
+        val result = normalizeFlat("Cover", "Volume 1", "Chapter 1", "Chapter 2", "Volume 2", "Chapter 1")
+        assertEquals(
+            listOf(
+                "Cover",
+                "Volume 1",
+                "Volume 1 - Chapter 1",
+                "Volume 1 - Chapter 2",
+                "Volume 2",
+                "Volume 2 - Chapter 1",
+            ),
+            result,
+        )
     }
 
     @Test

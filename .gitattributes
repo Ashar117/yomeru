@@ -18,6 +18,7 @@
 *.zip binary
 *.7z binary
 *.ttf binary
+*.otf binary
 *.eot binary
 *.woff binary
 *.pyc binary

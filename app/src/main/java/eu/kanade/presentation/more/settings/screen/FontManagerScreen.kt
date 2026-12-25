@@ -58,7 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,6 +75,8 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mihon.core.viewmodel.StateViewModel
+import tachiyomi.i18n.novel.TDMR
+import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -113,7 +115,7 @@ class FontManagerScreen : Screen {
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text("Font Manager") },
+                    title = { Text(stringResource(TDMR.strings.pref_font_family)) },
                     navigationIcon = {
                         IconButton(onClick = { navigator.pop() }) {
                             Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
@@ -147,19 +149,10 @@ class FontManagerScreen : Screen {
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues),
-                    contentPadding = PaddingValues(16.dp),
+                    // The button must not cover the last font.
+                    contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    // System Fonts Section
-                    item {
-                        Text(
-                            text = "System Fonts",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(vertical = 8.dp),
-                        )
-                    }
-
                     items(state.systemFonts) { font ->
                         FontItem(
                             fontInfo = font,
@@ -371,6 +364,7 @@ private fun FontItem(
     onClick: () -> Unit,
     onDelete: (() -> Unit)?,
 ) {
+    val fontFamily = remember(fontInfo.path) { FontFamily(Injekt.get<FontManager>().getTypeface(fontInfo.path)) }
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -393,14 +387,14 @@ private fun FontItem(
                 Text(
                     text = fontInfo.name,
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
+                    fontFamily = fontFamily,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = if (fontInfo.isCustom) "Custom Font" else "System Font",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontStyle = FontStyle.Italic,
+                    text = "The quick brown fox jumps over the lazy dog.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontFamily = fontFamily,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

@@ -5,6 +5,8 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
@@ -32,6 +34,9 @@ class RelayClient(
 
     @Serializable
     private class Reply(val id: String, val status: Int, val body: String?)
+
+    /** As many at once as over the Wi-Fi, the others wait. */
+    private val places = Semaphore(16)
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
@@ -75,7 +80,7 @@ class RelayClient(
                         // Whatever is behind that address, it must not take the app down.
                         val question =
                             runCatching { format.decodeFromString<Question>(text) }.getOrNull() ?: return@launch
-                        val answer = onRequest(question.method, question.headers, question.body)
+                        val answer = places.withPermit { onRequest(question.method, question.headers, question.body) }
                         webSocket.send(Json.encodeToString(Reply(question.id, answer.status, answer.body)))
                     }
                 }
