@@ -16,6 +16,8 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import androidx.work.Configuration
+import androidx.work.WorkManager
 import app.yomeru.ai.AiAccessService
 import app.yomeru.cloud.CloudSyncJob
 import coil3.ImageLoader
@@ -78,13 +80,19 @@ import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import java.security.Security
 
-class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factory {
+class App :
+    Application(),
+    DefaultLifecycleObserver,
+    SingletonImageLoader.Factory,
+    Configuration.Provider {
 
     private val basePreferences: BasePreferences by injectLazy()
     private val privacyPreferences: PrivacyPreferences by injectLazy()
     private val networkPreferences: NetworkPreferences by injectLazy()
 
     private val disableIncognitoReceiver = DisableIncognitoReceiver()
+
+    override val workManagerConfiguration = Configuration.Builder().build()
 
     @SuppressLint("LaunchActivityFromNotification")
     override fun onCreate() {
@@ -125,6 +133,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         Injekt.importModule(PreferenceModule(this))
         Injekt.importModule(AppModule(this))
         Injekt.importModule(DomainModule())
+
+        // It starts the jobs that are due at once, and without the modules they fail for good. So the manifest keeps it from
+        // starting before this.
+        if (isMainProcess) WorkManager.getInstance(this)
 
         // Asynchronously init expensive components for a faster cold start. Must run after all
         // modules are imported
