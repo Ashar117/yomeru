@@ -16,8 +16,11 @@ import app.yomeru.cloud.orFail
 import app.yomeru.cloud.ownFolders
 import app.yomeru.cloud.save
 import app.yomeru.cloud.showNewFile
+import eu.kanade.tachiyomi.data.backup.BackupNotifier
 import eu.kanade.tachiyomi.data.backup.create.BackupCreator
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
+import eu.kanade.tachiyomi.data.backup.restore.BackupRestorer
+import eu.kanade.tachiyomi.data.backup.restore.RestoreOptions
 import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.extension.util.ExtensionLoader
@@ -134,7 +137,9 @@ class Everything(private val context: Application, private val isMove: Boolean) 
                 when {
                     path == LIBRARY -> withTemporaryFile { library ->
                         library.outputStream().use { zip.copyTo(it) }
-                        AppLibrary(context).restore(library)
+                        // A full backup may be from anybody.
+                        BackupRestorer(context, BackupNotifier(context), isSync = isMove)
+                            .restore(Uri.fromFile(library), RestoreOptions())
                     }
                     isMove && path.startsWith(EXTENSIONS) -> withTemporaryFile { extension ->
                         extension.outputStream().use { zip.copyTo(it) }

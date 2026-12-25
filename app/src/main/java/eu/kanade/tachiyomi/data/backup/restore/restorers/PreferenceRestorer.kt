@@ -42,7 +42,7 @@ class PreferenceRestorer(
         val kept = buildSet {
             // The app asks for the fingerprint before these change, and a backup must not be a way around that.
             if (security.useAuthenticator.get()) addAll(listOf(security.useAuthenticator, security.lockAppAfter))
-            // Whoever made a backup file knows the AI link in it, so only the own cloud may bring one.
+            // Whoever made a backup file knows the AI link in it, so only the own cloud or old phone may bring one.
             if (!isSync) addAll(listOf(ai.phoneKey, ai.relay))
         }.map { it.key() }
         restorePreferences(

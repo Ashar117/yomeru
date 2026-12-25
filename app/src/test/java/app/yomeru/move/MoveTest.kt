@@ -120,6 +120,7 @@ class MoveTest {
             // Never out into the internet
             code.copy(hosts = listOf("8.8.8.8")).toString(),
             code.copy(hosts = listOf("example.org")).toString(),
+            code.copy(hosts = listOf("10.0.0.256")).toString(),
             code.copy(port = 70000).toString(),
         ).forEach { assertNull(MoveCode.parse(it), it) }
         assertEquals(

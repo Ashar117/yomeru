@@ -18,9 +18,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -31,6 +35,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -39,6 +44,7 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.authenticate
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -111,12 +117,22 @@ class OldPhoneScreen : Screen() {
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
         val context = LocalContext.current
+        val title = stringResource(TDMR.strings.move_old)
+
+        // The logins go along, and somebody who only borrows the phone must not get them.
+        var isOwner by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            if (!isOwner) isOwner = (context as FragmentActivity).authenticate(title, subtitle = null)
+            if (!isOwner) navigator.pop()
+        }
+        if (!isOwner) return
+
         val viewModel = viewModel<OldPhoneViewModel>()
         val state by viewModel.state.collectAsState()
 
         KeepScreenOn()
         Scaffold(
-            topBar = { AppBar(title = stringResource(TDMR.strings.move_old), navigateUp = navigator::pop) },
+            topBar = { AppBar(title = title, navigateUp = navigator::pop) },
         ) { contentPadding ->
             Column(
                 modifier = Modifier

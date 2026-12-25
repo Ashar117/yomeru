@@ -12,7 +12,10 @@ data class MoveCode(val hosts: List<String>, val port: Int, val certificate: Str
 
     companion object {
         private const val START = "yomeru-move-1"
-        private val number = Regex("""\d{1,3}(\.\d{1,3}){3}""")
+
+        // Anything else that looks like it would be asked for in the internet.
+        private const val BYTE = """(25[0-5]|2[0-4]\d|1?\d?\d)"""
+        private val number = Regex("""$BYTE(\.$BYTE){3}""")
 
         /** Null for every other code. */
         fun parse(text: String): MoveCode? {
