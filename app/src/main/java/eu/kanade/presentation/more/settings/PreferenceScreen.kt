@@ -8,13 +8,21 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
+import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
 import eu.kanade.presentation.more.settings.widget.PreferenceGroupHeader
 import kotlinx.coroutines.delay
+import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+import tachiyomi.presentation.core.i18n.pluralStringResource
+import tachiyomi.presentation.core.util.collectAsState
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -28,11 +36,15 @@ fun PreferenceScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
+    val expertOptions by remember { Injekt.get<BasePreferences>().expertOptions }.collectAsState()
+    val visibleItems = if (expertOptions) items else items.withoutExpertOptions()
+    val hiddenOptions = items.countOptions() - visibleItems.countOptions()
+
     val state = rememberLazyListState()
     val highlightKey = SearchableSettings.highlightKey
     if (highlightKey != null) {
         LaunchedEffect(Unit) {
-            val i = items.findHighlightedIndex(highlightKey)
+            val i = visibleItems.findHighlightedIndex(highlightKey)
             if (i >= 0) {
                 delay(0.5.seconds)
                 state.animateScrollToItem(i)
@@ -46,7 +58,7 @@ fun PreferenceScreen(
         state = state,
         contentPadding = contentPadding,
     ) {
-        items.fastForEachIndexed { i, preference ->
+        visibleItems.fastForEachIndexed { i, preference ->
             when (preference) {
                 // Create Preference Group
                 is Preference.PreferenceGroup -> {
@@ -64,7 +76,7 @@ fun PreferenceScreen(
                         )
                     }
                     item {
-                        if (i < items.lastIndex) {
+                        if (i < visibleItems.lastIndex) {
                             Spacer(modifier = Modifier.height(12.dp))
                         }
                     }
@@ -77,6 +89,14 @@ fun PreferenceScreen(
                         highlightKey = highlightKey,
                     )
                 }
+            }
+        }
+
+        if (hiddenOptions > 0) {
+            item {
+                ShowExpertOptionsWidget(
+                    text = pluralStringResource(TDMR.plurals.expert_options_show, hiddenOptions, hiddenOptions),
+                )
             }
         }
     }

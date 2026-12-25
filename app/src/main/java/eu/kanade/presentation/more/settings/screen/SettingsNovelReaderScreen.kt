@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import tachiyomi.i18n.MR
@@ -32,6 +33,7 @@ object SettingsNovelReaderScreen : SearchableSettings {
             readerPref.novelMarginRight,
             readerPref.novelMarginTop,
             readerPref.novelMarginBottom,
+            readerPref.novelPagedMode,
             readerPref.novelAutoLoadNextChapterAt,
             readerPref.novelSourceCssPriority,
             readerPref.novelTtsSpeed,
@@ -73,6 +75,7 @@ object SettingsNovelReaderScreen : SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.novelStatusBarEnabled,
                     title = stringResource(TDMR.strings.pref_novel_status_bar),
+                    subtitle = stringResource(TDMR.strings.pref_novel_status_bar_summary),
                 ),
             )
             if (enabled) {
@@ -84,6 +87,7 @@ object SettingsNovelReaderScreen : SearchableSettings {
                             "top" to stringResource(TDMR.strings.novel_status_bar_position_top),
                         ),
                         title = stringResource(TDMR.strings.pref_novel_status_bar_position),
+                        isExpert = true,
                     ),
                 )
                 add(
@@ -94,18 +98,21 @@ object SettingsNovelReaderScreen : SearchableSettings {
                             "medium" to stringResource(TDMR.strings.novel_status_bar_size_medium),
                         ),
                         title = stringResource(TDMR.strings.pref_novel_status_bar_size),
+                        isExpert = true,
                     ),
                 )
                 add(
                     Preference.PreferenceItem.SwitchPreference(
                         preference = readerPreferences.novelStatusBarShowChapterNumber,
                         title = stringResource(TDMR.strings.pref_novel_status_bar_show_chapter_number),
+                        isExpert = true,
                     ),
                 )
                 add(
                     Preference.PreferenceItem.SwitchPreference(
                         preference = readerPreferences.novelStatusBarShowChapterTitle,
                         title = stringResource(TDMR.strings.pref_novel_status_bar_show_chapter_title),
+                        isExpert = true,
                     ),
                 )
                 add(
@@ -113,6 +120,7 @@ object SettingsNovelReaderScreen : SearchableSettings {
                         preference = readerPreferences.novelStatusBarShowCharging,
                         title = stringResource(TDMR.strings.pref_novel_status_bar_show_charging),
                         subtitle = stringResource(TDMR.strings.pref_novel_status_bar_show_charging_summary),
+                        isExpert = true,
                     ),
                 )
                 add(
@@ -156,6 +164,7 @@ object SettingsNovelReaderScreen : SearchableSettings {
                         "webview" to "WebView",
                     ).toMap(),
                     title = "Rendering mode",
+                    isExpert = true,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.fullscreen,
@@ -164,6 +173,7 @@ object SettingsNovelReaderScreen : SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.novelShowProgressSlider,
                     title = "Show progress slider",
+                    isExpert = true,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.novelKeepScreenOn,
@@ -172,6 +182,7 @@ object SettingsNovelReaderScreen : SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.novelCustomBrightness,
                     title = "Custom brightness",
+                    isExpert = true,
                 ),
             ),
         )
@@ -225,11 +236,13 @@ object SettingsNovelReaderScreen : SearchableSettings {
                     preference = readerPreferences.novelForceTextLowercase,
                     title = "Force lowercase",
                     subtitle = "Convert all text to lowercase",
+                    isExpert = true,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.novelUseOriginalFonts,
                     title = "Use original fonts (WebView only)",
                     subtitle = "Preserve fonts from the source website",
+                    isExpert = true,
                 ),
             ),
         )
@@ -237,6 +250,10 @@ object SettingsNovelReaderScreen : SearchableSettings {
 
     @Composable
     private fun getNavigationGroup(readerPreferences: ReaderPreferences): Preference.PreferenceGroup {
+        val expertOptions = remember { Injekt.get<BasePreferences>().expertOptions }
+        val isPaged = readerPreferences.novelPagedMode.collectAsState().value &&
+            readerPreferences.novelRenderingMode.collectAsState().value == "webview"
+
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_reader_navigation),
             // This screen is a global default with no per-series rendering-mode context (see the
@@ -248,14 +265,34 @@ object SettingsNovelReaderScreen : SearchableSettings {
                     preference = readerPreferences.novelVolumeKeysScroll,
                     title = stringResource(TDMR.strings.pref_novel_volume_keys_scroll),
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.novelTapToScroll,
+                Preference.PreferenceItem.ListPreference(
+                    preference = readerPreferences.navigationModeNovel,
+                    entries = ReaderPreferences.TapZones
+                        .mapIndexed { index, it -> index to stringResource(it) }
+                        .drop(1)
+                        .toMap(),
                     title = stringResource(TDMR.strings.pref_novel_tap_to_scroll),
+                    // 0 is the L shape too, and in the zones that only the reader offers a tap doesn't scroll
+                    subtitleProvider = { zones, entries ->
+                        entries[zones.coerceAtLeast(1)] ?: entries[ReaderPreferences.TAPZONE_DISABLED_INDEX]
+                    },
+                ),
+                Preference.PreferenceItem.BasicListPreference(
+                    value = isPaged.toString(),
+                    entries = mapOf(
+                        "false" to stringResource(TDMR.strings.novel_scrolling),
+                        "true" to stringResource(TDMR.strings.novel_pages),
+                    ),
+                    title = stringResource(TDMR.strings.pref_novel_scrolling_or_pages),
+                    onValueChanged = {
+                        readerPreferences.setNovelPaged(it.toBoolean(), keepRenderer = expertOptions.get())
+                    },
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.novelSwipeNavigation,
                     title = "Swipe navigation",
                     subtitle = "Swipe left/right to change chapters",
+                    isExpert = true,
                 ),
             ),
         )
@@ -297,6 +334,7 @@ object SettingsNovelReaderScreen : SearchableSettings {
                     value = (paragraphIndent * 10).toInt(),
                     valueRange = 0..50,
                     title = "Paragraph indent",
+                    isExpert = true,
                     valueString = "${paragraphIndent}em",
                     onValueChanged = { readerPreferences.novelParagraphIndent.set(it / 10f) },
                 ),
@@ -304,6 +342,7 @@ object SettingsNovelReaderScreen : SearchableSettings {
                     value = (paragraphSpacing * 10).toInt(),
                     valueRange = 0..30,
                     title = "Paragraph spacing",
+                    isExpert = true,
                     valueString = "${paragraphSpacing}em",
                     onValueChanged = { readerPreferences.novelParagraphSpacing.set(it / 10f) },
                 ),
@@ -325,6 +364,7 @@ object SettingsNovelReaderScreen : SearchableSettings {
                     value = marginTop,
                     valueRange = 0..64,
                     title = "Margin top",
+                    isExpert = true,
                     valueString = "${marginTop}dp",
                     onValueChanged = { readerPreferences.novelMarginTop.set(it) },
                 ),
@@ -332,6 +372,7 @@ object SettingsNovelReaderScreen : SearchableSettings {
                     value = marginBottom,
                     valueRange = 0..64,
                     title = "Margin bottom",
+                    isExpert = true,
                     valueString = "${marginBottom}dp",
                     onValueChanged = { readerPreferences.novelMarginBottom.set(it) },
                 ),
@@ -348,6 +389,7 @@ object SettingsNovelReaderScreen : SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = "Content",
+            isExpert = true,
             // This screen is a global default with no per-series rendering-mode context (unlike
             // the per-series reader settings, which correctly gate on renderingMode == "webview"),
             // and paged mode only ever applies to WebView-rendered novels - so Infinite scroll /
@@ -359,13 +401,6 @@ object SettingsNovelReaderScreen : SearchableSettings {
                         preference = readerPreferences.novelInfiniteScroll,
                         title = "Infinite scroll",
                         subtitle = "Load next chapter automatically while scrolling (non-paged reading only)",
-                    ),
-                )
-                add(
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = readerPreferences.novelPagedMode,
-                        title = "Paged mode (WebView only, experimental)",
-                        subtitle = "Swipe/tap turns a page instead of scrolling; chapter changes only past the first/last page",
                     ),
                 )
                 if (pagedModeEnabled) {
@@ -457,12 +492,12 @@ object SettingsNovelReaderScreen : SearchableSettings {
         val ttsPitch = readerPreferences.novelTtsPitch.collectAsState().value
 
         return Preference.PreferenceGroup(
-            title = "Text-to-Speech",
+            title = stringResource(TDMR.strings.pref_novel_tts_section),
             preferenceItems = listOf(
                 Preference.PreferenceItem.SliderPreference(
                     value = (ttsSpeed * 10).toInt(),
                     valueRange = 1..30,
-                    title = "TTS speed",
+                    title = stringResource(TDMR.strings.pref_novel_tts_speed),
                     valueString = "${ttsSpeed}x",
                     onValueChanged = { readerPreferences.novelTtsSpeed.set(it / 10f) },
                 ),
@@ -470,6 +505,7 @@ object SettingsNovelReaderScreen : SearchableSettings {
                     value = (ttsPitch * 10).toInt(),
                     valueRange = 1..30,
                     title = "TTS pitch",
+                    isExpert = true,
                     valueString = "${ttsPitch}x",
                     onValueChanged = { readerPreferences.novelTtsPitch.set(it / 10f) },
                 ),
@@ -477,6 +513,7 @@ object SettingsNovelReaderScreen : SearchableSettings {
                     preference = readerPreferences.novelTtsAutoNextChapter,
                     title = "TTS auto-next chapter",
                     subtitle = "Automatically continue to next chapter when TTS finishes",
+                    isExpert = true,
                 ),
             ),
         )

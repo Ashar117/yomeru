@@ -149,6 +149,7 @@ object SettingsNovelDownloadScreen : SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(TDMR.strings.pref_novel_request_throttling_category),
+            isExpert = true,
             preferenceItems = listOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = prefs.enableRequestThrottling(),
@@ -199,6 +200,7 @@ object SettingsNovelDownloadScreen : SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_downloads),
+            isExpert = true,
             preferenceItems = listOf(
                 Preference.PreferenceItem.SliderPreference(
                     value = parallelDownloads,
@@ -256,6 +258,7 @@ object SettingsNovelDownloadScreen : SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(TDMR.strings.pref_category_novel_images),
+            isExpert = true,
             preferenceItems = listOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = prefs.downloadChapterImages(),
@@ -292,6 +295,7 @@ object SettingsNovelDownloadScreen : SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_library_update),
+            isExpert = true,
             preferenceItems = listOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = prefs.enableUpdateStaggering(),
@@ -316,6 +320,7 @@ object SettingsNovelDownloadScreen : SearchableSettings {
     ): Preference.PreferenceGroup {
         return Preference.PreferenceGroup(
             title = stringResource(TDMR.strings.pref_novel_mass_import_category),
+            isExpert = true,
             preferenceItems = listOf(
                 Preference.PreferenceItem.SliderPreference(
                     value = prefs.parallelMassImport().collectAsState().value,
@@ -353,6 +358,7 @@ object SettingsNovelDownloadScreen : SearchableSettings {
         }
         return Preference.PreferenceGroup(
             title = "Per-Extension Overrides",
+            isExpert = true,
             preferenceItems = listOf(
                 Preference.PreferenceItem.TextPreference(
                     title = "Manage source overrides",

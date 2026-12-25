@@ -16,17 +16,24 @@ import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
+import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.components.TabTitle
 import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.presentation.components.toTabTitles
+import eu.kanade.presentation.more.settings.ShowExpertOptionsWidget
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 
 @Composable
 fun ReaderSettingsDialog(
@@ -59,6 +66,7 @@ private fun MangaReaderSettingsDialog(
     onHideMenus: () -> Unit,
     viewModel: ReaderSettingsViewModel,
 ) {
+    val expert by remember { Injekt.get<BasePreferences>().expertOptions }.collectAsState()
     val tabTitles = listOf(
         stringResource(MR.strings.pref_category_reading_mode),
         stringResource(MR.strings.pref_category_general),
@@ -94,10 +102,11 @@ private fun MangaReaderSettingsDialog(
                     .verticalScroll(rememberScrollState()),
             ) {
                 when (page) {
-                    0 -> ReadingModePage(viewModel)
-                    1 -> GeneralPage(viewModel)
-                    2 -> ColorFilterPage(viewModel)
+                    0 -> ReadingModePage(viewModel, expert)
+                    1 -> GeneralPage(viewModel, expert)
+                    2 -> ColorFilterPage(viewModel, expert)
                 }
+                if (!expert) ShowExpertOptions()
             }
         }
     }
@@ -109,13 +118,14 @@ private fun NovelReaderSettingsDialog(
     onShowMenus: () -> Unit,
     viewModel: ReaderSettingsViewModel,
 ) {
+    val expert by remember { Injekt.get<BasePreferences>().expertOptions }.collectAsState()
     val renderingMode by viewModel.preferences.novelRenderingMode.collectAsState()
-    val tabTitles = listOf(
+    val tabTitles = listOfNotNull(
         TabTitle.Icon(imageVector = Icons.Outlined.TextFields), // Reading
         TabTitle.Icon(imageVector = Icons.Outlined.Palette), // Appearance
         TabTitle.Icon(imageVector = Icons.Outlined.Swipe), // Controls
         TabTitle.Icon(imageVector = Icons.Outlined.RecordVoiceOver), // TTS
-        TabTitle.Icon(imageVector = Icons.Outlined.Code), // Advanced
+        TabTitle.Icon(imageVector = Icons.Outlined.Code).takeIf { expert }, // Advanced
     )
     val pagerState = rememberPagerState { tabTitles.size }
 
@@ -135,13 +145,23 @@ private fun NovelReaderSettingsDialog(
                     .verticalScroll(rememberScrollState()),
             ) {
                 when (page) {
-                    0 -> NovelReadingTab(viewModel, renderingMode)
-                    1 -> NovelAppearanceTab(viewModel, renderingMode)
-                    2 -> NovelControlsTab(viewModel, renderingMode)
-                    3 -> NovelTtsTab(viewModel)
+                    0 -> NovelReadingTab(viewModel, renderingMode, expert)
+                    1 -> NovelAppearanceTab(viewModel, renderingMode, expert)
+                    2 -> NovelControlsTab(viewModel, renderingMode, expert)
+                    3 -> NovelTtsTab(viewModel, expert)
                     4 -> NovelAdvancedTab(viewModel, renderingMode)
                 }
+                if (!expert) ShowExpertOptions()
             }
         }
     }
+}
+
+/** Every tab hides something. Nobody counts it here, so the text has no number. */
+@Composable
+private fun ShowExpertOptions() {
+    ShowExpertOptionsWidget(
+        text = stringResource(TDMR.strings.expert_options_show_all),
+        modifier = Modifier.padding(horizontal = 8.dp),
+    )
 }

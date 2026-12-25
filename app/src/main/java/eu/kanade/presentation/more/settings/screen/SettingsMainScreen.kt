@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBarDefaults
@@ -45,6 +46,7 @@ import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
+import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
@@ -86,10 +88,11 @@ object SettingsMainScreen : Screen() {
         val backPress = LocalBackPress.currentOrThrow
         val basePreferences = remember { Injekt.get<BasePreferences>() }
         val hideMangaUi by basePreferences.hideMangaUi.collectAsState()
+        val expertOptions by basePreferences.expertOptions.collectAsState()
         val containerColor = if (twoPane) getPalerSurface() else MaterialTheme.colorScheme.surface
         val topBarState = rememberTopAppBarState()
-        val visibleItems = remember(hideMangaUi) {
-            items.filterNot { hideMangaUi && it.isMangaOnly }
+        val visibleItems = remember(hideMangaUi, expertOptions) {
+            items.filterNot { (hideMangaUi && it.isMangaOnly) || (!expertOptions && it.isExpertOnly) }
         }
 
         Scaffold(
@@ -168,6 +171,22 @@ object SettingsMainScreen : Screen() {
                             )
                         }
                     }
+                    item {
+                        SwitchPreferenceWidget(
+                            modifier = if (twoPane) {
+                                Modifier
+                                    .padding(horizontal = 8.dp)
+                                    .clip(RoundedCornerShape(24.dp))
+                            } else {
+                                Modifier
+                            },
+                            title = stringResource(TDMR.strings.expert_options),
+                            subtitle = stringResource(TDMR.strings.expert_options_summary),
+                            icon = Icons.Outlined.Tune,
+                            checked = expertOptions,
+                            onCheckedChanged = { basePreferences.expertOptions.set(it) },
+                        )
+                    }
                 }
             },
         )
@@ -184,6 +203,7 @@ object SettingsMainScreen : Screen() {
         val icon: ImageVector,
         val screen: VoyagerScreen,
         val isMangaOnly: Boolean = false,
+        val isExpertOnly: Boolean = false,
     )
 
     private val items = listOf(
@@ -229,6 +249,7 @@ object SettingsMainScreen : Screen() {
             subtitleRes = TDMR.strings.pref_novel_request_throttling_summary,
             icon = Icons.Outlined.GetApp,
             screen = SettingsNovelDownloadScreen,
+            isExpertOnly = true,
         ),
         Item(
             titleRes = TDMR.strings.pref_category_translation,

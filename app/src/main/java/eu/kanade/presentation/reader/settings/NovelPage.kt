@@ -165,7 +165,7 @@ private val backgroundColors = listOf(
 )
 
 @Composable
-internal fun ColumnScope.NovelReadingTab(viewModel: ReaderSettingsViewModel, renderingMode: String) {
+internal fun ColumnScope.NovelReadingTab(viewModel: ReaderSettingsViewModel, renderingMode: String, expert: Boolean) {
     val context = LocalContext.current
     val fontFamily by viewModel.preferences.novelFontFamily.collectAsState()
     val textAlign by viewModel.preferences.novelTextAlign.collectAsState()
@@ -175,14 +175,16 @@ internal fun ColumnScope.NovelReadingTab(viewModel: ReaderSettingsViewModel, ren
     val fontManager = remember { FontManager(context) }
     val allFonts by produceState(initialValue = fontManager.getSystemFonts()) { value = fontManager.getAllFonts() }
 
-    // Rendering Mode
-    InlineSettingsChipRow(TDMR.strings.pref_novel_rendering_mode) {
-        renderingModes.forEach { (labelRes, value) ->
-            FilterChip(
-                selected = renderingMode == value,
-                onClick = { viewModel.preferences.novelRenderingMode.set(value) },
-                label = { Text(stringResource(labelRes)) },
-            )
+    if (expert) {
+        // Rendering Mode
+        InlineSettingsChipRow(TDMR.strings.pref_novel_rendering_mode) {
+            renderingModes.forEach { (labelRes, value) ->
+                FilterChip(
+                    selected = renderingMode == value,
+                    onClick = { viewModel.preferences.novelRenderingMode.set(value) },
+                    label = { Text(stringResource(labelRes)) },
+                )
+            }
         }
     }
 
@@ -196,7 +198,7 @@ internal fun ColumnScope.NovelReadingTab(viewModel: ReaderSettingsViewModel, ren
     )
 
     // Use Original Fonts (WebView mode only)
-    if (renderingMode == "webview") {
+    if (expert && renderingMode == "webview") {
         CheckboxItem(
             label = stringResource(TDMR.strings.pref_novel_use_original_fonts),
             pref = viewModel.preferences.novelUseOriginalFonts,
@@ -274,27 +276,33 @@ internal fun ColumnScope.NovelReadingTab(viewModel: ReaderSettingsViewModel, ren
         valueRange = 0..300,
     )
 
-    HorizontalDivider()
+    if (expert) {
+        HorizontalDivider()
 
-    // Auto-split paragraphs
-    CheckboxItem(
-        label = stringResource(TDMR.strings.novel_auto_split),
-        pref = viewModel.preferences.novelAutoSplitText,
-    )
-
-    // Word count threshold (only shown when enabled)
-    if (autoSplitEnabled) {
-        SliderItem(
-            label = stringResource(TDMR.strings.novel_split_word_count),
-            value = autoSplitWordCount.coerceAtLeast(20),
-            valueRange = 20..2000,
-            onChange = { viewModel.preferences.novelAutoSplitWordCount.set(it.coerceAtLeast(20)) },
+        // Auto-split paragraphs
+        CheckboxItem(
+            label = stringResource(TDMR.strings.novel_auto_split),
+            pref = viewModel.preferences.novelAutoSplitText,
         )
+
+        // Word count threshold (only shown when enabled)
+        if (autoSplitEnabled) {
+            SliderItem(
+                label = stringResource(TDMR.strings.novel_split_word_count),
+                value = autoSplitWordCount.coerceAtLeast(20),
+                valueRange = 20..2000,
+                onChange = { viewModel.preferences.novelAutoSplitWordCount.set(it.coerceAtLeast(20)) },
+            )
+        }
     }
 }
 
 @Composable
-internal fun ColumnScope.NovelAppearanceTab(viewModel: ReaderSettingsViewModel, renderingMode: String) {
+internal fun ColumnScope.NovelAppearanceTab(
+    viewModel: ReaderSettingsViewModel,
+    renderingMode: String,
+    expert: Boolean,
+) {
     val theme by viewModel.preferences.novelTheme.collectAsState()
     val fontColor by viewModel.preferences.novelFontColor.collectAsState()
     val backgroundColor by viewModel.preferences.novelBackgroundColor.collectAsState()
@@ -459,32 +467,34 @@ internal fun ColumnScope.NovelAppearanceTab(viewModel: ReaderSettingsViewModel, 
         }
     }
 
-    // Hide Chapter Title in Content
-    CheckboxItem(
-        label = stringResource(TDMR.strings.pref_novel_hide_chapter_title),
-        pref = viewModel.preferences.novelHideChapterTitle,
-    )
+    if (expert) {
+        // Hide Chapter Title in Content
+        CheckboxItem(
+            label = stringResource(TDMR.strings.pref_novel_hide_chapter_title),
+            pref = viewModel.preferences.novelHideChapterTitle,
+        )
 
-    // Force Lowercase Text
-    CheckboxItem(
-        label = stringResource(TDMR.strings.novel_force_lowercase),
-        pref = viewModel.preferences.novelForceTextLowercase,
-    )
+        // Force Lowercase Text
+        CheckboxItem(
+            label = stringResource(TDMR.strings.novel_force_lowercase),
+            pref = viewModel.preferences.novelForceTextLowercase,
+        )
 
-    // Chapter Title Display Format
-    val chapterTitleDisplay by viewModel.preferences.novelChapterTitleDisplay.collectAsState()
-    val titleDisplayOptions = listOf(
-        stringResource(MR.strings.name) to 0,
-        stringResource(TDMR.strings.novel_chapter_display_number) to 1,
-        stringResource(TDMR.strings.novel_chapter_display_both) to 2,
-    )
-    InlineSettingsChipRow(TDMR.strings.pref_novel_chapter_title_display) {
-        titleDisplayOptions.forEach { (label, value) ->
-            FilterChip(
-                selected = chapterTitleDisplay == value,
-                onClick = { viewModel.preferences.novelChapterTitleDisplay.set(value) },
-                label = { Text(label) },
-            )
+        // Chapter Title Display Format
+        val chapterTitleDisplay by viewModel.preferences.novelChapterTitleDisplay.collectAsState()
+        val titleDisplayOptions = listOf(
+            stringResource(MR.strings.name) to 0,
+            stringResource(TDMR.strings.novel_chapter_display_number) to 1,
+            stringResource(TDMR.strings.novel_chapter_display_both) to 2,
+        )
+        InlineSettingsChipRow(TDMR.strings.pref_novel_chapter_title_display) {
+            titleDisplayOptions.forEach { (label, value) ->
+                FilterChip(
+                    selected = chapterTitleDisplay == value,
+                    onClick = { viewModel.preferences.novelChapterTitleDisplay.set(value) },
+                    label = { Text(label) },
+                )
+            }
         }
     }
 
@@ -512,26 +522,42 @@ internal fun ColumnScope.NovelAppearanceTab(viewModel: ReaderSettingsViewModel, 
         pref = viewModel.preferences.novelKeepScreenOn,
     )
 
-    // Block Media (images, videos, audio)
-    CheckboxItem(
-        label = stringResource(TDMR.strings.pref_novel_block_media),
-        pref = viewModel.preferences.novelBlockMedia,
-    )
-
-    // Show Raw HTML (TextView only) - for debugging
-    if (renderingMode == "default") {
+    if (expert) {
+        // Block Media (images, videos, audio)
         CheckboxItem(
-            label = stringResource(TDMR.strings.pref_novel_show_raw_html),
-            pref = viewModel.preferences.novelShowRawHtml,
+            label = stringResource(TDMR.strings.pref_novel_block_media),
+            pref = viewModel.preferences.novelBlockMedia,
         )
+
+        // Show Raw HTML (TextView only) - for debugging
+        if (renderingMode == "default") {
+            CheckboxItem(
+                label = stringResource(TDMR.strings.pref_novel_show_raw_html),
+                pref = viewModel.preferences.novelShowRawHtml,
+            )
+        }
     }
 }
 
 @Composable
-internal fun ColumnScope.NovelControlsTab(viewModel: ReaderSettingsViewModel, renderingMode: String) {
+internal fun ColumnScope.NovelControlsTab(viewModel: ReaderSettingsViewModel, renderingMode: String, expert: Boolean) {
     val autoScrollSpeed by viewModel.preferences.novelAutoScrollSpeed.collectAsState()
     val pagedMode by viewModel.preferences.novelPagedMode.collectAsState()
     val isWebviewPaged = renderingMode == "webview" && pagedMode
+
+    // Scrolling or pages
+    SettingsChipRow(TDMR.strings.pref_novel_scrolling_or_pages) {
+        listOf(
+            TDMR.strings.novel_scrolling to false,
+            TDMR.strings.novel_pages to true,
+        ).forEach { (labelRes, paged) ->
+            FilterChip(
+                selected = isWebviewPaged == paged,
+                onClick = { viewModel.preferences.setNovelPaged(paged, keepRenderer = expert) },
+                label = { Text(stringResource(labelRes)) },
+            )
+        }
+    }
 
     // Auto-scroll has no paged-mode equivalent (continuous scroll vs. discrete page turns), so
     // hide it rather than leave a control that does nothing while paged mode is on.
@@ -605,7 +631,7 @@ internal fun ColumnScope.NovelControlsTab(viewModel: ReaderSettingsViewModel, re
         )
         else -> ReaderPreferences.TappingInvertMode.entries.map { it to it.titleRes }
     }
-    if (invertOptions.isNotEmpty()) {
+    if (expert && invertOptions.isNotEmpty()) {
         SettingsChipRow(MR.strings.pref_read_with_tapping_inverted) {
             invertOptions.forEach { (entry, label) ->
                 FilterChip(
@@ -617,7 +643,7 @@ internal fun ColumnScope.NovelControlsTab(viewModel: ReaderSettingsViewModel, re
         }
     }
 
-    if (navigationModeNovel == ReaderPreferences.TAPZONE_BOTTOM_INDEX) {
+    if (expert && navigationModeNovel == ReaderPreferences.TAPZONE_BOTTOM_INDEX) {
         val bottomZoneHeight by viewModel.preferences.novelBottomZoneHeight.collectAsState()
         SliderItem(
             label = stringResource(TDMR.strings.novel_nav_zone_height),
@@ -638,72 +664,74 @@ internal fun ColumnScope.NovelControlsTab(viewModel: ReaderSettingsViewModel, re
         )
     }
 
-    // Text Selection
-    CheckboxItem(
-        label = stringResource(TDMR.strings.pref_novel_text_selectable),
-        pref = viewModel.preferences.novelTextSelectable,
-    )
-
-    // Progress slider mode
-    val showProgressSlider by viewModel.preferences.novelShowProgressSlider.collectAsState()
-    val showVerticalScrollbar by viewModel.preferences.novelVerticalScrollbar.collectAsState()
-    val verticalScrollbarPosition by viewModel.preferences.novelVerticalScrollbarPosition.collectAsState()
-    val scrollbarMode = when {
-        !showProgressSlider -> "none"
-        showVerticalScrollbar && verticalScrollbarPosition == "left" -> "vertical_left"
-        showVerticalScrollbar && verticalScrollbarPosition == "right" -> "vertical_right"
-        else -> "horizontal"
-    }
-    val scrollbarModeOptions = listOf(
-        stringResource(TDMR.strings.novel_scrollbar_none) to "none",
-        stringResource(TDMR.strings.novel_scrollbar_horizontal) to "horizontal",
-        stringResource(TDMR.strings.novel_vertical_scrollbar_left) to "vertical_left",
-        stringResource(TDMR.strings.novel_vertical_scrollbar_right) to "vertical_right",
-    )
-    SettingsChipRow(TDMR.strings.pref_novel_scrollbar_mode) {
-        scrollbarModeOptions.forEach { (label, value) ->
-            FilterChip(
-                selected = scrollbarMode == value,
-                onClick = {
-                    when (value) {
-                        "none" -> {
-                            viewModel.preferences.novelShowProgressSlider.set(false)
-                            viewModel.preferences.novelVerticalScrollbar.set(false)
-                        }
-                        "horizontal" -> {
-                            viewModel.preferences.novelShowProgressSlider.set(true)
-                            viewModel.preferences.novelVerticalScrollbar.set(false)
-                        }
-                        "vertical_left" -> {
-                            viewModel.preferences.novelShowProgressSlider.set(true)
-                            viewModel.preferences.novelVerticalScrollbarPosition.set("left")
-                            viewModel.preferences.novelVerticalScrollbar.set(true)
-                        }
-                        "vertical_right" -> {
-                            viewModel.preferences.novelShowProgressSlider.set(true)
-                            viewModel.preferences.novelVerticalScrollbarPosition.set("right")
-                            viewModel.preferences.novelVerticalScrollbar.set(true)
-                        }
-                    }
-                },
-                label = { Text(label) },
-            )
-        }
-    }
-
-    val verticalProgressSliderSize by viewModel.preferences.novelVerticalProgressSliderSize.collectAsState()
-    if (scrollbarMode == "vertical_left" || scrollbarMode == "vertical_right") {
-        val verticalSizeOptions = listOf(
-            stringResource(TDMR.strings.novel_vertical_progress_slider_half) to "half",
-            stringResource(TDMR.strings.novel_vertical_progress_slider_full) to "full",
+    if (expert) {
+        // Text Selection
+        CheckboxItem(
+            label = stringResource(TDMR.strings.pref_novel_text_selectable),
+            pref = viewModel.preferences.novelTextSelectable,
         )
-        InlineSettingsChipRow(TDMR.strings.pref_novel_vertical_progress_slider_size) {
-            verticalSizeOptions.forEach { (label, value) ->
+
+        // Progress slider mode
+        val showProgressSlider by viewModel.preferences.novelShowProgressSlider.collectAsState()
+        val showVerticalScrollbar by viewModel.preferences.novelVerticalScrollbar.collectAsState()
+        val verticalScrollbarPosition by viewModel.preferences.novelVerticalScrollbarPosition.collectAsState()
+        val scrollbarMode = when {
+            !showProgressSlider -> "none"
+            showVerticalScrollbar && verticalScrollbarPosition == "left" -> "vertical_left"
+            showVerticalScrollbar && verticalScrollbarPosition == "right" -> "vertical_right"
+            else -> "horizontal"
+        }
+        val scrollbarModeOptions = listOf(
+            stringResource(TDMR.strings.novel_scrollbar_none) to "none",
+            stringResource(TDMR.strings.novel_scrollbar_horizontal) to "horizontal",
+            stringResource(TDMR.strings.novel_vertical_scrollbar_left) to "vertical_left",
+            stringResource(TDMR.strings.novel_vertical_scrollbar_right) to "vertical_right",
+        )
+        SettingsChipRow(TDMR.strings.pref_novel_scrollbar_mode) {
+            scrollbarModeOptions.forEach { (label, value) ->
                 FilterChip(
-                    selected = verticalProgressSliderSize == value,
-                    onClick = { viewModel.preferences.novelVerticalProgressSliderSize.set(value) },
+                    selected = scrollbarMode == value,
+                    onClick = {
+                        when (value) {
+                            "none" -> {
+                                viewModel.preferences.novelShowProgressSlider.set(false)
+                                viewModel.preferences.novelVerticalScrollbar.set(false)
+                            }
+                            "horizontal" -> {
+                                viewModel.preferences.novelShowProgressSlider.set(true)
+                                viewModel.preferences.novelVerticalScrollbar.set(false)
+                            }
+                            "vertical_left" -> {
+                                viewModel.preferences.novelShowProgressSlider.set(true)
+                                viewModel.preferences.novelVerticalScrollbarPosition.set("left")
+                                viewModel.preferences.novelVerticalScrollbar.set(true)
+                            }
+                            "vertical_right" -> {
+                                viewModel.preferences.novelShowProgressSlider.set(true)
+                                viewModel.preferences.novelVerticalScrollbarPosition.set("right")
+                                viewModel.preferences.novelVerticalScrollbar.set(true)
+                            }
+                        }
+                    },
                     label = { Text(label) },
                 )
+            }
+        }
+
+        val verticalProgressSliderSize by viewModel.preferences.novelVerticalProgressSliderSize.collectAsState()
+        if (scrollbarMode == "vertical_left" || scrollbarMode == "vertical_right") {
+            val verticalSizeOptions = listOf(
+                stringResource(TDMR.strings.novel_vertical_progress_slider_half) to "half",
+                stringResource(TDMR.strings.novel_vertical_progress_slider_full) to "full",
+            )
+            InlineSettingsChipRow(TDMR.strings.pref_novel_vertical_progress_slider_size) {
+                verticalSizeOptions.forEach { (label, value) ->
+                    FilterChip(
+                        selected = verticalProgressSliderSize == value,
+                        onClick = { viewModel.preferences.novelVerticalProgressSliderSize.set(value) },
+                        label = { Text(label) },
+                    )
+                }
             }
         }
     }
@@ -719,21 +747,11 @@ internal fun ColumnScope.NovelControlsTab(viewModel: ReaderSettingsViewModel, re
         )
     }
 
-    // Paged Mode (WebView only, experimental) - swipe/tap turns a page instead of scrolling.
-    // The page-number display only means anything once this is on, so it's shown right here
-    // rather than in the unrelated Display group.
-    if (renderingMode == "webview") {
+    if (expert && isWebviewPaged) {
         CheckboxItem(
-            label = "Paged mode (experimental)",
-            checked = pagedMode,
-            onClick = { viewModel.preferences.novelPagedMode.set(!pagedMode) },
+            label = "Swipe to turn pages",
+            pref = viewModel.preferences.novelPagedSwipeEnabled,
         )
-        if (pagedMode) {
-            CheckboxItem(
-                label = "Swipe to turn pages",
-                pref = viewModel.preferences.novelPagedSwipeEnabled,
-            )
-        }
     }
 
     // Auto-load next chapter at percentage (only relevant when infinite scroll is enabled)
@@ -744,7 +762,7 @@ internal fun ColumnScope.NovelControlsTab(viewModel: ReaderSettingsViewModel, re
             viewModel.preferences.novelAutoLoadNextChapterAt.set(95)
         }
     }
-    if (infiniteScrollEnabled && !isWebviewPaged) {
+    if (expert && infiniteScrollEnabled && !isWebviewPaged) {
         val effectiveAutoLoadAt = if (autoLoadAt > 0) autoLoadAt else 95
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text(stringResource(TDMR.strings.pref_novel_auto_load_next_at), style = MaterialTheme.typography.bodyMedium)
@@ -784,30 +802,34 @@ internal fun ColumnScope.NovelControlsTab(viewModel: ReaderSettingsViewModel, re
             label = stringResource(TDMR.strings.pref_novel_status_bar_show_battery),
             pref = viewModel.preferences.novelStatusBarShowBattery,
         )
-        CheckboxItem(
-            label = stringResource(TDMR.strings.pref_novel_status_bar_show_chapter_number),
-            pref = viewModel.preferences.novelStatusBarShowChapterNumber,
-        )
-        CheckboxItem(
-            label = stringResource(TDMR.strings.pref_novel_status_bar_show_chapter_title),
-            pref = viewModel.preferences.novelStatusBarShowChapterTitle,
-        )
+        if (expert) {
+            CheckboxItem(
+                label = stringResource(TDMR.strings.pref_novel_status_bar_show_chapter_number),
+                pref = viewModel.preferences.novelStatusBarShowChapterNumber,
+            )
+            CheckboxItem(
+                label = stringResource(TDMR.strings.pref_novel_status_bar_show_chapter_title),
+                pref = viewModel.preferences.novelStatusBarShowChapterTitle,
+            )
+        }
         CheckboxItem(
             label = stringResource(TDMR.strings.pref_novel_status_bar_show_progress),
             pref = viewModel.preferences.novelStatusBarShowProgress,
         )
-        val statusBarSize by viewModel.preferences.novelStatusBarSize.collectAsState()
-        val statusBarSizeOptions = listOf(
-            stringResource(TDMR.strings.novel_status_bar_size_small) to "small",
-            stringResource(TDMR.strings.novel_status_bar_size_medium) to "medium",
-        )
-        InlineSettingsChipRow(TDMR.strings.pref_novel_status_bar_size) {
-            statusBarSizeOptions.forEach { (label, value) ->
-                FilterChip(
-                    selected = statusBarSize == value,
-                    onClick = { viewModel.preferences.novelStatusBarSize.set(value) },
-                    label = { Text(label) },
-                )
+        if (expert) {
+            val statusBarSize by viewModel.preferences.novelStatusBarSize.collectAsState()
+            val statusBarSizeOptions = listOf(
+                stringResource(TDMR.strings.novel_status_bar_size_small) to "small",
+                stringResource(TDMR.strings.novel_status_bar_size_medium) to "medium",
+            )
+            InlineSettingsChipRow(TDMR.strings.pref_novel_status_bar_size) {
+                statusBarSizeOptions.forEach { (label, value) ->
+                    FilterChip(
+                        selected = statusBarSize == value,
+                        onClick = { viewModel.preferences.novelStatusBarSize.set(value) },
+                        label = { Text(label) },
+                    )
+                }
             }
         }
     }
@@ -1657,7 +1679,7 @@ private fun RegexEditDialog(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ColumnScope.NovelTtsTab(viewModel: ReaderSettingsViewModel) {
+internal fun ColumnScope.NovelTtsTab(viewModel: ReaderSettingsViewModel, expert: Boolean) {
     val context = LocalContext.current
     val ttsSpeed by viewModel.preferences.novelTtsSpeed.collectAsState()
     val ttsPitch by viewModel.preferences.novelTtsPitch.collectAsState()
@@ -1778,14 +1800,16 @@ internal fun ColumnScope.NovelTtsTab(viewModel: ReaderSettingsViewModel) {
         valueString = String.format("%.1fx", ttsSpeed),
     )
 
-    // Speech Pitch Slider (0.5x to 6.0x)
-    SliderItem(
-        label = stringResource(TDMR.strings.pref_novel_tts_pitch),
-        value = (ttsPitch * 10).toInt(),
-        valueRange = 5..60,
-        onChange = { viewModel.preferences.novelTtsPitch.set(it / 10f) },
-        valueString = String.format("%.1fx", ttsPitch),
-    )
+    if (expert) {
+        // Speech Pitch Slider (0.5x to 6.0x)
+        SliderItem(
+            label = stringResource(TDMR.strings.pref_novel_tts_pitch),
+            value = (ttsPitch * 10).toInt(),
+            valueRange = 5..60,
+            onChange = { viewModel.preferences.novelTtsPitch.set(it / 10f) },
+            valueString = String.format("%.1fx", ttsPitch),
+        )
+    }
 
     // Auto-play next chapter
     CheckboxItem(
@@ -1795,12 +1819,12 @@ internal fun ColumnScope.NovelTtsTab(viewModel: ReaderSettingsViewModel) {
 
     // Enable TTS highlighting
     CheckboxItem(
-        label = "Enable paragraph highlighting during TTS",
+        label = stringResource(TDMR.strings.novel_read_aloud_highlight),
         pref = viewModel.preferences.novelTtsEnableHighlight,
     )
 
     // Highlight style selector (pill chips)
-    if (ttsEnableHighlight) {
+    if (expert && ttsEnableHighlight) {
         SettingsChipRow("Highlight style") {
             listOf(
                 "background" to "Background",
@@ -1881,13 +1905,15 @@ internal fun ColumnScope.NovelTtsTab(viewModel: ReaderSettingsViewModel) {
         )
     }
 
-    CheckboxItem(
-        label = "Auto-start TTS when opening controls panel",
-        pref = viewModel.preferences.novelTtsAutoStartOnPanelOpen,
-    )
+    if (expert) {
+        CheckboxItem(
+            label = "Auto-start TTS when opening controls panel",
+            pref = viewModel.preferences.novelTtsAutoStartOnPanelOpen,
+        )
+    }
 
     CheckboxItem(
-        label = "Keep TTS running in background",
+        label = stringResource(TDMR.strings.novel_read_aloud_background),
         pref = viewModel.preferences.novelTtsBackgroundPlayback,
     )
 }

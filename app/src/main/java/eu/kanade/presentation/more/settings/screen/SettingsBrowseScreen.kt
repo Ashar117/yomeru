@@ -53,22 +53,26 @@ object SettingsBrowseScreen : SearchableSettings {
                         preference = sourcePreferences.pageLoadDelay,
                         title = "Page load delay",
                         subtitle = "Delay between loading pages (helps with rate limits)",
+                        isExpert = true,
                         entries = (0..15).associate { it to "${it}s" }.toMap(),
                     ),
                     Preference.PreferenceItem.SwitchPreference(
                         preference = sourcePreferences.showPageNumber,
                         title = "Show page number",
                         subtitle = "Display current page number with jump navigation",
+                        isExpert = true,
                     ),
                     Preference.PreferenceItem.SwitchPreference(
                         preference = sourcePreferences.skipCoverLoading,
                         title = "Skip cover loading",
                         subtitle = "Don't load cover images in browse to save bandwidth",
+                        isExpert = true,
                     ),
                     Preference.PreferenceItem.ListPreference(
                         preference = sourcePreferences.confirmBackAfterPages,
                         title = "Confirm back after pages",
                         subtitle = "Show confirmation dialog when going back after loading many pages",
+                        isExpert = true,
                         entries = mapOf(
                             0 to "Disabled",
                             3 to "3 pages",

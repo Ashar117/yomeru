@@ -70,6 +70,7 @@ class SettingsSearchScreen : Screen() {
         val focusManager = LocalFocusManager.current
         val focusRequester = remember { FocusRequester() }
         val listState = rememberLazyListState()
+        val expertOptions = remember { Injekt.get<BasePreferences>().expertOptions }
 
         // Hide keyboard on change screen
         DisposableEffect(Unit) {
@@ -149,6 +150,7 @@ class SettingsSearchScreen : Screen() {
                 listState = listState,
                 contentPadding = contentPadding,
             ) { result ->
+                if (result.isExpert) expertOptions.set(true)
                 SearchableSettings.highlightKey = result.highlightKey
                 navigator.replace(result.route)
             }
@@ -185,24 +187,24 @@ private fun SearchResult(
                                 if (p.enabled) {
                                     p.preferenceItems.asSequence()
                                         .filter { it.enabled && it.title.isNotBlank() }
-                                        .map { p.title to it }
+                                        .map { Triple(p.title, it, p.isExpert || it.isExpert) }
                                 } else {
                                     emptySequence()
                                 }
                             }
-                            is Preference.PreferenceItem<*, *> -> sequenceOf(null to p)
+                            is Preference.PreferenceItem<*, *> -> sequenceOf(Triple(null, p, p.isExpert))
                         }
                     }
                     // Don't show info preference
                     .filterNot { it.second is Preference.PreferenceItem.InfoPreference }
                     // Filter by search query
-                    .filter { (_, p) ->
+                    .filter { (_, p, _) ->
                         val inTitle = p.title.contains(searchKey, true)
                         val inSummary = p.subtitle?.contains(searchKey, true) ?: false
                         inTitle || inSummary
                     }
                     // Map result data
-                    .map { (categoryTitle, p) ->
+                    .map { (categoryTitle, p, isExpert) ->
                         SearchResultItem(
                             route = settingsData.route,
                             title = p.title,
@@ -212,6 +214,7 @@ private fun SearchResult(
                                 isLtr = isLtr,
                             ),
                             highlightKey = p.title,
+                            isExpert = isExpert,
                         )
                     }
             }
@@ -325,4 +328,5 @@ private data class SearchResultItem(
     val title: String,
     val breadcrumbs: String,
     val highlightKey: String,
+    val isExpert: Boolean,
 )

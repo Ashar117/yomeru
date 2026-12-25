@@ -153,6 +153,7 @@ object SettingsAdvancedScreen : SearchableSettings {
                 preference = networkPreferences.verboseLogging,
                 title = stringResource(MR.strings.pref_verbose_logging),
                 subtitle = stringResource(MR.strings.pref_verbose_logging_summary),
+                isExpert = true,
                 onValueChanged = {
                     context.toast(MR.strings.requires_app_restart)
                     true
@@ -162,11 +163,13 @@ object SettingsAdvancedScreen : SearchableSettings {
                 preference = libraryPreferences.showMangaSourceName,
                 title = stringResource(TDMR.strings.pref_show_manga_source_name),
                 subtitle = stringResource(TDMR.strings.pref_show_manga_source_name_summary),
+                isExpert = true,
             ),
             Preference.PreferenceItem.SwitchPreference(
                 preference = libraryPreferences.experimentalLibraryPagination,
                 title = stringResource(TDMR.strings.pref_experimental_library_pagination),
                 subtitle = stringResource(TDMR.strings.pref_experimental_library_pagination_summary),
+                isExpert = true,
                 onValueChanged = {
                     context.toast(MR.strings.requires_app_restart)
                     true
@@ -180,6 +183,7 @@ object SettingsAdvancedScreen : SearchableSettings {
                 subtitle = stringResource(TDMR.strings.pref_experimental_library_page_size_summary, libraryPageSize),
                 valueString = libraryPageSize.toString(),
                 enabled = libraryPreferences.experimentalLibraryPagination.get(),
+                isExpert = true,
                 onValueChanged = {
                     libraryPreferences.experimentalLibraryPageSize.set(it)
                     context.toast(MR.strings.requires_app_restart)
@@ -187,6 +191,7 @@ object SettingsAdvancedScreen : SearchableSettings {
             ),
             Preference.PreferenceItem.TextPreference(
                 title = stringResource(MR.strings.pref_debug_info),
+                isExpert = true,
                 onClick = { navigator.push(DebugInfoScreen()) },
             ),
             Preference.PreferenceItem.TextPreference(
@@ -219,6 +224,7 @@ object SettingsAdvancedScreen : SearchableSettings {
     ): Preference.PreferenceGroup {
         return Preference.PreferenceGroup(
             title = stringResource(TDMR.strings.pref_category_mass_import),
+            isExpert = true,
             preferenceItems = listOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = novelDownloadPreferences.massImportSeparateFilePerBatch(),
@@ -241,6 +247,7 @@ object SettingsAdvancedScreen : SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(TDMR.strings.pref_category_novel_webview),
+            isExpert = true,
             preferenceItems = listOf(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.novelWebViewDevTools,
@@ -1148,11 +1155,13 @@ object SettingsAdvancedScreen : SearchableSettings {
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_clear_database),
                     subtitle = stringResource(MR.strings.pref_clear_database_summary),
+                    isExpert = true,
                     onClick = { navigator.push(ClearDatabaseScreen()) },
                 ),
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_db_statistics),
                     subtitle = stringResource(MR.strings.pref_db_statistics_subtitle),
+                    isExpert = true,
                     onClick = {
                         scope.launch {
                             try {
@@ -1250,6 +1259,7 @@ object SettingsAdvancedScreen : SearchableSettings {
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_db_maintenance),
                     subtitle = stringResource(MR.strings.pref_db_maintenance_subtitle),
+                    isExpert = true,
                     onClick = {
                         if (DatabaseMaintenanceJob.isRunning(context)) {
                             context.toast(context.contextStringResource(TDMR.strings.db_maintenance_already_running))
@@ -1262,21 +1272,25 @@ object SettingsAdvancedScreen : SearchableSettings {
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_normalize_urls),
                     subtitle = stringResource(MR.strings.pref_normalize_urls_subtitle),
+                    isExpert = true,
                     onClick = { showNormalizeUrlsDialog = true },
                 ),
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_remove_duplicate_urls),
                     subtitle = stringResource(MR.strings.pref_remove_duplicate_urls_subtitle),
+                    isExpert = true,
                     onClick = { showRemoveDuplicatesDialog = true },
                 ),
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_delete_all_translations),
                     subtitle = stringResource(MR.strings.pref_delete_all_translations_subtitle),
+                    isExpert = true,
                     onClick = { showDeleteTranslationsDialog = true },
                 ),
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_migrate_quotes_portable),
                     subtitle = stringResource(MR.strings.pref_migrate_quotes_portable_subtitle),
+                    isExpert = true,
                     onClick = {
                         if (!portableMigrationRunning) {
                             portableMigrationRunning = true
@@ -1302,6 +1316,7 @@ object SettingsAdvancedScreen : SearchableSettings {
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_migrate_translations_portable),
                     subtitle = stringResource(MR.strings.pref_migrate_translations_portable_subtitle),
+                    isExpert = true,
                     onClick = {
                         if (!portableMigrationRunning) {
                             portableMigrationRunning = true
@@ -1327,6 +1342,7 @@ object SettingsAdvancedScreen : SearchableSettings {
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_clear_temp_files),
                     subtitle = stringResource(MR.strings.pref_clear_temp_files_subtitle),
+                    isExpert = true,
                     onClick = {
                         scope.launch {
                             var clearedSize = 0L
@@ -1394,11 +1410,13 @@ object SettingsAdvancedScreen : SearchableSettings {
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_bulk_remove_url),
                     subtitle = stringResource(MR.strings.pref_bulk_remove_url_subtitle),
+                    isExpert = true,
                     onClick = { showBulkRemovalDialog = true },
                 ),
                 Preference.PreferenceItem.TextPreference(
                     title = "Normalize tags",
                     subtitle = "Trims whitespace and removes duplicate tags (case-insensitive)",
+                    isExpert = true,
                     onClick = {
                         scope.launch {
                             val count = Injekt.get<MangaRepository>().normalizeAllTags()
@@ -1413,6 +1431,7 @@ object SettingsAdvancedScreen : SearchableSettings {
                     title = "Normalize tags when updating entry",
                     subtitle = "Apply the same normalization automatically when entry details are " +
                         "fetched/updated or tags are edited",
+                    isExpert = true,
                 ),
                 Preference.PreferenceItem.TextPreference(
                     title = "Reset settings to default",
@@ -1435,6 +1454,7 @@ object SettingsAdvancedScreen : SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.label_network),
+            isExpert = true,
             preferenceItems = listOf(
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_clear_cookies),
@@ -1538,6 +1558,7 @@ object SettingsAdvancedScreen : SearchableSettings {
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_reset_viewer_flags),
                     subtitle = stringResource(MR.strings.pref_reset_viewer_flags_summary),
+                    isExpert = true,
                     onClick = {
                         scope.launchNonCancellable {
                             val success = Injekt.get<ResetViewerFlags>().await()
@@ -1556,11 +1577,13 @@ object SettingsAdvancedScreen : SearchableSettings {
                     preference = libraryPreferences.updateMangaTitles,
                     title = stringResource(MR.strings.pref_update_library_manga_titles),
                     subtitle = stringResource(MR.strings.pref_update_library_manga_titles_summary),
+                    isExpert = true,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.disallowNonAsciiFilenames,
                     title = stringResource(MR.strings.pref_disallow_non_ascii_filenames),
                     subtitle = stringResource(MR.strings.pref_disallow_non_ascii_filenames_details),
+                    isExpert = true,
                 ),
 
             ),
@@ -1583,6 +1606,7 @@ object SettingsAdvancedScreen : SearchableSettings {
         }
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_reader),
+            isExpert = true,
             preferenceItems = listOf(
                 Preference.PreferenceItem.ListPreference(
                     preference = basePreferences.hardwareBitmapThreshold,
@@ -1654,6 +1678,7 @@ object SettingsAdvancedScreen : SearchableSettings {
         }
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.label_extensions),
+            isExpert = true,
             preferenceItems = listOf(
                 Preference.PreferenceItem.ListPreference(
                     preference = extensionInstallerPref,

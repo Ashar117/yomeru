@@ -323,6 +323,16 @@ class ReaderPreferences(
     // chapter navigation happens only when a page turn overflows past the first/last page.
     val novelPagedMode: Preference<Boolean> = preferenceStore.getBoolean("pref_novel_paged_mode", false)
 
+    /** Turning pages needs the WebView. Scrolling gives it up again, unless [keepRenderer]. */
+    fun setNovelPaged(paged: Boolean, keepRenderer: Boolean) {
+        val isPaged = novelPagedMode.get() && novelRenderingMode.get() == "webview"
+        if (paged == isPaged) return
+        // In this order an open reader never loads the chapter for nothing
+        if (!paged && !keepRenderer) novelRenderingMode.set("default")
+        novelPagedMode.set(paged)
+        if (paged) novelRenderingMode.set("webview")
+    }
+
     // Whether swipe/drag turns a page while paged mode is on (tap zones always work regardless -
     // this only controls the swipe gesture, for users who want tap-only navigation).
     val novelPagedSwipeEnabled: Preference<Boolean> =

@@ -163,11 +163,13 @@ object SettingsTrackingScreen : SearchableSettings {
                 preference = trackPreferences.minChaptersBeforeTrackingManga,
                 title = "Minimum chapters before tracking (Manga)",
                 subtitle = "Number of chapters that must be read before auto-tracking starts for manga (0 = always track)",
+                isExpert = true,
             ),
             Preference.PreferenceItem.EditTextPreference(
                 preference = trackPreferences.minChaptersBeforeTrackingNovel,
                 title = "Minimum chapters before tracking (Novels)",
                 subtitle = "Number of chapters that must be read before auto-tracking starts for novels (0 = always track)",
+                isExpert = true,
             ),
             Preference.PreferenceGroup(
                 title = stringResource(MR.strings.services),
@@ -201,11 +203,13 @@ object SettingsTrackingScreen : SearchableSettings {
                         preference = trackPreferences.mangaBakaMarkChaptersAsRead,
                         title = "Mark chapters as read on MangaBaka",
                         subtitle = "Automatically mark chapters as read when you read them in the app",
+                        isExpert = true,
                     ),
                     Preference.PreferenceItem.SwitchPreference(
                         preference = trackPreferences.mangaBakaSyncReadingList,
                         title = "Sync reading list",
                         subtitle = "Keep reading list status in sync with MangaBaka",
+                        isExpert = true,
                     ),
                     Preference.PreferenceItem.TrackerPreference(
                         tracker = trackerManager.shikimori,
@@ -246,20 +250,24 @@ object SettingsTrackingScreen : SearchableSettings {
                         preference = trackPreferences.novelUpdatesMarkChaptersAsRead,
                         title = "Mark chapters as read on NovelUpdates",
                         subtitle = "Automatically mark chapters as read when you read them in the app",
+                        isExpert = true,
                     ),
                     Preference.PreferenceItem.SwitchPreference(
                         preference = trackPreferences.novelUpdatesSyncReadingList,
                         title = "Sync reading list",
                         subtitle = "Keep reading list status in sync with NovelUpdates",
+                        isExpert = true,
                     ),
                     Preference.PreferenceItem.SwitchPreference(
                         preference = trackPreferences.novelUpdatesUseCustomListMapping,
                         title = "Custom list mapping",
                         subtitle = "Map statuses to custom NovelUpdates lists",
+                        isExpert = true,
                     ),
                     Preference.PreferenceItem.TextPreference(
                         title = "Configure list mapping",
                         subtitle = "Choose which list each status maps to",
+                        isExpert = true,
                         onClick = { dialog = NovelUpdatesListMappingDialog },
                     ),
                     Preference.PreferenceItem.TrackerPreference(
@@ -280,11 +288,13 @@ object SettingsTrackingScreen : SearchableSettings {
                         preference = trackPreferences.novelListMarkChaptersAsRead,
                         title = "Mark chapters as read on NovelList",
                         subtitle = "Automatically mark chapters as read when you read them in the app",
+                        isExpert = true,
                     ),
                     Preference.PreferenceItem.SwitchPreference(
                         preference = trackPreferences.novelListSyncReadingList,
                         title = "Sync reading list",
                         subtitle = "Keep reading list status in sync with NovelList",
+                        isExpert = true,
                     ),
                     Preference.PreferenceItem.TrackerPreference(
                         tracker = trackerManager.ranobeDb,
@@ -303,19 +313,23 @@ object SettingsTrackingScreen : SearchableSettings {
                         preference = trackPreferences.ranobeDbMarkChaptersAsRead,
                         title = "Mark chapters as read on RanobeDB",
                         subtitle = "Automatically mark chapters/volumes as read when you read them in the app",
+                        isExpert = true,
                     ),
                     Preference.PreferenceItem.SwitchPreference(
                         preference = trackPreferences.ranobeDbSyncReadingList,
                         title = "Sync reading list",
                         subtitle = "Keep reading list status in sync with RanobeDB",
+                        isExpert = true,
                     ),
                     Preference.PreferenceItem.InfoPreference(
                         "Login via WebView. Cookies will be automatically extracted after successful login.",
+                        isExpert = true,
                     ),
                 ),
             ),
             Preference.PreferenceGroup(
                 title = "Source-defined trackers",
+                isExpert = true,
                 preferenceItems = listOf(
                     Preference.PreferenceItem.SwitchPreference(
                         preference = trackPreferences.migrationTriggersSourceTracker,
@@ -330,6 +344,7 @@ object SettingsTrackingScreen : SearchableSettings {
             ),
             Preference.PreferenceGroup(
                 title = stringResource(MR.strings.enhanced_services),
+                isExpert = enhancedTrackers.first.isEmpty(),
                 preferenceItems = (
                     enhancedTrackers.first
                         .map { service ->

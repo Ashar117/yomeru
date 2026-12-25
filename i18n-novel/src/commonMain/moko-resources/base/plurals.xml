@@ -14,4 +14,9 @@
         <item quantity="one">%d chapter could not be read</item>
         <item quantity="other">%d chapters could not be read</item>
     </plurals>
+
+    <plurals name="expert_options_show">
+        <item quantity="one">Show %d expert option</item>
+        <item quantity="other">Show %d expert options</item>
+    </plurals>
 </resources>

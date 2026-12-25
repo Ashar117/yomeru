@@ -36,6 +36,8 @@ class BasePreferences(
         false,
     )
 
+    val expertOptions: Preference<Boolean> = preferenceStore.getBoolean("pref_expert_options", false)
+
     enum class ExtensionInstaller(val titleRes: StringResource, val requiresSystemPermission: Boolean) {
         LEGACY(MR.strings.ext_installer_legacy, true),
         PACKAGEINSTALLER(MR.strings.ext_installer_packageinstaller, true),

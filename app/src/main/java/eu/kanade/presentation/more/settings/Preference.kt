@@ -13,6 +13,9 @@ sealed class Preference {
     abstract val title: String
     abstract val enabled: Boolean
 
+    /** Whether only somebody who turned the expert options on gets to see it. */
+    open val isExpert: Boolean get() = false
+
     sealed class PreferenceItem<T, R> : Preference() {
         abstract val subtitle: String?
         abstract val icon: ImageVector?
@@ -25,6 +28,7 @@ sealed class Preference {
             override val title: String,
             override val subtitle: String? = null,
             override val enabled: Boolean = true,
+            override val isExpert: Boolean = false,
             val widget: @Composable (() -> Unit)? = null,
             val onClick: (() -> Unit)? = null,
         ) : PreferenceItem<String, Unit>() {
@@ -40,6 +44,7 @@ sealed class Preference {
             override val title: String,
             override val subtitle: String? = null,
             override val enabled: Boolean = true,
+            override val isExpert: Boolean = false,
             override val onValueChanged: suspend (value: Boolean) -> Boolean = { true },
         ) : PreferenceItem<Boolean, Boolean>() {
             override val icon: ImageVector? = null
@@ -56,6 +61,7 @@ sealed class Preference {
             val valueRange: IntProgression = 0..1,
             @IntRange(from = 0) val steps: Int = with(valueRange) { (last - first) - 1 },
             override val enabled: Boolean = true,
+            override val isExpert: Boolean = false,
             override val onValueChanged: suspend (value: Int) -> Unit = {},
             val preference: PreferenceData<*>? = null,
         ) : PreferenceItem<Int, Unit>() {
@@ -75,6 +81,7 @@ sealed class Preference {
                 { v, e -> subtitle?.format(e[v]) },
             override val icon: ImageVector? = null,
             override val enabled: Boolean = true,
+            override val isExpert: Boolean = false,
             override val onValueChanged: suspend (value: T) -> Boolean = { true },
         ) : PreferenceItem<T, Boolean>() {
             internal fun internalSet(value: Any) = preference.set(value as T)
@@ -122,6 +129,7 @@ sealed class Preference {
                 },
             override val icon: ImageVector? = null,
             override val enabled: Boolean = true,
+            override val isExpert: Boolean = false,
             override val onValueChanged: suspend (value: Set<T>) -> Boolean = { true },
         ) : PreferenceItem<Set<T>, Boolean>() {
             internal fun internalSet(value: Set<Any?>) = preference.set(value as Set<T>)
@@ -140,6 +148,7 @@ sealed class Preference {
             override val title: String,
             override val subtitle: String? = "%s",
             override val enabled: Boolean = true,
+            override val isExpert: Boolean = false,
             override val onValueChanged: suspend (value: String) -> Boolean = { true },
         ) : PreferenceItem<String, Boolean>() {
             override val icon: ImageVector? = null
@@ -155,6 +164,7 @@ sealed class Preference {
             val defaultValue: String,
             override val subtitle: String? = null,
             override val enabled: Boolean = true,
+            override val isExpert: Boolean = false,
             override val onValueChanged: suspend (value: String) -> Boolean = { true },
         ) : PreferenceItem<String, Boolean>() {
             override val icon: ImageVector? = null
@@ -177,6 +187,7 @@ sealed class Preference {
 
         data class InfoPreference(
             override val title: String,
+            override val isExpert: Boolean = false,
         ) : PreferenceItem<String, Unit>() {
             override val enabled: Boolean = true
             override val subtitle: String? = null
@@ -198,6 +209,7 @@ sealed class Preference {
     data class PreferenceGroup(
         override val title: String,
         override val enabled: Boolean = true,
+        override val isExpert: Boolean = false,
 
         val preferenceItems: List<PreferenceItem<out Any, out Any>>,
     ) : Preference()

@@ -126,6 +126,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                     entries = TabletUiMode.entries
                         .associateWith { stringResource(it.titleRes) },
                     title = stringResource(MR.strings.pref_tablet_ui_mode),
+                    isExpert = true,
                     onValueChanged = {
                         context.toast(MR.strings.requires_app_restart)
                         true
@@ -148,10 +149,12 @@ object SettingsAppearanceScreen : SearchableSettings {
                         stringResource(MR.strings.relative_time_today),
                         formattedNow,
                     ),
+                    isExpert = true,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.imagesInDescription,
                     title = stringResource(MR.strings.pref_display_images_description),
+                    isExpert = true,
                 ),
             ),
         )

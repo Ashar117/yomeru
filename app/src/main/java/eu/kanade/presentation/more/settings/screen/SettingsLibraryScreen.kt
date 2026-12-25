@@ -104,6 +104,7 @@ object SettingsLibraryScreen : SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.categorizedDisplaySettings,
                     title = stringResource(MR.strings.categorized_display_settings),
+                    isExpert = true,
                     onValueChanged = {
                         if (!it) {
                             scope.launch {
@@ -198,6 +199,7 @@ object SettingsLibraryScreen : SearchableSettings {
                     preference = libraryPreferences.autoUpdateMetadata,
                     title = stringResource(MR.strings.pref_library_update_refresh_metadata),
                     subtitle = stringResource(MR.strings.pref_library_update_refresh_metadata_summary),
+                    isExpert = true,
                 ),
                 Preference.PreferenceItem.MultiSelectListPreference(
                     preference = libraryPreferences.autoUpdateMangaRestrictions,
@@ -208,6 +210,7 @@ object SettingsLibraryScreen : SearchableSettings {
                         MANGA_OUTSIDE_RELEASE_PERIOD to stringResource(MR.strings.pref_update_only_in_release_period),
                     ),
                     title = stringResource(MR.strings.pref_library_update_smart_update),
+                    isExpert = true,
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = libraryPreferences.skipUpdateTime,
@@ -223,6 +226,7 @@ object SettingsLibraryScreen : SearchableSettings {
                     ),
                     title = stringResource(TDMR.strings.skip_recently_updated_title),
                     subtitle = stringResource(TDMR.strings.skip_recently_updated_subtitle),
+                    isExpert = true,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.newShowUpdatesCount,
@@ -281,12 +285,14 @@ object SettingsLibraryScreen : SearchableSettings {
                             stringResource(MR.strings.pref_mark_duplicate_read_chapter_read_new),
                     ),
                     title = stringResource(MR.strings.pref_mark_duplicate_read_chapter_read),
+                    isExpert = true,
                 ),
             )
             add(
                 Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.hideMissingChapters,
                     title = stringResource(MR.strings.pref_hide_missing_chapter_indicators),
+                    isExpert = true,
                 ),
             )
             add(
@@ -294,6 +300,7 @@ object SettingsLibraryScreen : SearchableSettings {
                     preference = libraryPreferences.checkDuplicateEntryOnAdd,
                     title = stringResource(TDMR.strings.pref_check_duplicate_on_add),
                     subtitle = stringResource(TDMR.strings.pref_check_duplicate_on_add_summary),
+                    isExpert = true,
                 ),
             )
             add(
@@ -306,6 +313,7 @@ object SettingsLibraryScreen : SearchableSettings {
                             stringResource(MR.strings.action_sort_total),
                     ),
                     title = stringResource(TDMR.strings.pref_duplicate_sort_mode),
+                    isExpert = true,
                 ),
             )
             add(
@@ -316,6 +324,7 @@ object SettingsLibraryScreen : SearchableSettings {
                         SetMigrateSorting.Mode.TOTAL to stringResource(MR.strings.action_sort_count),
                     ),
                     title = stringResource(TDMR.strings.pref_migrate_source_sorting),
+                    isExpert = true,
                 ),
             )
             add(
@@ -326,6 +335,7 @@ object SettingsLibraryScreen : SearchableSettings {
                         SetMigrateSorting.Direction.DESCENDING to stringResource(MR.strings.action_desc),
                     ),
                     title = stringResource(TDMR.strings.pref_migrate_source_sorting_direction),
+                    isExpert = true,
                 ),
             )
             if (!isJoined) {
@@ -334,6 +344,7 @@ object SettingsLibraryScreen : SearchableSettings {
                         preference = libraryPreferences.showMangaSourceName,
                         title = stringResource(TDMR.strings.pref_show_manga_source_name),
                         subtitle = stringResource(TDMR.strings.pref_show_manga_source_name_summary),
+                        isExpert = true,
                     ),
                 )
             }
@@ -342,6 +353,7 @@ object SettingsLibraryScreen : SearchableSettings {
                     preference = libraryPreferences.sortMangaTags,
                     title = "Sort novel tags alphabetically",
                     subtitle = "Sort tags on novel detail page by name instead of source order",
+                    isExpert = true,
                 ),
             )
             if (!isJoined) {
@@ -350,6 +362,7 @@ object SettingsLibraryScreen : SearchableSettings {
                         preference = libraryPreferences.mangaReadProgress100,
                         title = "Restore position in completed manga chapters",
                         subtitle = "Resume manga chapters from where you left off even when already marked as read",
+                        isExpert = true,
                     ),
                 )
             }
@@ -358,6 +371,7 @@ object SettingsLibraryScreen : SearchableSettings {
                     preference = libraryPreferences.novelReadProgress100,
                     title = "Restore position in completed novel chapters",
                     subtitle = "Resume novel chapters from where you left off even when already marked as read",
+                    isExpert = true,
                 ),
             )
         }

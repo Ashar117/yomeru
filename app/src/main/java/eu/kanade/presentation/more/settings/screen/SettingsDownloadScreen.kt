@@ -59,16 +59,19 @@ object SettingsDownloadScreen : SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = downloadPreferences.saveChaptersAsCBZ,
                     title = stringResource(MR.strings.save_chapter_as_cbz),
+                    isExpert = true,
                 ).takeUnless { hideMangaUi },
                 Preference.PreferenceItem.SwitchPreference(
                     preference = downloadPreferences.splitTallImages,
                     title = stringResource(MR.strings.split_tall_images),
                     subtitle = stringResource(MR.strings.split_tall_images_summary),
+                    isExpert = true,
                 ).takeUnless { hideMangaUi },
                 Preference.PreferenceItem.SliderPreference(
                     value = parallelSourceLimit,
                     valueRange = 1..15,
                     title = stringResource(MR.strings.pref_download_concurrent_sources),
+                    isExpert = true,
                     onValueChanged = { downloadPreferences.parallelSourceLimit.set(it) },
                 ).takeUnless { hideMangaUi },
                 Preference.PreferenceItem.SliderPreference(
@@ -76,6 +79,7 @@ object SettingsDownloadScreen : SearchableSettings {
                     valueRange = 1..15,
                     title = stringResource(MR.strings.pref_download_concurrent_pages),
                     subtitle = stringResource(MR.strings.pref_download_concurrent_pages_summary),
+                    isExpert = true,
                     onValueChanged = { downloadPreferences.parallelPageLimit.set(it) },
                 ).takeUnless { hideMangaUi },
             ).toTypedArray(),
@@ -118,6 +122,7 @@ object SettingsDownloadScreen : SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = downloadPreferences.removeBookmarkedChapters,
                     title = stringResource(MR.strings.pref_remove_bookmarked_chapters),
+                    isExpert = true,
                 ),
                 getExcludedCategoriesPreference(
                     downloadPreferences = downloadPreferences,
@@ -137,6 +142,7 @@ object SettingsDownloadScreen : SearchableSettings {
             entries = categories()
                 .associate { it.id.toString() to it.visualName },
             title = stringResource(MR.strings.pref_remove_exclude_categories),
+            isExpert = true,
         )
     }
 
@@ -183,6 +189,7 @@ object SettingsDownloadScreen : SearchableSettings {
                     preference = downloadNewUnreadChaptersOnlyPref,
                     title = stringResource(MR.strings.pref_download_new_unread_chapters_only),
                     enabled = downloadNewChapters,
+                    isExpert = true,
                 ),
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.categories),

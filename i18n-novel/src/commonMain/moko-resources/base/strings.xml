@@ -520,7 +520,7 @@
     <string name="novel_edit_js_snippet">Edit JavaScript snippet</string>
 
     <!-- TTS Settings -->
-    <string name="pref_novel_tts_section">Text-to-Speech</string>
+    <string name="pref_novel_tts_section">Read aloud</string>
     <string name="pref_novel_tts_speed">Speech speed</string>
     <string name="pref_novel_tts_pitch">Speech pitch</string>
     <string name="pref_novel_tts_voice">Voice</string>
@@ -1173,4 +1173,15 @@
     <string name="ai_is_on">AI access is on</string>
     <string name="ai_is_on_summary">AI apps with your link can use your library</string>
     <string name="ai_turn_off">Turn off</string>
+
+    <!-- Expert options, and plainer words for what stays visible -->
+    <string name="expert_options">Expert options</string>
+    <string name="expert_options_summary">Shows the technical settings too</string>
+    <string name="expert_options_show_all">Show expert options</string>
+    <string name="pref_novel_scrolling_or_pages">Scrolling or pages</string>
+    <string name="novel_scrolling">Scrolling</string>
+    <string name="novel_pages">Pages (experimental)</string>
+    <string name="pref_novel_status_bar_summary">Time, battery and how much is left, at the edge of the page</string>
+    <string name="novel_read_aloud_highlight">Highlight the paragraph being read</string>
+    <string name="novel_read_aloud_background">Keep reading aloud in the background</string>
 </resources>

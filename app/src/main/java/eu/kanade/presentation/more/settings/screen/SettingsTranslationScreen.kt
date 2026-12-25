@@ -73,6 +73,7 @@ object SettingsTranslationScreen : SearchableSettings {
             getGeneralGroup(translationPreferences, engineManager),
             Preference.PreferenceGroup(
                 title = stringResource(MR.strings.pref_translation_queue),
+                isExpert = true,
                 preferenceItems = listOf(
                     Preference.PreferenceItem.TextPreference(
                         title = stringResource(MR.strings.pref_translation_queue),
@@ -156,6 +157,7 @@ object SettingsTranslationScreen : SearchableSettings {
                     title = stringResource(TDMR.strings.pref_translation_auto_download),
                     subtitle = stringResource(TDMR.strings.pref_translation_auto_download_summary),
                     enabled = enabled,
+                    isExpert = true,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = prefs.autoTranslateDownloads(),
@@ -168,30 +170,35 @@ object SettingsTranslationScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_translation_replace_title),
                     subtitle = stringResource(MR.strings.pref_translation_replace_title_desc),
                     enabled = enabled,
+                    isExpert = true,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = prefs.saveTranslatedTitleAsAlternative(),
                     title = stringResource(MR.strings.pref_translation_save_alt_titles),
                     subtitle = stringResource(MR.strings.pref_translation_save_alt_titles_desc),
                     enabled = enabled,
+                    isExpert = true,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = prefs.translateTags(),
                     title = stringResource(MR.strings.pref_translation_translate_tags),
                     subtitle = stringResource(MR.strings.pref_translation_translate_tags_desc),
                     enabled = enabled,
+                    isExpert = true,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = prefs.smartAutoTranslate(),
                     title = stringResource(MR.strings.pref_translation_smart_auto),
                     subtitle = stringResource(MR.strings.pref_translation_smart_auto_desc),
                     enabled = enabled,
+                    isExpert = true,
                 ),
                 Preference.PreferenceItem.SliderPreference(
                     value = chunkSize,
                     valueRange = 1..500,
                     title = stringResource(MR.strings.pref_translation_chunk_size),
                     subtitle = stringResource(MR.strings.pref_translation_chunk_paragraphs_rec),
+                    isExpert = true,
                     valueString = "$chunkSize ${stringResource(MR.strings.pref_translation_chunk_paragraphs)}",
                     onValueChanged = { prefs.translationChunkSize().set(it) },
                 ),
@@ -200,6 +207,7 @@ object SettingsTranslationScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_translation_contextual_anchoring),
                     subtitle = stringResource(MR.strings.pref_translation_contextual_anchoring_desc),
                     enabled = enabled,
+                    isExpert = true,
                 ),
                 Preference.PreferenceItem.SliderPreference(
                     value = anchoringParagraphs,
@@ -209,6 +217,7 @@ object SettingsTranslationScreen : SearchableSettings {
                     valueString = "$anchoringParagraphs",
                     onValueChanged = { prefs.contextualAnchoringParagraphs().set(it) },
                     enabled = anchoringEnabled && enabled,
+                    isExpert = true,
                 ),
             ),
         )
@@ -224,6 +233,7 @@ object SettingsTranslationScreen : SearchableSettings {
 
         return Preference.PreferenceGroup(
             title = stringResource(TDMR.strings.pref_translation_rate_limit),
+            isExpert = true,
             preferenceItems = listOf(
                 Preference.PreferenceItem.SliderPreference(
                     value = rateLimitDelay,
@@ -258,9 +268,16 @@ object SettingsTranslationScreen : SearchableSettings {
         prefs: TranslationPreferences,
         engineManager: TranslationEngineManager,
     ): List<Preference.PreferenceGroup> {
+        val enabled by prefs.translationEnabled().collectAsState()
+        val selectedEngineId by prefs.selectedEngineId().collectAsState()
         val sourceLanguage by prefs.sourceLanguage().collectAsState()
         val targetLanguage by prefs.targetLanguage().collectAsState()
         val scope = rememberCoroutineScope()
+
+        val engines = engineManager.engines
+        val selectedEngine = engines.find { it.id == selectedEngineId } ?: engines.first()
+        // Of all the services, only the chosen one is not just for experts
+        val chosen = if (enabled) selectedEngine.name else ""
 
         // Per-engine test state
         val testResults = remember { mutableMapOf<Long, String>() }
@@ -335,6 +352,7 @@ object SettingsTranslationScreen : SearchableSettings {
             // OpenAI
             Preference.PreferenceGroup(
                 title = "OpenAI",
+                isExpert = "OpenAI" !in chosen,
                 preferenceItems = listOf(
                     Preference.PreferenceItem.EditTextPreference(
                         preference = prefs.openAiApiKey(),
@@ -345,12 +363,14 @@ object SettingsTranslationScreen : SearchableSettings {
                         preference = prefs.openAiSystemPrompt(),
                         title = stringResource(MR.strings.pref_translation_system_prompt),
                         subtitle = stringResource(MR.strings.pref_translation_system_prompt_desc),
+                        isExpert = true,
                         defaultValue = TranslationPromptDefaults.DEFAULT_SYSTEM_PROMPT,
                     ),
                     Preference.PreferenceItem.PromptPreference(
                         preference = prefs.openAiUserPrompt(),
                         title = stringResource(MR.strings.pref_translation_user_prompt),
                         subtitle = stringResource(MR.strings.pref_translation_user_prompt_desc),
+                        isExpert = true,
                         defaultValue = TranslationPromptDefaults.DEFAULT_USER_PROMPT,
                     ),
                     testButton(engineManager.engines.first { it.name.contains("OpenAI") }),
@@ -359,6 +379,7 @@ object SettingsTranslationScreen : SearchableSettings {
             // NVIDIA NIM
             Preference.PreferenceGroup(
                 title = "NVIDIA NIM",
+                isExpert = "NVIDIA" !in chosen,
                 preferenceItems = listOf(
                     Preference.PreferenceItem.EditTextPreference(
                         preference = prefs.nvidiaNimBaseUrl(),
@@ -391,12 +412,14 @@ object SettingsTranslationScreen : SearchableSettings {
                         preference = prefs.nvidiaNimSystemPrompt(),
                         title = stringResource(MR.strings.pref_translation_system_prompt),
                         subtitle = stringResource(MR.strings.pref_translation_system_prompt_desc),
+                        isExpert = true,
                         defaultValue = TranslationPromptDefaults.DEFAULT_SYSTEM_PROMPT,
                     ),
                     Preference.PreferenceItem.PromptPreference(
                         preference = prefs.nvidiaNimUserPrompt(),
                         title = stringResource(MR.strings.pref_translation_user_prompt),
                         subtitle = stringResource(MR.strings.pref_translation_user_prompt_desc),
+                        isExpert = true,
                         defaultValue = TranslationPromptDefaults.DEFAULT_USER_PROMPT,
                     ),
                     testButton(engineManager.getEngineById(TranslationEngineManager.ENGINE_NVIDIA_NIM)!!),
@@ -405,6 +428,7 @@ object SettingsTranslationScreen : SearchableSettings {
             // DeepSeek
             Preference.PreferenceGroup(
                 title = "DeepSeek",
+                isExpert = "DeepSeek" !in chosen,
                 preferenceItems = listOf(
                     Preference.PreferenceItem.EditTextPreference(
                         preference = prefs.deepSeekApiKey(),
@@ -415,12 +439,14 @@ object SettingsTranslationScreen : SearchableSettings {
                         preference = prefs.deepSeekSystemPrompt(),
                         title = stringResource(MR.strings.pref_translation_system_prompt),
                         subtitle = stringResource(MR.strings.pref_translation_system_prompt_desc),
+                        isExpert = true,
                         defaultValue = TranslationPromptDefaults.DEFAULT_SYSTEM_PROMPT,
                     ),
                     Preference.PreferenceItem.PromptPreference(
                         preference = prefs.deepSeekUserPrompt(),
                         title = stringResource(MR.strings.pref_translation_user_prompt),
                         subtitle = stringResource(MR.strings.pref_translation_user_prompt_desc),
+                        isExpert = true,
                         defaultValue = TranslationPromptDefaults.DEFAULT_USER_PROMPT,
                     ),
                     testButton(engineManager.engines.first { it.name.contains("DeepSeek") }),
@@ -429,6 +455,7 @@ object SettingsTranslationScreen : SearchableSettings {
             // DeepL
             Preference.PreferenceGroup(
                 title = "DeepL",
+                isExpert = "DeepL" !in chosen,
                 preferenceItems = listOf(
                     Preference.PreferenceItem.EditTextPreference(
                         preference = prefs.deepLApiKey(),
@@ -441,6 +468,7 @@ object SettingsTranslationScreen : SearchableSettings {
             // SYSTRAN
             Preference.PreferenceGroup(
                 title = "SYSTRAN",
+                isExpert = "SYSTRAN" !in chosen,
                 preferenceItems = listOf(
                     Preference.PreferenceItem.EditTextPreference(
                         preference = prefs.systranApiKey(),
@@ -453,6 +481,7 @@ object SettingsTranslationScreen : SearchableSettings {
             // Google Translate (Paid)
             Preference.PreferenceGroup(
                 title = "Google Translate",
+                isExpert = chosen != "Google Translate",
                 preferenceItems = listOf(
                     Preference.PreferenceItem.EditTextPreference(
                         preference = prefs.googleApiKey(),
@@ -465,6 +494,7 @@ object SettingsTranslationScreen : SearchableSettings {
             // Google Translate Free (Scraper)
             Preference.PreferenceGroup(
                 title = "Google Translate (Free)",
+                isExpert = "Scraper" !in chosen,
                 preferenceItems = listOf(
                     testButton(engineManager.engines.first { it.name.contains("Scraper") }),
                 ),
@@ -472,6 +502,7 @@ object SettingsTranslationScreen : SearchableSettings {
             // Gemini (Google AI)
             Preference.PreferenceGroup(
                 title = "Gemini (Google AI)",
+                isExpert = "Gemini" !in chosen,
                 preferenceItems = listOf(
                     Preference.PreferenceItem.EditTextPreference(
                         preference = prefs.geminiApiKey(),
@@ -482,11 +513,13 @@ object SettingsTranslationScreen : SearchableSettings {
                         preference = prefs.geminiModel(),
                         title = stringResource(TDMR.strings.pref_translation_ollama_model),
                         subtitle = geminiModel.ifBlank { "gemini-2.0-flash" },
+                        isExpert = true,
                     ),
                     Preference.PreferenceItem.PromptPreference(
                         preference = prefs.geminiPrompt(),
                         title = stringResource(MR.strings.pref_translation_custom_prompt),
                         subtitle = stringResource(MR.strings.pref_translation_user_prompt_desc),
+                        isExpert = true,
                         defaultValue = TranslationPromptDefaults.DEFAULT_COMBINED_PROMPT,
                     ),
                     testButton(engineManager.engines.first { it.name.contains("Gemini") }),
@@ -495,11 +528,13 @@ object SettingsTranslationScreen : SearchableSettings {
             // LibreTranslate
             Preference.PreferenceGroup(
                 title = "LibreTranslate",
+                isExpert = "Libre" !in chosen,
                 preferenceItems = listOf(
                     Preference.PreferenceItem.EditTextPreference(
                         preference = prefs.libreTranslateUrl(),
                         title = stringResource(TDMR.strings.pref_translation_libretranslate_url),
                         subtitle = libreTranslateUrl,
+                        isExpert = true,
                     ),
                     Preference.PreferenceItem.EditTextPreference(
                         preference = prefs.libreTranslateApiKey(),
@@ -518,6 +553,7 @@ object SettingsTranslationScreen : SearchableSettings {
             // Ollama
             Preference.PreferenceGroup(
                 title = "Ollama",
+                isExpert = "Ollama" !in chosen,
                 preferenceItems = listOf(
                     Preference.PreferenceItem.EditTextPreference(
                         preference = prefs.ollamaUrl(),
@@ -533,6 +569,7 @@ object SettingsTranslationScreen : SearchableSettings {
                         preference = prefs.ollamaPrompt(),
                         title = stringResource(MR.strings.pref_translation_custom_prompt),
                         subtitle = stringResource(MR.strings.pref_translation_user_prompt_desc),
+                        isExpert = true,
                         defaultValue = TranslationPromptDefaults.DEFAULT_COMBINED_PROMPT,
                     ),
                     testButton(engineManager.engines.first { it.name.contains("Ollama") }),
@@ -541,6 +578,7 @@ object SettingsTranslationScreen : SearchableSettings {
             // HuggingFace
             Preference.PreferenceGroup(
                 title = "HuggingFace",
+                isExpert = "Hugging" !in chosen,
                 preferenceItems = listOf(
                     testButton(engineManager.engines.first { it.name.contains("Hugging") }),
                 ),
@@ -548,6 +586,7 @@ object SettingsTranslationScreen : SearchableSettings {
             // Custom HTTP
             Preference.PreferenceGroup(
                 title = "Custom HTTP",
+                isExpert = "Custom" !in chosen,
                 preferenceItems = listOf(
                     Preference.PreferenceItem.EditTextPreference(
                         preference = prefs.customHttpUrl(),
@@ -574,6 +613,7 @@ object SettingsTranslationScreen : SearchableSettings {
                     Preference.PreferenceItem.ListPreference(
                         preference = prefs.customHttpMethod(),
                         title = stringResource(MR.strings.pref_translation_request_method),
+                        isExpert = true,
                         entries = mapOf(
                             "POST" to "POST",
                             "GET" to "GET",
@@ -583,16 +623,19 @@ object SettingsTranslationScreen : SearchableSettings {
                         preference = prefs.customHttpHeaders(),
                         title = stringResource(MR.strings.pref_translation_custom_headers),
                         subtitle = stringResource(MR.strings.pref_translation_custom_headers_desc),
+                        isExpert = true,
                     ),
                     Preference.PreferenceItem.EditTextPreference(
                         preference = prefs.customHttpRequestTemplate(),
                         title = stringResource(MR.strings.pref_translation_request_template),
                         subtitle = stringResource(MR.strings.pref_translation_request_template_desc),
+                        isExpert = true,
                     ),
                     Preference.PreferenceItem.EditTextPreference(
                         preference = prefs.customHttpResponsePath(),
                         title = stringResource(MR.strings.pref_translation_response_path),
                         subtitle = customHttpResponsePath.ifBlank { "translatedText" },
+                        isExpert = true,
                     ),
                     testButton(engineManager.engines.first { it.name.contains("Custom") }),
                 ),
