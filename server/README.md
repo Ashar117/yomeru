@@ -12,7 +12,7 @@ Or with [Node.js](https://nodejs.org), in this folder:
 npm install && npx wrangler deploy
 ```
 
-Then open the address it prints and type what it says into Yomeru, under **More**, **Account and AI**.
+Then open the address it prints and type what it says into Yomeru, under **More**, **Backup, account and AI**, **AI access**.
 
 Test it on your computer:
 

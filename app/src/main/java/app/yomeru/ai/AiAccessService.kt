@@ -166,10 +166,11 @@ class AiAccessService : Service() {
     private fun startServer() {
         server = try {
             HttpServer(AiAccess.PORT, ai::isOpenAt) { method, path, headers, body ->
-                if (AiAccess.opens(path, ai.preferences.phoneKey.get())) {
+                val key = ai.preferences.phoneKey.get()
+                if (AiAccess.opens(path, key)) {
                     answer(method, headers, body)
                 } else {
-                    McpServer.Answer(404)
+                    ai.computerSetup.answer(method, path, headers, body, AiAccess.path(key))
                 }
             }.apply { start() }
         } catch (e: IOException) {
@@ -181,6 +182,7 @@ class AiAccessService : Service() {
     private suspend fun answer(method: String, headers: Map<String, String>, body: String): McpServer.Answer {
         // An AI asks many times in a row, and between two questions the phone must not fall asleep.
         wakeLock.acquire(5.minutes.inWholeMilliseconds)
+        ai.preferences.lastAsked.set(System.currentTimeMillis())
         return ai.answer(method, headers, body)
     }
 

@@ -340,6 +340,9 @@ dependencies {
     // Sign-in for Google Drive
     implementation(libs.playServices.auth)
 
+    // Shows and scans the code for a new phone, and doesn't need Google for it
+    implementation(libs.zxing)
+
     // Shizuku
     implementation(libs.bundles.shizuku)
 

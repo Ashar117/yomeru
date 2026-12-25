@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect an AI to Yomeru</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#d9d4e3, #453f52); --main: light-dark(#5b3fb0, #c9b8ff); }
+  body { font: 17px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1.25rem; }
+  h1 { font-size: 1.6rem; }
+  h2 { font-size: 1.15rem; margin: 0; display: inline; }
+  form { display: flex; gap: .75rem; flex-wrap: wrap; }
+  input, button, .button { font: inherit; padding: .6rem 1rem; border-radius: .6rem; border: 1px solid var(--line); }
+  input { background: transparent; color: inherit; }
+  #code { width: 8em; font-size: 1.5rem; letter-spacing: .15em; }
+  button, .button { background: var(--main); color: light-dark(#fff, #1d1530); border: 0; cursor: pointer; }
+  .button { display: inline-block; text-decoration: none; }
+  details { border: 1px solid var(--line); border-radius: .8rem; padding: 1rem 1.25rem; margin: .75rem 0; }
+  summary { cursor: pointer; }
+  .copy { display: flex; gap: .5rem; margin: .75rem 0; }
+  .copy input { flex: 1; min-width: 0; font: 14px ui-monospace, monospace; }
+  .note { opacity: .75; font-size: .92rem; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<h1>Connect an AI to Yomeru</h1>
+
+<form id="ask">
+  <label for="code" style="flex-basis: 100%">Type the code that your phone shows:</label>
+  <input id="code" inputmode="numeric" autocomplete="off" maxlength="7" autofocus required>
+  <button>Continue</button>
+  <p id="wrong" role="alert" style="flex-basis: 100%" hidden></p>
+</form>
+
+<main id="apps" hidden>
+  <p>Which AI do you use?</p>
+
+  <details open>
+    <summary><h2>Claude for Windows and Mac</h2></summary>
+    <ol>
+      <li><p><a class="button" id="bundle" download="yomeru.mcpb">Download Yomeru for Claude</a></p></li>
+      <li>Open the file you downloaded. Claude starts and shows Yomeru. Click <b>Install</b>.</li>
+      <li>Ask Claude something, like <i>"Which books in Yomeru did I stop halfway?"</i></li>
+    </ol>
+    <p class="note">If the file doesn't open: in Claude go to Settings, Extensions, Advanced settings, Install extension,
+      and pick it there. If a Mac asks whether Claude may find devices in your local network, allow it, because that is
+      your phone.</p>
+  </details>
+
+  <details>
+    <summary><h2>LM Studio</h2></summary>
+    <p>For AIs that run on this computer and send nothing to anybody.</p>
+    <ol>
+      <li><p><a class="button" id="lmstudio">Add to LM Studio</a></p></li>
+      <li>In a chat, turn on <b>yomeru</b> next to the message field.</li>
+    </ol>
+  </details>
+
+  <details>
+    <summary><h2>Claude Code</h2></summary>
+    <p>Run this in a terminal:</p>
+    <div class="copy"><input id="command" readonly aria-label="Command"><button>Copy</button></div>
+  </details>
+
+  <details>
+    <summary><h2>Another AI app</h2></summary>
+    <p>Look for <b>MCP</b> in its settings and add this link. If it asks for the kind, it is <b>Streamable HTTP</b>.</p>
+    <div class="copy"><input id="link" readonly aria-label="Link"><button>Copy</button></div>
+  </details>
+
+  <details>
+    <summary><h2>Claude on the web or on a phone</h2></summary>
+    <p>It can't come into your Wi-Fi from outside. On the page that shows the code, your phone tells you under
+      <b>From anywhere</b> what to do instead.</p>
+  </details>
+
+  <p class="note">Whoever has this link can see and sort your library, so give it only to an AI you trust. It works while
+    your phone and this computer are in the same Wi-Fi and AI access is on in Yomeru.</p>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  $("ask").onsubmit = async (event) => {
+    event.preventDefault();
+    let answer;
+    try {
+      answer = await fetch("/setup", { method: "POST", body: $("code").value.replace(/\D/g, "") });
+    } catch {
+      return complain("Your phone doesn't answer. Is it in the same Wi-Fi, and is AI access on?");
+    }
+    if (!answer.ok) return complain("This isn't the code. Look at your phone, it may show a new one.");
+    const { link, bundle } = await answer.json();
+    const file = Uint8Array.from(atob(bundle), (letter) => letter.charCodeAt(0));
+    $("bundle").href = URL.createObjectURL(new Blob([file], { type: "application/octet-stream" }));
+    $("lmstudio").href = "lmstudio://add_mcp?name=yomeru&config=" + encodeURIComponent(btoa(JSON.stringify({ url: link })));
+    $("command").value = `claude mcp add --transport http --scope user yomeru "${link}"`;
+    $("link").value = link;
+    $("ask").hidden = true;
+    $("apps").hidden = false;
+  };
+
+  function complain(text) {
+    $("wrong").textContent = text;
+    $("wrong").hidden = false;
+    $("code").select();
+  }
+
+  // Without encryption a browser has no other way to copy.
+  for (const button of document.querySelectorAll(".copy button")) {
+    button.onclick = () => {
+      button.previousElementSibling.select();
+      document.execCommand("copy");
+      button.textContent = "Copied";
+    };
+  }
+</script>
+</body>
+</html>

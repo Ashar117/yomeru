@@ -27,7 +27,7 @@ class FakeCloud : CloudStorage {
     private var uploads = 0
 
     @Composable
-    override fun SignIn(onSignedIn: (String) -> Unit, onDismiss: () -> Unit) = Unit
+    override fun SignIn(isNew: Boolean, onSignedIn: (String) -> Unit, onDismiss: () -> Unit) = Unit
 
     override suspend fun list() = files.values.map { it.first }
 

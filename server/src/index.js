@@ -12,7 +12,7 @@ const FORWARDED = ["mcp-protocol-version", "mcp-method", "mcp-name", "origin", "
 
 const ASLEEP =
   "The phone can't be reached. Ask the user to turn it on and open Yomeru. AI access must be on there, under More, " +
-  "Account and AI.";
+  "Backup, account and AI.";
 const NO_ANSWER =
   "The phone was reached but didn't answer in time. If this was a change, it may have happened anyway. " +
   "yomeru_list_changes shows it.";

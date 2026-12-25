@@ -31,12 +31,15 @@ interface CloudStorage {
     /** What the user needs for it. */
     val summary: StringResource
 
+    /** What somebody without an account gets here, or null if signing in is the same as signing up. */
+    val signUp: StringResource? get() = null
+
     /**
-     * Asks the user for whatever is needed, and shows what goes wrong. This runs on the main thread, where Android lets
-     * nobody talk to the cloud.
+     * Asks the user for whatever is needed, and shows what goes wrong. With [isNew] the user has no account yet. This
+     * runs on the main thread, where Android lets nobody talk to the cloud.
      */
     @Composable
-    fun SignIn(onSignedIn: (account: String) -> Unit, onDismiss: () -> Unit)
+    fun SignIn(isNew: Boolean, onSignedIn: (account: String) -> Unit, onDismiss: () -> Unit)
 
     suspend fun list(): List<CloudFile>
 

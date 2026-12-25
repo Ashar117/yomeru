@@ -52,7 +52,7 @@ class GoogleDrive(context: Context, private val preferences: CloudPreferences) :
     private var token: String? = null
 
     @Composable
-    override fun SignIn(onSignedIn: (String) -> Unit, onDismiss: () -> Unit) {
+    override fun SignIn(isNew: Boolean, onSignedIn: (String) -> Unit, onDismiss: () -> Unit) {
         val scope = rememberCoroutineScope()
         // Google's own screen is on top of this one, and Android may recreate this one meanwhile.
         var isAsking by rememberSaveable { mutableStateOf(false) }
@@ -164,7 +164,13 @@ class GoogleDrive(context: Context, private val preferences: CloudPreferences) :
         }
     }
 
-    private companion object {
+    companion object {
+        /**
+         * Google turns everybody away until somebody has registered the app, so until then nobody sees this way to sign
+         * in. The README says how to register it. Then set this to true.
+         */
+        const val IS_REGISTERED = false
+
         val SCOPE = Scope("https://www.googleapis.com/auth/drive.file")
         const val HELP_URL = "https://github.com/Ashar117/yomeru#google-sign-in"
 

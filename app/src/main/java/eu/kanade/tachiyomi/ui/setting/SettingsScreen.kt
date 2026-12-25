@@ -13,6 +13,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.more.settings.screen.SettingsAccountScreen
+import eu.kanade.presentation.more.settings.screen.SettingsAiScreen
 import eu.kanade.presentation.more.settings.screen.SettingsAppearanceScreen
 import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
 import eu.kanade.presentation.more.settings.screen.SettingsMainScreen
@@ -40,6 +41,7 @@ class SettingsScreen(
                     Destination.DataAndStorage.id -> SettingsDataScreen
                     Destination.Tracking.id -> SettingsTrackingScreen
                     Destination.Account.id -> SettingsAccountScreen
+                    Destination.Ai.id -> SettingsAiScreen
                     else -> SettingsMainScreen
                 },
                 onBackPressed = null,
@@ -62,6 +64,7 @@ class SettingsScreen(
                     Destination.DataAndStorage.id -> SettingsDataScreen
                     Destination.Tracking.id -> SettingsTrackingScreen
                     Destination.Account.id -> SettingsAccountScreen
+                    Destination.Ai.id -> SettingsAiScreen
                     else -> SettingsAppearanceScreen
                 },
                 onBackPressed = null,
@@ -87,5 +90,6 @@ class SettingsScreen(
         data object DataAndStorage : Destination(1)
         data object Tracking : Destination(2)
         data object Account : Destination(3)
+        data object Ai : Destination(4)
     }
 }

@@ -32,6 +32,7 @@ internal class Guides(
     private val onImport: () -> Unit,
     private val onFindOnline: () -> Unit,
     private val onOpenAccount: () -> Unit,
+    private val onConnectAi: () -> Unit,
 ) {
 
     /** For the first start, as short as it gets */
@@ -80,7 +81,7 @@ internal class Guides(
                 icon = Icons.Outlined.AutoAwesome,
                 title = stringResource(TDMR.strings.guide_ai),
                 summary = stringResource(TDMR.strings.guide_ai_summary),
-                onClick = onOpenAccount,
+                onClick = onConnectAi,
             )
             GuideRow(
                 icon = Icons.AutoMirrored.Outlined.HelpOutline,
@@ -122,6 +123,7 @@ private fun GuidesPreview() {
             onImport = {},
             onFindOnline = {},
             onOpenAccount = {},
+            onConnectAi = {},
         ).AllRows()
     }
 }

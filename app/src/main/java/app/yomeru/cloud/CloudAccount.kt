@@ -2,10 +2,6 @@ package app.yomeru.cloud
 
 import android.app.Application
 import android.os.Build
-import com.hippo.unifile.UniFile
-import eu.kanade.domain.manga.interactor.UpdateManga
-import eu.kanade.tachiyomi.jsplugin.JsPluginManager
-import eu.kanade.tachiyomi.source.custom.CustomSourceManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,17 +12,11 @@ import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.minusAssign
 import tachiyomi.core.common.preference.plusAssign
-import tachiyomi.domain.manga.interactor.GetLibraryManga
-import tachiyomi.domain.manga.interactor.GetMangaByUrlAndSourceId
-import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.storage.service.StorageManager
-import tachiyomi.source.local.LocalNovelSource
-import tachiyomi.source.local.LocalSource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.File
-import java.io.IOException
 
 /** All of this is app state, so a backup never contains the way into the cloud. */
 class CloudPreferences(store: PreferenceStore) {
@@ -51,7 +41,8 @@ class CloudAccount(private val context: Application, store: PreferenceStore) {
     val preferences = CloudPreferences(store)
 
     /** Every kind of account Yomeru offers. A new one only has to be added here. */
-    val storages: List<CloudStorage> = listOf(GoogleDrive(context, preferences), WebDav(preferences))
+    val storages: List<CloudStorage> =
+        listOfNotNull(GoogleDrive(context, preferences).takeIf { GoogleDrive.IS_REGISTERED }, WebDav(preferences))
 
     /** Where the user is signed in. */
     val storage get() = storages.find { it.id == preferences.storage.get() }
@@ -62,7 +53,9 @@ class CloudAccount(private val context: Application, store: PreferenceStore) {
     val progress: StateFlow<String?> = _progress.asStateFlow()
 
     private val dir = File(context.filesDir, "cloud")
-    private val mutex = Mutex()
+
+    /** Only one thing at a time may bring a library in from elsewhere. */
+    val mutex = Mutex()
 
     /** Signing in to the same account again goes on where the last sync stopped. */
     suspend fun signIn(storage: CloudStorage, account: String) {
@@ -106,18 +99,11 @@ class CloudAccount(private val context: Application, store: PreferenceStore) {
             _progress.value = ""
             // The library file names the sources, and they load after the app has started.
             Injekt.get<SourceManager>().isInitialized.first { it }
-            val storageManager = Injekt.get<StorageManager>()
-            val folders = mapOf(
-                NOVELS to storageManager.getLocalNovelSourceDirectory(),
-                MANGA to storageManager.getLocalSourceDirectory(),
-                PLUGINS to storageManager.getLNReaderPluginsDirectory(),
-                FONTS to storageManager.getFontsDirectory(),
-                CUSTOM_SOURCES to UniFile.fromFile(File(context.filesDir, CUSTOM_SOURCES).apply { mkdirs() }),
-            ).mapValues { it.value ?: throw noFolder() }
+            val folders = ownFolders(context)
 
             // The highlights are in the storage folder and not in the database. In a new folder they are missing, but
             // nobody deleted them. Without its memory the sync only adds, so they come back.
-            val quotes = storageManager.getQuotesDirectory() ?: throw noFolder()
+            val quotes = Injekt.get<StorageManager>().getQuotesDirectory() ?: throw noFolder()
             val library = File(dir, "library")
             if (quotes.findFile(SYNCED) == null) library.deleteRecursively()
 
@@ -138,36 +124,17 @@ class CloudAccount(private val context: Application, store: PreferenceStore) {
                 },
                 onDownloaded = { path, file ->
                     changed += path.substringBefore('/')
-                    showCover(path, file)
+                    showNewFile(path, file)
                 },
             )
             deleted.forEach { preferences.deleted -= it }
-            if (PLUGINS in changed) Injekt.get<JsPluginManager>().loadInstalledPlugins()
-            if (CUSTOM_SOURCES in changed) Injekt.get<CustomSourceManager>().loadAllSources()
+            loadNewFiles(changed)
             preferences.waiting.set(waiting)
             preferences.lastSync.set(System.currentTimeMillis())
             preferences.lastError.delete()
             waiting
         } finally {
             _progress.value = null
-        }
-    }
-
-    private fun noFolder() = IOException(
-        "Yomeru can't open its storage folder. Choose it again under Data and storage.",
-    )
-
-    /** The library file only says where the cover was on the old phone. */
-    private suspend fun showCover(path: String, file: UniFile) {
-        val (folder, book, name) = path.split('/').takeIf { it.size == 3 } ?: return
-        val sourceId = mapOf(NOVELS to LocalNovelSource.ID, MANGA to LocalSource.ID)[folder] ?: return
-        if (!name.startsWith("cover.", ignoreCase = true)) return
-        val manga = Injekt.get<GetMangaByUrlAndSourceId>().await(book, sourceId) ?: return
-        val cover = file.uri.toString()
-        val now = System.currentTimeMillis()
-        Injekt.get<UpdateManga>().await(MangaUpdate(id = manga.id, thumbnailUrl = cover, coverLastModified = now))
-        Injekt.get<GetLibraryManga>().applyMangaDetailUpdate(manga.id) {
-            it.copy(thumbnailUrl = cover, coverLastModified = now)
         }
     }
 

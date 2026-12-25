@@ -43,6 +43,7 @@ class WebDav(private val preferences: CloudPreferences) : CloudStorage {
     override val id = "webdav"
     override val title = TDMR.strings.cloud_webdav
     override val summary = TDMR.strings.cloud_webdav_summary
+    override val signUp = TDMR.strings.cloud_sign_up_summary
 
     private var files: WebDavFiles? = null
 
@@ -52,7 +53,7 @@ class WebDav(private val preferences: CloudPreferences) : CloudStorage {
         }
 
     @Composable
-    override fun SignIn(onSignedIn: (String) -> Unit, onDismiss: () -> Unit) {
+    override fun SignIn(isNew: Boolean, onSignedIn: (String) -> Unit, onDismiss: () -> Unit) {
         val scope = rememberCoroutineScope()
         val uriHandler = LocalUriHandler.current
         var address by rememberSaveable { mutableStateOf(preferences.address.get()) }
@@ -65,23 +66,29 @@ class WebDav(private val preferences: CloudPreferences) : CloudStorage {
 
         AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text(stringResource(title)) },
+            title = { Text(stringResource(if (isNew) TDMR.strings.cloud_sign_up else MR.strings.login)) },
             text = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (isKoofr) {
+                    if (isKoofr && isNew) {
                         Text(stringResource(TDMR.strings.cloud_koofr_help))
                         OutlinedButton(
                             onClick = { uriHandler.openUri(KOOFR_URL) },
                             modifier = Modifier.fillMaxWidth(),
-                        ) { Text(stringResource(TDMR.strings.cloud_koofr_account)) }
+                        ) { Text("1. " + stringResource(TDMR.strings.cloud_koofr_account)) }
+                        OutlinedButton(
+                            onClick = { uriHandler.openUri(KOOFR_PASSWORD_URL) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("2. " + stringResource(TDMR.strings.cloud_koofr_password)) }
+                        Text("3. " + stringResource(TDMR.strings.cloud_koofr_paste))
+                    } else if (isKoofr) {
+                        Text(stringResource(TDMR.strings.cloud_koofr_sign_in))
                         OutlinedButton(
                             onClick = { uriHandler.openUri(KOOFR_PASSWORD_URL) },
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text(stringResource(TDMR.strings.cloud_koofr_password)) }
-                        Text(stringResource(TDMR.strings.cloud_koofr_paste))
                     } else {
                         Text(stringResource(TDMR.strings.cloud_webdav_help))
                     }

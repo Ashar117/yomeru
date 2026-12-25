@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <!-- What Android saves in the user's Google account: one copy of the library, and nothing secret. -->
+    <cloud-backup>
+        <include
+            domain="file"
+            path="google_backup/" />
+    </cloud-backup>
+    <!-- What a new phone gets from the old one over a cable or Wi-Fi: the books as well. -->
+    <device-transfer>
+        <include
+            domain="file"
+            path="google_backup/" />
+        <include
+            domain="file"
+            path="custom_sources/" />
+        <include
+            domain="external"
+            path="Yomeru/" />
+    </device-transfer>
+</data-extraction-rules>

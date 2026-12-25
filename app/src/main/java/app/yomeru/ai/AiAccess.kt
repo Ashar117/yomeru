@@ -22,6 +22,9 @@ class AiPreferences(store: PreferenceStore) {
     val phoneKey = store.getString(Preference.privateKey("ai_phone_key"), "")
 
     val relay = store.getString("ai_relay", "")
+
+    /** When an AI last wanted something, so the user sees that it works. */
+    val lastAsked = store.getLong(Preference.appStateKey("ai_last_asked"), 0)
 }
 
 /** Lets AI apps see and sort the library, in the same Wi-Fi or through a relay from anywhere. */
@@ -34,6 +37,14 @@ class AiAccess(private val context: Application, store: PreferenceStore) {
 
     private val tools by lazy { LibraryTools(context, log) }
     private val server by lazy { McpServer(BuildConfig.VERSION_NAME, INSTRUCTIONS, tools.tools) }
+
+    val computerSetup by lazy {
+        ComputerSetup(
+            version = BuildConfig.VERSION_NAME,
+            asset = { name -> context.assets.open("ai/$name").bufferedReader().use { it.readText() } },
+            known = server::known,
+        )
+    }
 
     /** The address of this phone in its Wi-Fi, or null without one. */
     val wifiAddress = MutableStateFlow<String?>(null)

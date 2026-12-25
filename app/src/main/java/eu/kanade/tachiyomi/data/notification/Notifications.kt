@@ -60,6 +60,8 @@ object Notifications {
     const val ID_RESTORE_COMPLETE = -504
     const val ID_CLOUD_SYNC_PROGRESS = -505
     const val ID_CLOUD_SYNC_FAILED = -506
+    const val ID_FULL_BACKUP_PROGRESS = -507
+    const val ID_FULL_BACKUP_FAILED = -508
 
     /**
      * Notification channel used for Incognito Mode

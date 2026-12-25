@@ -1,5 +1,10 @@
 package eu.kanade.presentation.more.settings.screen
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -13,19 +18,24 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import app.yomeru.ai.AiAccess
-import app.yomeru.ai.AiAccessService
-import app.yomeru.ai.Change
+import app.yomeru.backup.FullBackupJob
+import app.yomeru.backup.GoogleBackup
 import app.yomeru.cloud.CloudAccount
 import app.yomeru.cloud.CloudSyncJob
 import app.yomeru.cloud.WebDav
+import app.yomeru.move.NewPhoneScreen
+import app.yomeru.move.OldPhoneScreen
+import cafe.adriel.voyager.navigator.LocalNavigator
+import cafe.adriel.voyager.navigator.currentOrThrow
+import eu.kanade.presentation.more.onboarding.SignInRows
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.util.relativeTimeSpanString
-import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.isOnline
-import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
 import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -40,11 +50,131 @@ object SettingsAccountScreen : SearchableSettings {
     override fun getTitleRes() = TDMR.strings.pref_category_account
 
     @Composable
-    override fun getPreferences(): List<Preference> = listOfNotNull(
+    override fun getPreferences(): List<Preference> = listOf(
+        getNewPhoneGroup(),
+        getBackupGroup(),
         getAccountGroup(),
         getAiGroup(),
-        getAiChangesGroup(),
     )
+
+    @Composable
+    private fun getNewPhoneGroup(): Preference.PreferenceGroup {
+        val navigator = LocalNavigator.currentOrThrow
+        return Preference.PreferenceGroup(
+            title = stringResource(TDMR.strings.move_title),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(TDMR.strings.move_old),
+                    subtitle = stringResource(TDMR.strings.move_old_summary),
+                    onClick = { navigator.push(OldPhoneScreen()) },
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(TDMR.strings.move_new),
+                    subtitle = stringResource(TDMR.strings.move_new_summary),
+                    onClick = { navigator.push(NewPhoneScreen()) },
+                ),
+            ),
+        )
+    }
+
+    @Composable
+    private fun getBackupGroup(): Preference.PreferenceGroup {
+        val context = LocalContext.current
+        val preferences = remember { Injekt.get<BackupPreferences>() }
+        val google = remember { GoogleBackup(context) }
+        val interval by preferences.backupInterval.collectAsState()
+        val isGoogleOn by preferences.googleBackup.collectAsState()
+        val place by preferences.fullBackupUri.collectAsState()
+        val time by preferences.fullBackupTime.collectAsState()
+        val error by preferences.fullBackupError.collectAsState()
+        var isAsking by rememberSaveable { mutableStateOf(false) }
+
+        val picker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) {
+            if (it != null && !FullBackupJob.turnOn(context, it)) context.toast(TDMR.strings.full_backup_no_access)
+        }
+        val choosePlace = {
+            try {
+                picker.launch("Yomeru.zip")
+            } catch (e: ActivityNotFoundException) {
+                context.toast(MR.strings.file_picker_error)
+            }
+        }
+        val placeName = remember(place) { if (place.isEmpty()) "" else FullBackupJob.nameOf(context, place.toUri()) }
+
+        if (isAsking) {
+            AlertDialog(
+                onDismissRequest = { isAsking = false },
+                title = { Text(placeName) },
+                text = { Text(stringResource(TDMR.strings.full_backup_stop_info)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            isAsking = false
+                            FullBackupJob.startNow(context)
+                        },
+                    ) { Text(stringResource(TDMR.strings.full_backup_now)) }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            isAsking = false
+                            FullBackupJob.turnOff(context)
+                        },
+                    ) { Text(stringResource(TDMR.strings.full_backup_stop)) }
+                    TextButton(
+                        onClick = {
+                            isAsking = false
+                            choosePlace()
+                        },
+                    ) { Text(stringResource(TDMR.strings.full_backup_move)) }
+                },
+            )
+        }
+
+        return Preference.PreferenceGroup(
+            title = stringResource(MR.strings.label_backup),
+            preferenceItems = listOfNotNull(
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = preferences.googleBackup,
+                    title = stringResource(TDMR.strings.google_backup),
+                    subtitle = stringResource(
+                        if (interval > 0) TDMR.strings.google_backup_summary else TDMR.strings.google_backup_needs,
+                    ),
+                    enabled = interval > 0,
+                    onValueChanged = { turnOn ->
+                        if (!turnOn) google.turnOff()
+                        true
+                    },
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(TDMR.strings.google_backup_off),
+                    subtitle = stringResource(TDMR.strings.google_backup_off_summary),
+                    onClick = {
+                        try {
+                            context.startActivity(Intent("android.settings.BACKUP_AND_RESET_SETTINGS"))
+                        } catch (e: Exception) {
+                            // Not every maker has this page, or lets others open it.
+                            context.startActivity(Intent(Settings.ACTION_SETTINGS))
+                        }
+                    },
+                ).takeIf { interval > 0 && isGoogleOn && !google.isAndroidSaving() },
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(TDMR.strings.full_backup),
+                    subtitle = when {
+                        place.isEmpty() -> stringResource(TDMR.strings.full_backup_summary)
+                        error.isNotEmpty() -> stringResource(TDMR.strings.full_backup_failed) + ": $error\n$placeName"
+                        time == 0L -> stringResource(TDMR.strings.full_backup_first, placeName)
+                        else -> stringResource(
+                            TDMR.strings.full_backup_saved,
+                            placeName,
+                            relativeTimeSpanString(time),
+                        )
+                    },
+                    onClick = { if (place.isEmpty()) choosePlace() else isAsking = true },
+                ),
+            ),
+        )
+    }
 
     @Composable
     private fun getAccountGroup(): Preference.PreferenceGroup {
@@ -62,6 +192,7 @@ object SettingsAccountScreen : SearchableSettings {
 
         cloud.storages.find { it.id == signingIn }?.let {
             it.SignIn(
+                isNew = false,
                 onSignedIn = { account ->
                     signingIn = null
                     scope.launchIO { cloud.signIn(it, account) }
@@ -72,14 +203,10 @@ object SettingsAccountScreen : SearchableSettings {
 
         val current = cloud.storages.find { it.id == storage }
         val items = if (current == null) {
-            listOf(Preference.PreferenceItem.InfoPreference(stringResource(TDMR.strings.cloud_info))) +
-                cloud.storages.map {
-                    Preference.PreferenceItem.TextPreference(
-                        title = stringResource(it.title),
-                        subtitle = stringResource(it.summary),
-                        onClick = { signingIn = it.id },
-                    )
-                }
+            listOf(
+                Preference.PreferenceItem.InfoPreference(stringResource(TDMR.strings.cloud_info)),
+                Preference.PreferenceItem.CustomPreference(stringResource(TDMR.strings.cloud_sign_up)) { SignInRows() },
+            )
         } else {
             listOfNotNull(
                 Preference.PreferenceItem.TextPreference(
@@ -126,107 +253,17 @@ object SettingsAccountScreen : SearchableSettings {
 
     @Composable
     private fun getAiGroup(): Preference.PreferenceGroup {
-        val context = LocalContext.current
-        val ai = remember { Injekt.get<AiAccess>() }
-        val isOn by ai.preferences.isOn.collectAsState()
-        val phoneKey by ai.preferences.phoneKey.collectAsState()
-        val relay by ai.preferences.relay.collectAsState()
-        val relayState by ai.relayState.collectAsState()
-        val wifiAddress by ai.wifiAddress.collectAsState()
-
-        val switch = Preference.PreferenceItem.SwitchPreference(
-            preference = ai.preferences.isOn,
-            title = stringResource(TDMR.strings.ai_access),
-            subtitle = stringResource(TDMR.strings.ai_access_summary),
-            onValueChanged = { turnOn ->
-                if (turnOn && phoneKey.isEmpty()) ai.newLink()
-                if (turnOn) AiAccessService.start(context) else AiAccessService.stop(context)
-                true
-            },
-        )
-        val path = remember(phoneKey) { AiAccess.path(phoneKey) }
-        val wifiLink = wifiAddress?.let { it + path }
-        val relayLink = AiAccess.relayUrl(relay).ifEmpty { null }?.let { it + path }
-        fun copy(link: String) = context.copyToClipboard("Yomeru", link, isSecret = true)
-
-        val items = if (!isOn) {
-            listOf(switch)
-        } else {
-            listOf(
-                switch,
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(TDMR.strings.ai_wifi),
-                    subtitle = wifiLink?.let { stringResource(TDMR.strings.ai_wifi_summary, it) }
-                        ?: stringResource(TDMR.strings.ai_no_wifi),
-                    onClick = { wifiLink?.let(::copy) },
-                ),
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(TDMR.strings.ai_anywhere),
-                    subtitle = if (relayLink == null) {
-                        stringResource(TDMR.strings.ai_anywhere_setup)
-                    } else {
-                        val state = when (relayState) {
-                            AiAccess.Relay.CONNECTING -> TDMR.strings.ai_relay_connecting
-                            AiAccess.Relay.CONNECTED -> TDMR.strings.ai_relay_connected
-                            AiAccess.Relay.FAILED -> TDMR.strings.ai_relay_failed
-                        }
-                        stringResource(TDMR.strings.ai_anywhere_summary, relayLink, stringResource(state))
-                    },
-                    onClick = { if (relayLink == null) context.openInBrowser(RELAY_HELP) else copy(relayLink) },
-                ),
-                Preference.PreferenceItem.EditTextPreference(
-                    preference = ai.preferences.relay,
-                    title = stringResource(TDMR.strings.ai_relay_address),
-                ),
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(TDMR.strings.ai_new_link),
-                    subtitle = stringResource(TDMR.strings.ai_new_link_summary),
-                    onClick = ai::newLink,
-                ),
-            )
-        }
-        return Preference.PreferenceGroup(title = stringResource(TDMR.strings.ai_access), preferenceItems = items)
-    }
-
-    @Composable
-    private fun getAiChangesGroup(): Preference.PreferenceGroup? {
-        val scope = rememberCoroutineScope()
-        val ai = remember { Injekt.get<AiAccess>() }
-        val changes by ai.log.changes.collectAsState()
-        var undoing by remember { mutableStateOf<Change?>(null) }
-
-        undoing?.let { change ->
-            AlertDialog(
-                onDismissRequest = { undoing = null },
-                title = { Text(stringResource(TDMR.strings.ai_undo_question)) },
-                text = { Text(change.text) },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            undoing = null
-                            scope.launchIO { ai.undo(change) }
-                        },
-                    ) { Text(stringResource(MR.strings.action_undo)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { undoing = null }) { Text(stringResource(MR.strings.action_cancel)) }
-                },
-            )
-        }
-
-        if (changes.isEmpty()) return null
+        val navigator = LocalNavigator.currentOrThrow
+        val isOn by remember { Injekt.get<AiAccess>() }.preferences.isOn.collectAsState()
         return Preference.PreferenceGroup(
-            title = stringResource(TDMR.strings.ai_changes),
-            preferenceItems = changes.map { change ->
-                val state = if (change.isUndone) TDMR.strings.ai_undone else TDMR.strings.ai_undo
+            title = stringResource(TDMR.strings.ai_access),
+            preferenceItems = listOf(
                 Preference.PreferenceItem.TextPreference(
-                    title = change.text,
-                    subtitle = "${relativeTimeSpanString(change.time)} · ${stringResource(state)}",
-                    onClick = { undoing = change.takeIf { !it.isUndone } },
-                )
-            },
+                    title = stringResource(TDMR.strings.guide_ai),
+                    subtitle = stringResource(if (isOn) TDMR.strings.ai_is_on else TDMR.strings.ai_access_summary),
+                    onClick = { navigator.push(SettingsAiScreen) },
+                ),
+            ),
         )
     }
-
-    private const val RELAY_HELP = "https://github.com/Ashar117/yomeru#ai-access"
 }

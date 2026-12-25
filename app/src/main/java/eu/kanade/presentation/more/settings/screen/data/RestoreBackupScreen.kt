@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -25,6 +26,8 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.yomeru.move.Everything
+import app.yomeru.move.NewPhoneScreen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AppBar
@@ -62,6 +65,10 @@ class RestoreBackupScreen(
             },
         )
         val state by viewModel.state.collectAsState()
+
+        if (state.isEverything) {
+            LaunchedEffect(Unit) { navigator.replace(NewPhoneScreen(backup = uri)) }
+        }
 
         Scaffold(
             topBar = {
@@ -223,6 +230,10 @@ class RestoreBackupViewModel(
     }
 
     private suspend fun validate(uri: Uri) {
+        if (Everything.isIn(context, uri)) {
+            mutableState.update { it.copy(isEverything = true) }
+            return
+        }
         val results = try {
             BackupFileValidator(context).validate(uri)
         } catch (e: Exception) {
@@ -258,6 +269,7 @@ class RestoreBackupViewModel(
         val error: Any? = null,
         val canRestore: Boolean = false,
         val options: RestoreOptions = RestoreOptions(),
+        val isEverything: Boolean = false,
     )
 }
 

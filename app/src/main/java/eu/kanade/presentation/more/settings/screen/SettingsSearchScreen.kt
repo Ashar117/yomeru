@@ -295,6 +295,7 @@ private fun getLocalizedBreadcrumb(path: String, node: String?, isLtr: Boolean):
 
 private val settingScreens = listOf(
     SettingsAccountScreen,
+    SettingsAiScreen,
     SettingsAppearanceScreen,
     SettingsLibraryScreen,
     SettingsReaderScreen,

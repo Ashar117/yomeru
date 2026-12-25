@@ -54,4 +54,8 @@ internal fun guides(navigator: Navigator, scope: CoroutineScope, leave: () -> Un
         leave()
         navigator.push(SettingsScreen(SettingsScreen.Destination.Account))
     },
+    onConnectAi = {
+        leave()
+        navigator.push(SettingsScreen(SettingsScreen.Destination.Ai))
+    },
 )

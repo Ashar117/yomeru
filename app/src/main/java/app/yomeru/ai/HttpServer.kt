@@ -1,23 +1,16 @@
 package app.yomeru.ai
 
 import kotlinx.coroutines.runBlocking
-import logcat.LogPriority
 import okio.BufferedSource
 import okio.buffer
 import okio.sink
 import okio.source
-import tachiyomi.core.common.util.system.logcat
 import java.io.Closeable
 import java.io.EOFException
-import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
-import java.util.concurrent.RejectedExecutionException
-import java.util.concurrent.SynchronousQueue
-import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
-import kotlin.concurrent.thread
 
 /**
  * Just enough of HTTP for the AI apps in the same Wi-Fi: one request per connection, and a limit on everything.
@@ -26,7 +19,7 @@ import kotlin.concurrent.thread
  */
 class HttpServer(
     port: Int,
-    private val isOpenAt: (InetAddress) -> Boolean,
+    isOpenAt: (InetAddress) -> Boolean,
     private val timeoutMs: Long = 15_000,
     private val onRequest: suspend (method: String, path: String, headers: Map<String, String>, body: String) ->
     McpServer.Answer,
@@ -34,49 +27,21 @@ class HttpServer(
 
     private class Refused(val status: Int) : Exception()
 
-    private val server = ServerSocket(port)
-    private val threads = ThreadPoolExecutor(0, MAX_CONNECTIONS, 30, TimeUnit.SECONDS, SynchronousQueue())
+    private val server = LocalServer(ServerSocket(port), isOpenAt, serve = ::serve)
 
-    val port get() = server.localPort
+    val port get() = server.port
 
-    fun start() = thread(name = "AI access") {
-        while (!server.isClosed) {
-            val client = try {
-                server.accept()
-            } catch (e: IOException) {
-                continue
-            }
-            try {
-                threads.execute { serve(client) }
-            } catch (e: RejectedExecutionException) {
-                client.close()
-            }
-        }
-    }
+    fun start() = server.start()
 
-    override fun close() {
-        server.close()
-        threads.shutdownNow()
-    }
+    override fun close() = server.close()
 
     private fun serve(client: Socket) {
-        try {
-            client.use {
-                val address = client.inetAddress
-                // Mobile networks can give the phone an address the whole internet can reach.
-                if (!address.isSiteLocalAddress && !address.isLoopbackAddress && !address.isLinkLocalAddress) return
-                if (!isOpenAt(client.localAddress)) return
-                val answer = try {
-                    read(client)
-                } catch (e: Refused) {
-                    McpServer.Answer(e.status)
-                }
-                write(client, answer)
-            }
-        } catch (e: Exception) {
-            // Not only an IOException, because whatever a stranger sends must not take the app down.
-            logcat(LogPriority.DEBUG, e) { "An AI app hung up" }
+        val answer = try {
+            read(client)
+        } catch (e: Refused) {
+            McpServer.Answer(e.status)
         }
+        write(client, answer)
     }
 
     private fun read(client: Socket): McpServer.Answer {
@@ -119,7 +84,7 @@ class HttpServer(
         val body = answer.body.orEmpty().toByteArray()
         client.sink().apply { timeout().timeout(timeoutMs, TimeUnit.MILLISECONDS) }.buffer().apply {
             writeUtf8("HTTP/1.1 ${answer.status} ${if (answer.status < 300) "OK" else "Refused"}\r\n")
-            if (body.isNotEmpty()) writeUtf8("Content-Type: application/json\r\n")
+            if (body.isNotEmpty()) writeUtf8("Content-Type: ${answer.type}\r\n")
             if (answer.status == 405) writeUtf8("Allow: POST\r\n")
             writeUtf8("Content-Length: ${body.size}\r\nConnection: close\r\n\r\n")
             write(body)
@@ -128,8 +93,6 @@ class HttpServer(
     }
 
     private companion object {
-        // shortcut: somebody in the Wi-Fi can keep all of them busy, count them per address if that ever happens.
-        const val MAX_CONNECTIONS = 16
         const val MAX_LINE = 8_192L
         const val MAX_HEADERS = 100
         const val MAX_BODY = 1_000_000L

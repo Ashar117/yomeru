@@ -47,7 +47,7 @@ class ToolError(message: String) : Exception(message)
  */
 class McpServer(private val version: String, private val instructions: String, private val tools: List<Tool>) {
 
-    class Answer(val status: Int, val body: String? = null)
+    class Answer(val status: Int, val body: String? = null, val type: String = "application/json")
 
     private class Rejected(val status: Int, val code: Int, message: String, val data: JsonObject? = null) :
         Exception(message)
@@ -70,16 +70,7 @@ class McpServer(private val version: String, private val instructions: String, p
             val isCurrent = "$META/protocolVersion" in meta || headers["mcp-protocol-version"] == CURRENT
             if (isCurrent) validate(method, params, meta, headers)
 
-            val result = run(method, params, isCurrent)
-            val full = if (isCurrent) {
-                result + mapOf(
-                    "resultType" to JsonPrimitive("complete"),
-                    "_meta" to buildJsonObject { put("$META/serverInfo", serverInfo) },
-                )
-            } else {
-                result
-            }
-            Answer(200, message(id, "result", JsonObject(full)))
+            Answer(200, message(id, "result", result(method, params, isCurrent)))
         } catch (e: Rejected) {
             val error = buildJsonObject {
                 put("code", e.code)
@@ -88,6 +79,22 @@ class McpServer(private val version: String, private val instructions: String, p
             }
             Answer(e.status, message(id, "error", error))
         }
+    }
+
+    /** What an AI app asks when it starts, for programs that answer it while the phone is away. */
+    suspend fun known() = JsonObject(
+        listOf("initialize", "server/discover", "tools/list")
+            .associateWith { result(it, JsonObject(emptyMap()), isCurrent = true) },
+    )
+
+    private suspend fun result(method: String, params: JsonObject, isCurrent: Boolean): JsonObject {
+        val result = run(method, params, isCurrent)
+        if (!isCurrent) return result
+        val current = mapOf(
+            "resultType" to JsonPrimitive("complete"),
+            "_meta" to buildJsonObject { put("$META/serverInfo", serverInfo) },
+        )
+        return JsonObject(result + current)
     }
 
     private val serverInfo = buildJsonObject {
