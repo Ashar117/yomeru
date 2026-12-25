@@ -5,14 +5,18 @@ import androidx.compose.ui.util.fastFilter
 import androidx.lifecycle.viewModelScope
 import eu.kanade.core.util.fastCountNot
 import eu.kanade.presentation.more.stats.StatsScreenState
+import eu.kanade.presentation.more.stats.data.ReadingDays
 import eu.kanade.presentation.more.stats.data.StatsData
+import eu.kanade.presentation.more.stats.data.StatsPeriod
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.source.model.SManga
+import eu.kanade.tachiyomi.util.lang.toLocalDate
 import kotlinx.coroutines.flow.update
 import mihon.core.viewmodel.StateViewModel
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.history.interactor.GetTotalReadDuration
+import tachiyomi.domain.history.repository.HistoryRepository
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_HAS_UNREAD
@@ -30,14 +34,25 @@ class StatsViewModel(
     private val getLibraryManga: GetLibraryManga = Injekt.get(),
     private val getTotalReadDuration: GetTotalReadDuration = Injekt.get(),
     private val getTracks: GetTracks = Injekt.get(),
+    private val historyRepository: HistoryRepository = Injekt.get(),
     private val preferences: LibraryPreferences = Injekt.get(),
     private val trackerManager: TrackerManager = Injekt.get(),
 ) : StateViewModel<StatsScreenState>(StatsScreenState.Loading) {
 
     private val loggedInTrackers by lazy { trackerManager.loggedInTrackers() }
 
-    init {
+    fun load() {
         viewModelScope.launchIO {
+            val today = System.currentTimeMillis().toLocalDate()
+            val readingStatData = StatsData.Reading(
+                days = ReadingDays(historyRepository.getTimeByDay(), today),
+                mostRead = StatsPeriod.entries.associateWith {
+                    historyRepository.getMostReadBooks(since = it.starts(today).first().toEpochDays())
+                },
+            )
+
+            val booksStatData = StatsData.Books(historyRepository.countBooks())
+
             val libraryManga = getLibraryManga.await()
 
             val distinctLibraryManga = libraryManga.fastDistinctBy { it.id }
@@ -75,6 +90,8 @@ class StatsViewModel(
 
             mutableState.update {
                 StatsScreenState.Success(
+                    reading = readingStatData,
+                    books = booksStatData,
                     overview = overviewStatData,
                     titles = titlesStatData,
                     chapters = chaptersStatData,

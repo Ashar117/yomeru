@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.stats
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -10,6 +11,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.more.stats.StatsScreenContent
 import eu.kanade.presentation.more.stats.StatsScreenState
 import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
@@ -23,6 +25,9 @@ class StatsScreen : Screen() {
 
         val viewModel = viewModel<StatsViewModel>()
         val state by viewModel.state.collectAsState()
+
+        // Again after coming back, because one gets from here to the books and reads on.
+        LaunchedEffect(Unit) { viewModel.load() }
 
         Scaffold(
             topBar = { scrollBehavior ->
@@ -41,6 +46,8 @@ class StatsScreen : Screen() {
             StatsScreenContent(
                 state = state as StatsScreenState.Success,
                 paddingValues = paddingValues,
+                onClickBooks = { navigator.push(StatsBooksScreen(it)) },
+                onClickBook = { navigator.push(MangaScreen(it)) },
             )
         }
     }

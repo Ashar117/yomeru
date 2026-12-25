@@ -6,6 +6,7 @@ import app.cash.sqldelight.async.coroutines.awaitAsOne
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
 import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
+import eu.kanade.tachiyomi.data.backup.models.BackupReadingTime
 import eu.kanade.tachiyomi.data.backup.models.backupChapterRawMemoMapper
 import eu.kanade.tachiyomi.data.backup.models.backupTrackMapper
 import eu.kanade.tachiyomi.ui.reader.quote.QuoteManager
@@ -123,6 +124,9 @@ class MangaBackupCreator(
                     mangaObject.history = history
                 }
             }
+            mangaObject.readingTime = database.reading_timeQueries
+                .getByMangaId(manga.id, ::BackupReadingTime)
+                .awaitAsList()
         }
 
         return mangaObject

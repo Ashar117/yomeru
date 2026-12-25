@@ -1184,4 +1184,20 @@
     <string name="pref_novel_status_bar_summary">Time, battery and how much is left, at the edge of the page</string>
     <string name="novel_read_aloud_highlight">Highlight the paragraph being read</string>
     <string name="novel_read_aloud_background">Keep reading aloud in the background</string>
+
+    <string name="stats_reading_time">Reading time</string>
+    <string name="stats_last_7_days">Last 7 days</string>
+    <string name="stats_last_30_days">Last 30 days</string>
+    <string name="stats_week">Week</string>
+    <string name="stats_month">Month</string>
+    <string name="stats_year">Year</string>
+    <!-- "Monday: 35 minutes" -->
+    <string name="stats_bar">%1$s: %2$s</string>
+    <string name="stats_most_read">Where the time went</string>
+    <string name="stats_books">Books</string>
+    <string name="stats_finished">Finished</string>
+    <string name="stats_set_aside">Set aside</string>
+    <string name="stats_never_opened">Never opened</string>
+    <string name="stats_last_read">Last read: %1$s</string>
+    <string name="stats_no_books">No books here</string>
 </resources>

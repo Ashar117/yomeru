@@ -19,4 +19,14 @@
         <item quantity="one">Show %d expert option</item>
         <item quantity="other">Show %d expert options</item>
     </plurals>
+
+    <plurals name="stats_streak">
+        <item quantity="one">%d day in a row</item>
+        <item quantity="other">%d days in a row</item>
+    </plurals>
+
+    <plurals name="stats_chapters">
+        <item quantity="one">%1$d of %2$d chapter</item>
+        <item quantity="other">%1$d of %2$d chapters</item>
+    </plurals>
 </resources>

@@ -1,6 +1,18 @@
 package eu.kanade.presentation.more.stats.data
 
+import tachiyomi.domain.history.model.BookProgress
+import tachiyomi.domain.history.model.BookState
+
 sealed interface StatsData {
+
+    data class Reading(
+        val days: ReadingDays,
+        val mostRead: Map<StatsPeriod, List<BookProgress>>,
+    ) : StatsData
+
+    data class Books(
+        val counts: Map<BookState, Long>,
+    ) : StatsData
 
     data class Overview(
         val libraryMangaCount: Int,

@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupChapter
 import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupTracking
+import eu.kanade.tachiyomi.data.backup.models.readingTimeFromHistory
 import eu.kanade.tachiyomi.ui.reader.quote.QuoteManager
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -101,6 +102,8 @@ class MangaRestorer(
                 excludedScanlators = backupManga.excludedScanlators,
                 isMerged = isMerged,
             )
+            restoreReadingTime(restoredManga, backupManga)
+            restoredManga
         }
         restoreQuotes(restoredManga, backupManga, isMerged)
         return restoredManga.id
@@ -434,6 +437,18 @@ class MangaRestorer(
                     it.readDuration,
                 )
             }
+        }
+    }
+
+    private suspend fun restoreReadingTime(manga: Manga, backupManga: BackupManga) {
+        val days = backupManga.readingTime.ifEmpty {
+            // The days here are exact, and next to guessed ones the same time could count twice.
+            if (database.reading_timeQueries.getByMangaId(manga.id).awaitAsList().isNotEmpty()) return
+            backupManga.readingTimeFromHistory()
+        }
+        // Numbers that nobody can reach by reading would break the sums.
+        days.filter { it.timeRead in 1..Int.MAX_VALUE }.forEach {
+            database.reading_timeQueries.restore(manga.id, it.day, it.timeRead)
         }
     }
 

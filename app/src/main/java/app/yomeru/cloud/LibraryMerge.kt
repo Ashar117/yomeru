@@ -2,6 +2,8 @@ package app.yomeru.cloud
 
 import eu.kanade.tachiyomi.data.backup.models.BackupChapter
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
+import eu.kanade.tachiyomi.data.backup.models.BackupReadingTime
+import eu.kanade.tachiyomi.data.backup.models.readingTimeFromHistory
 import kotlinx.serialization.json.JsonObject
 import tachiyomi.data.MemoColumnAdapter
 import tachiyomi.source.local.LocalNovelSource
@@ -19,7 +21,7 @@ internal fun <K, V : Any> pickByKey(base: Map<K, V>, here: Map<K, V>, theirs: Ma
  *
  * [base] is the entry after the last sync, null in the first one. [here] is null if this phone doesn't know the entry,
  * and [theirs] if the other phone's file has nothing on it. All three have to number the categories the same way. The
- * result holds only the chapters, the history and the tracking that need a change.
+ * result holds only the chapters, the history, the reading time and the tracking that need a change.
  */
 internal fun mergeEntry(base: BackupManga?, here: BackupManga?, theirs: BackupManga?): BackupManga? {
     val old = base ?: BackupManga(source = 0, url = "", favorite = false)
@@ -34,6 +36,7 @@ internal fun mergeEntry(base: BackupManga?, here: BackupManga?, theirs: BackupMa
             favorite = false
             chapters = emptyList()
             history = emptyList()
+            readingTime = emptyList()
             tracking = emptyList()
         }
     }
@@ -79,6 +82,7 @@ internal fun mergeEntry(base: BackupManga?, here: BackupManga?, theirs: BackupMa
         chapters = theirs.chapters.mapNotNull { mergeChapter(oldChapters[it.url], ownChapters[it.url], it) }
         // shortcut: these only grow, so history cleared on one phone stays on the other until it is cleared there too
         history = theirs.history - old.history.toSet()
+        readingTime = mergeReadingTime(base, readingTime, theirs)
         tracking = theirs.tracking - old.tracking.toSet()
         excludedScanlators = theirs.excludedScanlators - old.excludedScanlators.toSet()
     }
@@ -86,6 +90,33 @@ internal fun mergeEntry(base: BackupManga?, here: BackupManga?, theirs: BackupMa
 
 internal fun <T : Any> pickAll(base: List<T>, here: List<T>, theirs: List<T>): List<T> =
     pickByKey(base.associateWith { it }, here.associateWith { it }, theirs.associateWith { it }).keys.toList()
+
+/**
+ * What was read there since [base] comes on top of what was read here.
+ *
+ * shortcut: if the app dies during a merge, the next one may count some of that time twice. Keep the time of every phone
+ * apart if that ever matters.
+ */
+private fun mergeReadingTime(
+    base: BackupManga?,
+    here: List<BackupReadingTime>,
+    theirs: BackupManga,
+): List<BackupReadingTime> {
+    val own = here.associate { it.day to it.timeRead }
+    val added = if (theirs.readingTime.isEmpty()) {
+        theirs.readingTimeFromHistory(since = base)
+    } else {
+        val old = base?.run { readingTime.ifEmpty { readingTimeFromHistory() } }.orEmpty()
+            .associate { it.day to it.timeRead }
+        // The same time on both is the same reading, for example from a merge that was cut off.
+        (theirs.readingTime - here.toSet()).map { it.copy(timeRead = it.timeRead - (old[it.day] ?: 0)) }
+    }
+    return added.mapNotNull { (day, time) ->
+        val ownTime = own[day] ?: 0
+        val merged = if (base == null) maxOf(ownTime, time) else ownTime + time
+        BackupReadingTime(day, merged).takeIf { merged > ownTime }
+    }
+}
 
 private fun mergeChapter(base: BackupChapter?, here: BackupChapter?, theirs: BackupChapter): BackupChapter? {
     // If both phones had it once, the source took it back here.

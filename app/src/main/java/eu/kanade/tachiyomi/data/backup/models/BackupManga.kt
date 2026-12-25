@@ -53,6 +53,7 @@ class BackupManga(
     @ProtoNumber(8002) var quotes: List<Quote> = emptyList(),
     // Quotes are filed under the source's name, which a phone without that extension doesn't know.
     @ProtoNumber(8003) var quotesSource: String = "",
+    @ProtoNumber(8004) var readingTime: List<BackupReadingTime> = emptyList(),
 ) {
     fun getMangaImpl(): Manga {
         return Manga.create().copy(

@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.material.icons.Icons
@@ -12,17 +14,36 @@ import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.LocalLibrary
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import dev.icerock.moko.resources.StringResource
+import eu.kanade.presentation.more.stats.components.ReadingTimeChart
+import eu.kanade.presentation.more.stats.components.StatsBookItem
 import eu.kanade.presentation.more.stats.components.StatsItem
 import eu.kanade.presentation.more.stats.components.StatsOverviewItem
+import eu.kanade.presentation.more.stats.components.readingTimeText
+import eu.kanade.presentation.more.stats.data.ReadingDays
 import eu.kanade.presentation.more.stats.data.StatsData
+import eu.kanade.presentation.more.stats.data.StatsPeriod
 import eu.kanade.presentation.util.toDurationString
+import tachiyomi.domain.history.model.BookProgress
+import tachiyomi.domain.history.model.BookState
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.components.SectionCard
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import java.util.Locale
 import kotlin.time.DurationUnit
@@ -32,11 +53,26 @@ import kotlin.time.toDuration
 fun StatsScreenContent(
     state: StatsScreenState.Success,
     paddingValues: PaddingValues,
+    onClickBooks: (BookState) -> Unit,
+    onClickBook: (mangaId: Long) -> Unit,
 ) {
+    var period by rememberSaveable { mutableStateOf(StatsPeriod.WEEK) }
+    val mostRead = state.reading.mostRead[period].orEmpty()
     LazyColumn(
         contentPadding = paddingValues,
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
     ) {
+        item {
+            ReadingTimeSection(state.reading.days, period, onPeriodChange = { period = it })
+        }
+        if (mostRead.isNotEmpty()) {
+            item {
+                MostReadSection(mostRead, onClickBook)
+            }
+        }
+        item {
+            BooksSection(state.books, onClickBooks)
+        }
         item {
             OverviewSection(state.overview)
         }
@@ -51,6 +87,107 @@ fun StatsScreenContent(
         }
     }
 }
+
+@Composable
+private fun LazyItemScope.ReadingTimeSection(
+    days: ReadingDays,
+    period: StatsPeriod,
+    onPeriodChange: (StatsPeriod) -> Unit,
+) {
+    SectionCard(TDMR.strings.stats_reading_time) {
+        Row {
+            StatsItem(
+                readingTimeText(days.last(1)),
+                stringResource(MR.strings.relative_time_today),
+            )
+            StatsItem(
+                readingTimeText(days.last(7)),
+                stringResource(TDMR.strings.stats_last_7_days),
+            )
+            StatsItem(
+                readingTimeText(days.last(30)),
+                stringResource(TDMR.strings.stats_last_30_days),
+            )
+        }
+        val streak = days.streak
+        if (streak > 0) {
+            Text(
+                text = pluralStringResource(TDMR.plurals.stats_streak, streak, streak),
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(top = MaterialTheme.padding.medium),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        SingleChoiceSegmentedButtonRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = MaterialTheme.padding.medium),
+        ) {
+            StatsPeriod.entries.forEach {
+                SegmentedButton(
+                    selected = it == period,
+                    onClick = { onPeriodChange(it) },
+                    shape = SegmentedButtonDefaults.itemShape(it.ordinal, StatsPeriod.entries.size),
+                ) {
+                    Text(
+                        stringResource(
+                            when (it) {
+                                StatsPeriod.WEEK -> TDMR.strings.stats_week
+                                StatsPeriod.MONTH -> TDMR.strings.stats_month
+                                StatsPeriod.YEAR -> TDMR.strings.stats_year
+                            },
+                        ),
+                    )
+                }
+            }
+        }
+        ReadingTimeChart(days, period)
+    }
+}
+
+@Composable
+private fun LazyItemScope.MostReadSection(
+    books: List<BookProgress>,
+    onClickBook: (mangaId: Long) -> Unit,
+) {
+    SectionCard(TDMR.strings.stats_most_read) {
+        books.forEach { book ->
+            StatsBookItem(
+                book = book,
+                details = readingTimeText(book.timeRead),
+                onClick = { onClickBook(book.coverData.mangaId) },
+                contentPadding = PaddingValues(vertical = MaterialTheme.padding.small),
+            )
+        }
+    }
+}
+
+@Composable
+private fun LazyItemScope.BooksSection(
+    data: StatsData.Books,
+    onClickBooks: (BookState) -> Unit,
+) {
+    SectionCard(TDMR.strings.stats_books) {
+        Row {
+            BookState.entries.forEach { state ->
+                StatsItem(
+                    (data.counts[state] ?: 0L).toString(),
+                    stringResource(state.titleRes),
+                    onClick = { onClickBooks(state) },
+                )
+            }
+        }
+    }
+}
+
+val BookState.titleRes: StringResource
+    get() = when (this) {
+        BookState.READING -> MR.strings.reading
+        BookState.FINISHED -> TDMR.strings.stats_finished
+        BookState.SET_ASIDE -> TDMR.strings.stats_set_aside
+        BookState.NEVER_OPENED -> TDMR.strings.stats_never_opened
+    }
 
 @Composable
 private fun LazyItemScope.OverviewSection(

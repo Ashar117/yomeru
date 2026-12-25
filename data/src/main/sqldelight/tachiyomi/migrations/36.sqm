@@ -1,0 +1,21 @@
+CREATE TABLE reading_time(
+    manga_id INTEGER NOT NULL,
+    day INTEGER NOT NULL,
+    time_read INTEGER NOT NULL,
+    PRIMARY KEY(manga_id, day),
+    FOREIGN KEY(manga_id) REFERENCES mangas (_id)
+    ON DELETE CASCADE
+);
+
+-- The history only knows the total of a chapter, so it counts on the day it was last read. A negative time, and one of
+-- weeks, comes from a clock that was changed.
+INSERT OR IGNORE INTO reading_time(manga_id, day, time_read)
+SELECT
+    chapters.manga_id,
+    CAST(strftime('%s', history.last_read / 1000, 'unixepoch', 'localtime') AS INTEGER) / 86400 AS day,
+    sum(history.time_read)
+FROM history
+JOIN chapters ON chapters._id = history.chapter_id
+JOIN mangas ON mangas._id = chapters.manga_id
+WHERE history.last_read > 0 AND history.time_read BETWEEN 1 AND 2147483647
+GROUP BY chapters.manga_id, day;

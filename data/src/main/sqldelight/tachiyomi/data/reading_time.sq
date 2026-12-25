@@ -1,0 +1,98 @@
+-- A day is LocalDate.toEpochDay() where the reader was.
+CREATE TABLE reading_time(
+    manga_id INTEGER NOT NULL,
+    day INTEGER NOT NULL,
+    time_read INTEGER NOT NULL,
+    PRIMARY KEY(manga_id, day),
+    FOREIGN KEY(manga_id) REFERENCES mangas (_id)
+    ON DELETE CASCADE
+);
+
+getByMangaId:
+SELECT day, time_read
+FROM reading_time
+WHERE manga_id = :mangaId
+ORDER BY day;
+
+getByDay:
+SELECT day, coalesce(sum(time_read), 0) AS timeRead
+FROM reading_time
+GROUP BY day;
+
+add:
+INSERT INTO reading_time(manga_id, day, time_read)
+VALUES ((SELECT manga_id FROM chapters WHERE _id = :chapterId), :day, :timeRead)
+ON CONFLICT(manga_id, day)
+DO UPDATE
+SET time_read = time_read + :timeRead;
+
+-- The larger one stays, so the same backup can be restored again.
+restore:
+INSERT INTO reading_time(manga_id, day, time_read)
+VALUES (:mangaId, :day, :timeRead)
+ON CONFLICT(manga_id, day)
+DO UPDATE
+SET time_read = max(time_read, :timeRead);
+
+removeAll:
+DELETE FROM reading_time;
+
+getMostReadBooks:
+SELECT
+    mangas._id,
+    mangas.title,
+    mangas.source,
+    mangas.favorite,
+    mangas.thumbnail_url,
+    mangas.cover_last_modified,
+    mangas.total_count,
+    mangas.read_count,
+    mangas.last_read,
+    coalesce(sum(reading_time.time_read), 0) AS timeRead
+FROM reading_time
+JOIN mangas ON mangas._id = reading_time.manga_id
+WHERE reading_time.day >= :since
+GROUP BY mangas._id
+ORDER BY timeRead DESC
+LIMIT 5;
+
+-- The states are those of BookState, and getBooks has to tell them apart in the same way.
+countBooks:
+SELECT
+    CASE
+        WHEN total_count > 0 AND read_count >= total_count THEN 'FINISHED'
+        WHEN last_read >= :setAsideBefore THEN 'READING'
+        WHEN last_read > 0 OR EXISTS (
+            SELECT 1 FROM chapters
+            WHERE chapters.manga_id = mangas._id AND (chapters.read = 1 OR chapters.last_page_read != 0)
+        ) THEN 'SET_ASIDE'
+        ELSE 'NEVER_OPENED'
+    END AS state,
+    count(*)
+FROM mangas
+WHERE favorite = 1
+GROUP BY state;
+
+getBooks:
+SELECT
+    mangas._id,
+    mangas.title,
+    mangas.source,
+    mangas.favorite,
+    mangas.thumbnail_url,
+    mangas.cover_last_modified,
+    mangas.total_count,
+    mangas.read_count,
+    mangas.last_read,
+    coalesce((SELECT sum(time_read) FROM reading_time WHERE manga_id = mangas._id), 0) AS timeRead
+FROM mangas
+WHERE favorite = 1 AND :state = CASE
+    WHEN total_count > 0 AND read_count >= total_count THEN 'FINISHED'
+    WHEN last_read >= :setAsideBefore THEN 'READING'
+    WHEN last_read > 0 OR EXISTS (
+        SELECT 1 FROM chapters
+        WHERE chapters.manga_id = mangas._id AND (chapters.read = 1 OR chapters.last_page_read != 0)
+    ) THEN 'SET_ASIDE'
+    ELSE 'NEVER_OPENED'
+END
+ORDER BY last_read DESC, title;

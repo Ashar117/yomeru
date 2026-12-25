@@ -3,7 +3,11 @@ package app.yomeru.cloud
 import eu.kanade.tachiyomi.data.backup.models.BackupChapter
 import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
+import eu.kanade.tachiyomi.data.backup.models.BackupReadingTime
 import eu.kanade.tachiyomi.ui.reader.quote.Quote
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import kotlinx.serialization.protobuf.ProtoBuf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -32,6 +36,13 @@ class LibraryMergeTest {
             book { chapters = listOfNotNull(here) },
             book { chapters = listOf(theirs) },
         )!!.chapters.singleOrNull()
+
+    /** The merged time of every day that changes here. */
+    private fun mergeTimes(base: BackupManga?, here: BackupManga, theirs: BackupManga): Map<Long, Long> =
+        mergeEntry(base, here, theirs)!!.readingTime.associate { it.day to it.timeRead }
+
+    private fun read(vararg times: Pair<Long, Long>) =
+        book { readingTime = times.map { (day, time) -> BackupReadingTime(day, time) } }
 
     @Test
     fun `highlights are part of a backup`() {
@@ -166,5 +177,45 @@ class LibraryMergeTest {
         assertEquals(listOf("2", "3", "4"), merged.chapters.map { it.url })
         assertEquals(true, merged.chapters[0].bookmark)
         assertEquals(50, merged.chapters[1].lastPageRead)
+    }
+
+    @Test
+    fun `what both phones read on a day adds up`() {
+        // Day 1 is as it was, day 2 was read on both, day 3 only here and day 4 only there.
+        val merged = mergeTimes(
+            base = read(1L to 10, 2L to 20),
+            here = read(1L to 10, 2L to 25, 3L to 5),
+            theirs = read(1L to 10, 2L to 40, 4L to 7),
+        )
+        assertEquals(mapOf(2L to 45L, 4L to 7L), merged)
+        // A merge that was cut off comes again, but what is here already doesn't count twice.
+        assertEquals(emptyMap<Long, Long>(), mergeTimes(read(1L to 10), read(1L to 30), read(1L to 30)))
+        // Clearing the history here stays done, and clearing it there doesn't take anything away here.
+        assertEquals(mapOf(1L to 5L), mergeTimes(read(1L to 10), read(), read(1L to 15)))
+        assertEquals(emptyMap<Long, Long>(), mergeTimes(read(1L to 10), read(1L to 10), read()))
+    }
+
+    @Test
+    fun `without a last sync the longer time of a day counts`() {
+        assertEquals(
+            mapOf(2L to 30L, 3L to 5L),
+            mergeTimes(null, read(1L to 20, 2L to 20), read(1L to 10, 2L to 30, 3L to 5)),
+        )
+        assertEquals(1, mergeEntry(null, null, read(1L to 10))!!.readingTime.size)
+    }
+
+    @Test
+    fun `the time of a phone that isn't up to date yet comes from its history`() {
+        fun chapter(url: String, day: Int, time: Long): BackupHistory {
+            val noon = LocalDateTime(1970, 1, 1 + day, 12, 0).toInstant(TimeZone.currentSystemDefault())
+            return BackupHistory(url, noon.toEpochMilliseconds(), time)
+        }
+        val base = book { history = listOf(chapter("1", day = 1, time = 10), chapter("2", day = 2, time = 20)) }
+        val here = { read(1L to 10, 2L to 20) }
+        // Both phones took the old time from their history, so only the rest is new.
+        assertEquals(mapOf(2L to 25L), mergeTimes(base, here(), read(1L to 10, 2L to 25)))
+        // The other phone went on in the first chapter, and what was read before stays on its day.
+        val theirs = book { history = listOf(chapter("1", day = 3, time = 14), chapter("2", day = 2, time = 20)) }
+        assertEquals(mapOf(3L to 4L), mergeTimes(base, here(), theirs))
     }
 }
