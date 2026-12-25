@@ -53,7 +53,8 @@ class BookSync(
         known -= known.keys.filter { path -> deleted.any { path == it || path.startsWith("$it/") } }.toSet()
 
         val there = remaining.filter { it.path.substringBefore('/') in folders }.associateBy { it.path }
-        val steps = plan(here.mapValues { it.value.stamp() }, there.mapValues { it.value.stamp() }, known)
+        val stamps = here.mapValues { it.value.stamp() }
+        val steps = plan(stamps, there.mapValues { it.value.stamp() }, known)
         if (!canTransfer) return steps.size
 
         val uploaded = mutableMapOf<String, Stamp>()
@@ -86,7 +87,8 @@ class BookSync(
             }
             arrived.forEach { file -> uploaded[file.path]?.let { known[file.path] = Known(it, file.stamp()) } }
             here.keys.intersect(there.keys).minus(steps.keys).forEach { path ->
-                known[path] = Known(here.getValue(path).stamp(), there.getValue(path).stamp())
+                // As it was at the start, so that what changed in the meantime still goes up next time.
+                known[path] = Known(stamps.getValue(path), there.getValue(path).stamp())
             }
             memory.parentFile?.mkdirs()
             memory.writeText(Json.encodeToString(known.toMap()))

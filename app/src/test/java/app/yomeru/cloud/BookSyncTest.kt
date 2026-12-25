@@ -157,6 +157,22 @@ class BookSyncTest {
     }
 
     @Test
+    fun `a file that changes during a sync goes up with the next one`() {
+        lateinit var phone: Phone
+        val storage = object : CloudStorage by cloud {
+            override suspend fun upload(path: String, content: UniFile, old: CloudFile?) {
+                cloud.upload(path, content, old)
+                if (path.endsWith("2.html")) phone.write("Book/1.html", "changed")
+            }
+        }
+        phone = Phone("a", storage).apply { write("Book/1.html", "1") }
+        phone.sync()
+        phone.write("Book/2.html", "2")
+        phone.sync()
+        assertEquals(1, phone.sync(canTransfer = false))
+    }
+
+    @Test
     fun `nothing in the cloud can get out of the book folder`() {
         cloud.files["evil"] = CloudFile("localnovels/../../evil.html", 1, 1, "evil") to byteArrayOf(1)
         assertThrows<IOException> { Phone("a").sync() }
