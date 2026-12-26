@@ -4,7 +4,7 @@ Yomeru has no ads, no tracking and no server of its own. Nobody who works on Yom
 
 ## What stays on your phone
 
-Your library, books, reading places, history, highlights, settings and backups. They are in the app's own storage, or in the folder you chose. The camera only looks for the code of your old phone, and only while you scan it. No picture is kept.
+Your library, books, reading places, history, highlights, settings, backups, and the last **Story so far** of each novel. They are in the app's own storage, or in the folder you chose. The camera only looks for the code of your old phone, and only while you scan it. No picture is kept.
 
 ## What leaves your phone
 
@@ -19,7 +19,7 @@ Only this, and only when you use it:
 | You move to a new phone | Everything, with your logins and the way into your cloud | Your new phone, encrypted and only through your Wi-Fi |
 | You sign in to a cloud | Your library, reading places, history, highlights, settings and the books you imported. The settings include the logins of your trackers and extensions, the keys of your translation services and of the AI for **Story so far**, and your AI link | The cloud you signed in to, like your own account at Koofr |
 | You turn on AI access | What the AI asks for, like your list of books, chapters, highlights and history | The AI you gave the link to, and your own relay if you set one up |
-| You ask for **Story so far** or **Who is this?** | The part of the novel you have read, up to 200,000 letters, and its title | The AI you chose, with your own key. If it runs on your own computer, the text stays at home |
+| You ask for **Story so far** or **Who is this?**, or something else about the book | The part of the novel you have read, up to 200,000 letters, its title and your question | The AI you chose, with your own key. If it runs on your own computer, the text stays at home |
 | You connect a tracker | The titles you track and how far you are | That tracker |
 | You translate a chapter | Its text | The translation service you chose |
 | You let a chapter be read aloud | Its text | The speech app of your phone. Some of them work online |
