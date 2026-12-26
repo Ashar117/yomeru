@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.data.notification.NotificationHandler
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.extension.util.ExtensionInstaller
+import eu.kanade.tachiyomi.extension.util.ExtensionLoader
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.ProgressListener
@@ -46,6 +47,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
 import uy.kohesive.injekt.injectLazy
 import java.io.File
+import java.io.IOException
 import kotlin.time.Duration
 
 class AppUpdateDownloadJob(private val context: Context, workerParams: WorkerParameters) :
@@ -76,7 +78,10 @@ class AppUpdateDownloadJob(private val context: Context, workerParams: WorkerPar
         setForegroundSafely()
 
         return try {
-            withIOContext { downloadApk(url) }
+            withIOContext {
+                downloadApk(url)
+                if (!isOwnApp(updateApk(context))) throw IOException("The download is not Yomeru")
+            }
             offerInstallation()
             Result.success()
         } catch (e: CancellationException) {
@@ -135,6 +140,14 @@ class AppUpdateDownloadJob(private val context: Context, workerParams: WorkerPar
                 0
             },
         )
+    }
+
+    /** Android refuses an update with another key, but it would install an app with another name next to this one. */
+    private fun isOwnApp(apk: File): Boolean {
+        val new = context.packageManager.getPackageArchiveInfo(apk.path, ExtensionLoader.PACKAGE_FLAGS) ?: return false
+        val own = context.packageManager.getPackageInfo(context.packageName, ExtensionLoader.PACKAGE_FLAGS)
+        return new.packageName == own.packageName &&
+            ExtensionLoader.getSignatures(new) == ExtensionLoader.getSignatures(own)
     }
 
     /**

@@ -18,7 +18,6 @@ import org.jsoup.Jsoup
 import org.jsoup.parser.Parser
 import java.io.IOException
 import java.io.OutputStream
-import java.net.InetAddress
 import java.util.concurrent.atomic.AtomicInteger
 
 /** The files in the folder Yomeru of any cloud or server that speaks WebDAV. */
@@ -38,7 +37,7 @@ class WebDavFiles(
     private val folders = mutableSetOf<String>()
 
     /** Whether the password goes through the internet for everybody on the way to read. */
-    fun isExposed() = !root.isHttps && InetAddress.getAllByName(root.host).none(::isAtHome)
+    fun isExposed() = root.isExposed()
 
     suspend fun list(): List<CloudFile> = coroutineScope {
         folders.clear()

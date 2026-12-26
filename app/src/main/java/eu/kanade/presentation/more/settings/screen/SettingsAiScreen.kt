@@ -174,7 +174,7 @@ object SettingsAiScreen : SearchableSettings {
         return Preference.PreferenceGroup(
             title = stringResource(TDMR.strings.ai_link),
             preferenceItems = listOfNotNull(
-                address?.let { it + AiAccess.path(phoneKey) }?.let { link ->
+                address?.let { it + AiAccess.wifiPath(phoneKey) }?.let { link ->
                     Preference.PreferenceItem.TextPreference(
                         title = stringResource(TDMR.strings.ai_wifi),
                         subtitle = stringResource(TDMR.strings.ai_wifi_summary, link),

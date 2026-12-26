@@ -6,6 +6,7 @@ import android.net.LinkAddress
 import android.net.Network
 import android.net.NetworkCapabilities
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Test
@@ -49,9 +50,12 @@ class AiAccessTest {
     @Test
     fun `without a key nobody gets in`() {
         AiAccess.opens(AiAccess.path("key"), "key") shouldBe true
+        AiAccess.opens(AiAccess.wifiPath("key"), "key") shouldBe true
+        AiAccess.wifiPath("key") shouldNotBe AiAccess.path("key")
         AiAccess.opens(AiAccess.path("other"), "key") shouldBe false
         // Everybody can work this one out.
         AiAccess.opens(AiAccess.path(""), "") shouldBe false
+        AiAccess.opens(AiAccess.wifiPath(""), "") shouldBe false
     }
 
     @Test

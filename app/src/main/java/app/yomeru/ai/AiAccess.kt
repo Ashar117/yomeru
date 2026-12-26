@@ -88,13 +88,21 @@ class AiAccess(private val context: Application, store: PreferenceStore) {
     companion object {
         const val PORT = 8787
 
-        /** Where an AI finds the library, on the phone as well as on the relay. Only who has the link knows it. */
+        /** Where an AI finds the library on the relay. Only who has the link knows it. */
         fun path(phoneKey: String) =
             "/mcp/" + MessageDigest.getInstance("SHA-256").digest(phoneKey.toByteArray()).toHex().take(32)
 
-        /** Without a key the path would be the same on every phone, so then it opens nothing. */
-        fun opens(path: String, phoneKey: String) =
-            phoneKey.isNotEmpty() && MessageDigest.isEqual(path.toByteArray(), path(phoneKey).toByteArray())
+        /** The Wi-Fi has no https. Whoever listens in there must not learn how to get in from anywhere. */
+        fun wifiPath(phoneKey: String) = path("wifi $phoneKey")
+
+        /**
+         * Without a key the path would be the same on every phone, so then it opens nothing. Computers from before 1.3.0
+         * still come with the other one.
+         */
+        fun opens(path: String, phoneKey: String) = phoneKey.isNotEmpty() &&
+            listOf(wifiPath(phoneKey), path(phoneKey)).any {
+                MessageDigest.isEqual(path.toByteArray(), it.toByteArray())
+            }
 
         /** The user may leave out the beginning or copy too much of the end. */
         fun relayUrl(address: String) = address.trim().substringBefore("/mcp/").trimEnd('/')

@@ -31,7 +31,11 @@ class PluginKotlinMultiplatform : Plugin<Project> {
 
             android {
                 minSdk = mihonx.versions.android.sdk.min.get().toInt()
-                compileSdk = mihonx.versions.android.sdk.compile.get().toInt()
+                compileSdk {
+                    version = release(mihonx.versions.android.sdk.compile.get().toInt()) {
+                        minorApiLevel = mihonx.versions.android.sdk.minor.get().toInt()
+                    }
+                }
                 enableCoreLibraryDesugaring = true
             }
         }

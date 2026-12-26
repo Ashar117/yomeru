@@ -161,6 +161,9 @@ class LibraryToolsTest {
         assertThrows<ToolError> { use("undo_change", """{"change_id":3}""") }
         runBlocking { tools.undo(log.changes.value.first()) }
         books.getValue(1).notes shouldBe "By hand"
+        // The user can, and also change their mind about it.
+        runBlocking { tools.undo(log.changes.value.first()) }
+        books.getValue(1).notes shouldBe ""
     }
 
     @Test

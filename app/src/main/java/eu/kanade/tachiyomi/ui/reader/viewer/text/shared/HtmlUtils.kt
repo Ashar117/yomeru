@@ -47,6 +47,11 @@ object HtmlUtils {
         Regex("<style[^>]*>.*?</style>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
     private val styleSelfClosingRegex = Regex("<style[^>]*/>", RegexOption.IGNORE_CASE)
     private val linkStylesheetRegex1 = Regex("<link[^>]*rel[^>]*stylesheet[^>]*>", RegexOption.IGNORE_CASE)
+
+    // They would change where the page gets things from, or load something that nobody sees.
+    private val pageTagRegex =
+        Regex("<(?:(?:meta|base)\\b|link\\b(?![^>]*stylesheet))[^>]*>", RegexOption.IGNORE_CASE)
+
     private val linkStylesheetRegex2 = Regex("<link[^>]*stylesheet[^>]*rel[^>]*>", RegexOption.IGNORE_CASE)
 
     @Suppress("ktlint:standard:max-line-length")
@@ -244,6 +249,7 @@ object HtmlUtils {
             }
         }
 
+        result = result.replace(pageTagRegex, "")
         result = result.replace(noscriptTagRegex, "")
         result = result.replace(htmlCommentRegex, "")
         result = result.replace(encodedCommentRegex, "")

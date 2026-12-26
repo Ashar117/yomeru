@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.coil
 
 import android.graphics.Bitmap
+import android.os.Build
 import coil3.ImageLoader
 import coil3.asImage
 import coil3.decode.DecodeResult
@@ -73,8 +74,10 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
             val type = source.peek().inputStream().use {
                 ImageUtil.findImageType(it)
             }
+            // Android gets security updates for its own decoders, so it does whatever it can.
             return when (type) {
-                ImageUtil.ImageType.AVIF, ImageUtil.ImageType.JXL, ImageUtil.ImageType.HEIF -> true
+                ImageUtil.ImageType.JXL -> true
+                ImageUtil.ImageType.AVIF -> Build.VERSION.SDK_INT < Build.VERSION_CODES.S
                 else -> false
             }
         }

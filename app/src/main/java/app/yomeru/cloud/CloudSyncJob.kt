@@ -58,6 +58,8 @@ class CloudSyncJob(private val context: Context, workerParams: WorkerParameters)
 
     override suspend fun doWork(): Result {
         val isManual = inputData.getBoolean(MANUAL, false)
+        // It may have waited since before the pause.
+        if (!isManual && account.isPaused) return Result.success()
         var isForeground = false
         return try {
             // On mobile data only if somebody asks for it, because books and manga can be big.
@@ -86,7 +88,7 @@ class CloudSyncJob(private val context: Context, workerParams: WorkerParameters)
                 is TooManyTriesException -> 1.hours
                 else -> Duration.ZERO
             }
-            account.preferences.pausedUntil.set(System.currentTimeMillis() + pause.inWholeMilliseconds)
+            if (pause > Duration.ZERO) account.pauseFor(pause)
             val canPass = e is IOException && pause == Duration.ZERO
             if (canPass && !isManual && runAttemptCount < MAX_RETRIES) return Result.retry()
             val message = e.message ?: e.toString()
@@ -139,9 +141,8 @@ class CloudSyncJob(private val context: Context, workerParams: WorkerParameters)
         ) {
             val account = Injekt.get<CloudAccount>()
             if (account.storage == null) return
-            // No pause is longer than a day, unless the clock was wrong.
-            val pause = account.preferences.pausedUntil.get() - System.currentTimeMillis()
-            if (!isManual && pause in 1..1.days.inWholeMilliseconds) return
+            // At the same address in another Wi-Fi somebody else could be waiting for the password.
+            if (!isManual && (account.isPaused || account.isUnencrypted)) return
             // Files that wait for Wi-Fi must not hold up the library.
             val name = "$TAG $network"
             val states = context.workManager.getWorkInfosForUniqueWork(name).get().map { it.state }

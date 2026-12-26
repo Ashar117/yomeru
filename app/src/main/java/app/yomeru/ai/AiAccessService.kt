@@ -170,7 +170,7 @@ class AiAccessService : Service() {
                 if (AiAccess.opens(path, key)) {
                     answer(method, headers, body)
                 } else {
-                    ai.computerSetup.answer(method, path, headers, body, AiAccess.path(key))
+                    ai.computerSetup.answer(method, path, headers, body, AiAccess.wifiPath(key))
                 }
             }.apply { start() }
         } catch (e: IOException) {

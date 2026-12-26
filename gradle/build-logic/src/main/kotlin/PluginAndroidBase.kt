@@ -28,7 +28,11 @@ class PluginAndroidBase : Plugin<Project> {
                 ndkVersion = mihonx.versions.android.ndk.get()
             }
 
-            compileSdk = mihonx.versions.android.sdk.compile.get().toInt()
+            compileSdk {
+                version = release(mihonx.versions.android.sdk.compile.get().toInt()) {
+                    minorApiLevel = mihonx.versions.android.sdk.minor.get().toInt()
+                }
+            }
 
             compileOptions {
                 isCoreLibraryDesugaringEnabled = true

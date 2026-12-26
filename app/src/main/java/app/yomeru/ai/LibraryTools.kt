@@ -526,20 +526,7 @@ class LibraryTools(private val context: Context, private val log: ChangeLog) {
         val change = changes().find { it.id.toLong() == id }
             ?: throw ToolError("There is no change $id. yomeru_list_changes has the ids.")
         if (change.isUndone) throw ToolError("This change was undone already")
-        // The user may have changed the same things by hand since then, so they need a way back to that.
-        val books = books().associateBy { it.id }
-        val categories = change.categories.keys.mapNotNull(books::get).associate { it.id to it.realCategories }
-        val chapters = chapterRepository.getChaptersByIds(change.chapters.map { it.id })
-            .map { Change.Progress(it.id, it.read, it.lastPageRead) }
-        val notes = change.notes.keys.mapNotNull { mangaRepository.getMangaByIdOrNull(it) }
-            .associate { it.id to it.notes }
         takeBack(change)
-        // Of a new category nothing is lost, it only goes away when it is empty.
-        if (change.newCategory == null) {
-            record("Took back: ${change.text}") {
-                it.copy(categories = categories, chapters = chapters, notes = notes, isUndo = true)
-            }
-        }
         json("undone" to change.text)
     }
 
@@ -550,11 +537,18 @@ class LibraryTools(private val context: Context, private val log: ChangeLog) {
     suspend fun undo(change: Change): Unit = mutex.withLock { takeBack(change) }
 
     private suspend fun takeBack(change: Change) {
+        // The user may have changed the same things by hand since then, so they need a way back to that.
+        val now = books().associateBy { it.id }
+        val categoriesNow = change.categories.keys.mapNotNull(now::get).associate { it.id to it.realCategories }
+        val chaptersNow = chapterRepository.getChaptersByIds(change.chapters.map { it.id })
+            .map { Change.Progress(it.id, it.read, it.lastPageRead) }
+        val notesNow = change.notes.keys.mapNotNull { mangaRepository.getMangaByIdOrNull(it) }
+            .associate { it.id to it.notes }
+
         val all = categories()
         val categories = all.map { it.id }.toSet()
         // With a single book that is gone by now, the database would refuse all the others too.
-        val books = books().map { it.id }.toSet()
-        change.categories.filterKeys(books::contains).entries
+        change.categories.filterKeys(now::contains).entries
             .groupBy({ it.value.filter(categories::contains) }, { it.key })
             .forEach { (before, ids) -> setMangaCategories.await(ids, before) }
         change.notes.forEach { (book, note) -> updateManga.awaitUpdateNotes(book, note) }
@@ -573,6 +567,12 @@ class LibraryTools(private val context: Context, private val log: ChangeLog) {
             ?.takeIf { mangaRepository.getFavoriteIdsForCategory(it.id).isEmpty() }
             ?.let { Injekt.get<DeleteCategory>().await(it.id) }
         log.markUndone(change.id)
+        // Of a new category nothing is lost, it only goes away when it is empty.
+        if (change.newCategory == null) {
+            record("Took back: ${change.text}") {
+                it.copy(categories = categoriesNow, chapters = chaptersNow, notes = notesNow, isUndo = true)
+            }
+        }
     }
 
     /** SetReadStatus would also delete the downloads and translations of what is read, and nobody could undo that. */

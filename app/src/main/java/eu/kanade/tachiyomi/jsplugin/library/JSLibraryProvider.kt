@@ -9,10 +9,13 @@ import com.dokar.quickjs.binding.asyncFunction
 import com.dokar.quickjs.binding.function
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.tachiyomi.network.NetworkHelper
+import eu.kanade.tachiyomi.network.interceptor.topPrivateDomainOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import okhttp3.CookieJar
 import okhttp3.Headers
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -48,7 +51,14 @@ class JSLibraryProvider(
     private val siteUrl: String? = null,
 ) {
     private val networkHelper: NetworkHelper = Injekt.get()
-    private val client = networkHelper.client
+    private val site = siteUrl?.toHttpUrlOrNull()?.host?.topPrivateDomainOrNull()
+
+    /** The logins a script gets are those of its own website. Everywhere else it only passes as this phone's browser. */
+    private val cookieJar = object : CookieJar by networkHelper.cookieJar {
+        override fun loadForRequest(url: HttpUrl) = networkHelper.cookieJar.loadForRequest(url)
+            .filter { it.name == "cf_clearance" || url.host.topPrivateDomainOrNull() == site }
+    }
+    private val client = networkHelper.client.newBuilder().cookieJar(cookieJar).build()
     private val context: Context = Injekt.get()
 
     // Experimental: parse plugin HTML with bundled real cheerio (native JS) instead of the
@@ -282,7 +292,8 @@ class JSLibraryProvider(
                 // Bridge cookies solved in WebView challenges into JS plugin fetch requests.
                 if (headersMap.keys.none { it.equals("cookie", ignoreCase = true) }) {
                     try {
-                        val webViewCookies = CookieManager.getInstance().getCookie(normalizedUrl)
+                        val webViewCookies = normalizedUrl.toHttpUrlOrNull()?.let(cookieJar::loadForRequest)
+                            ?.joinToString("; ") { "${it.name}=${it.value}" }
                         if (!webViewCookies.isNullOrBlank()) {
                             headersMap["Cookie"] = webViewCookies
 

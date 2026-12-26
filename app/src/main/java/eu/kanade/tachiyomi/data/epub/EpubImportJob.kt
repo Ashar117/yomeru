@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.epub
 
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -110,6 +111,10 @@ class EpubImportJob(private val context: Context, workerParams: WorkerParameters
         } finally {
             progress.value = null
             context.cancelNotification(Notifications.ID_BOOK_IMPORT_PROGRESS)
+            // Android keeps only 512 of these, and forgets the oldest first, which is the one for the folder of the app.
+            current?.novels?.flatMap { it.files }?.forEach {
+                runCatching { context.contentResolver.releasePersistableUriPermission(it.uri, ACCESS) }
+            }
         }
     }
 
@@ -226,6 +231,7 @@ class EpubImportJob(private val context: Context, workerParams: WorkerParameters
     companion object {
         private const val TAG = "EpubImport"
         private const val PROGRESS_NOTIFY_INTERVAL_MS = 500L
+        private const val ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 
         // Kept in memory only, so a PDF that crashes the app isn't tried again at every start.
         private val requests = ConcurrentHashMap<UUID, Request>()

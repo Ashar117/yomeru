@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.main
 
+import android.Manifest
 import android.animation.ValueAnimator
 import android.app.SearchManager
 import android.app.assist.AssistContent
@@ -11,7 +12,9 @@ import android.os.Bundle
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -322,6 +325,19 @@ class MainActivity : BaseActivity() {
         }
         newRelease?.let { release ->
             AppUpdateDialog(release = release, onDismissRequest = { newRelease = null })
+        }
+
+        // Whoever comes from an older version may never have been asked, and wouldn't hear about new ones.
+        val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+        LaunchedEffect(Unit) {
+            if (
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                preferences.shownOnboardingFlow.get() &&
+                !preferences.askedForNotifications.get()
+            ) {
+                preferences.askedForNotifications.set(true)
+                askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
         }
 
         // Extensions updates

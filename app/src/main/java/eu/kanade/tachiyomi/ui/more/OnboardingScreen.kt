@@ -45,6 +45,7 @@ class OnboardingScreen : Screen() {
         val finishOnboarding: () -> Unit = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                basePreferences.askedForNotifications.set(true)
             }
             basePreferences.shownOnboardingFlow.set(true)
             navigator.pop()

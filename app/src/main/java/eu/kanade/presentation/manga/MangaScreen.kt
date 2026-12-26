@@ -86,6 +86,7 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.shouldExpandFAB
 import tachiyomi.source.local.isLocal
+import tachiyomi.source.local.isLocalNovel
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import kotlin.time.Instant
@@ -542,6 +543,8 @@ private fun MangaScreenSmallImpl(
                             onTagSearch = onTagSearch,
                             onCopyTagToClipboard = onCopyTagToClipboard,
                             onEditNotes = onEditNotesClicked,
+                            // Whoever made the file would see from where it is read.
+                            canLoadImages = !state.manga.isLocal() && !state.manga.isLocalNovel(),
                         )
                     }
 
@@ -829,6 +832,8 @@ fun MangaScreenLargeImpl(
                             onTagSearch = onTagSearch,
                             onCopyTagToClipboard = onCopyTagToClipboard,
                             onEditNotes = onEditNotesClicked,
+                            // Whoever made the file would see from where it is read.
+                            canLoadImages = !state.manga.isLocal() && !state.manga.isLocalNovel(),
                         )
                     }
                 },

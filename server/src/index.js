@@ -6,6 +6,7 @@ const TIMEOUT_MS = 55_000;
 /** What is kept for the time the phone is away. The longest answer, the list of tools, has about 10 000 letters. */
 const MAX_LETTERS = 30_000;
 const MAX_ANSWERS = 20;
+const KEPT_MS = 60 * 24 * 60 * 60 * 1000;
 /** As many as the phone answers at once, and as many again that wait. */
 const MAX_WAITING = 32;
 const FORWARDED = ["mcp-protocol-version", "mcp-method", "mcp-name", "origin", "host"];
@@ -79,7 +80,8 @@ export class Phone extends DurableObject {
     const key = `${method} ${version}`;
     if (["initialize", "server/discover", "tools/list"].includes(method)) {
       if (answer?.status === 200) {
-        await this.keep(key, answer.body);
+        // Without it only the help for the time without the phone is missing.
+        await this.keep(key, answer.body).catch(() => undefined);
       } else if (!answer) {
         const last = await this.ctx.storage.get(key);
         if (last) return json({ ...JSON.parse(last), id: message.id });
@@ -107,6 +109,12 @@ export class Phone extends DurableObject {
     // shortcut: forgets every answer when there are too many, better the oldest one if AI apps ever use 20 versions.
     if ((await this.ctx.storage.list({ limit: MAX_ANSWERS })).size === MAX_ANSWERS) await this.ctx.storage.deleteAll();
     await this.ctx.storage.put(key, body);
+    await this.ctx.storage.setAlarm(Date.now() + KEPT_MS);
+  }
+
+  /** Nobody has used this phone for a long time. */
+  alarm() {
+    return this.ctx.storage.deleteAll();
   }
 
   /** Returns nothing if the phone hangs up or takes too long. */

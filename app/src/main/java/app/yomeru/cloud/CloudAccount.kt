@@ -17,6 +17,8 @@ import tachiyomi.domain.storage.service.StorageManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.File
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 
 /** All of this is app state, so a backup never contains the way into the cloud. */
 class CloudPreferences(store: PreferenceStore) {
@@ -59,6 +61,14 @@ class CloudAccount(private val context: Application, store: PreferenceStore) {
 
     /** What the sync does right now, or null if there is none. */
     val progress: StateFlow<String?> = _progress.asStateFlow()
+
+    /** After a refused password. No pause is longer than a day, unless the clock was wrong. */
+    val isPaused get() =
+        preferences.pausedUntil.get() - System.currentTimeMillis() in 1..1.days.inWholeMilliseconds
+
+    fun pauseFor(time: Duration) = preferences.pausedUntil.set(System.currentTimeMillis() + time.inWholeMilliseconds)
+
+    val isUnencrypted get() = preferences.address.get().startsWith("http:", ignoreCase = true)
 
     /** Whether files of the library may still be missing on this phone. */
     val isIncomplete get() = progress.value != null || preferences.waiting.get() > 0

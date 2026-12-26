@@ -270,6 +270,7 @@ fun ExpandableMangaDescription(
     onTagSearch: (String) -> Unit,
     onCopyTagToClipboard: (tag: String) -> Unit,
     onEditNotes: () -> Unit,
+    canLoadImages: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -284,6 +285,7 @@ fun ExpandableMangaDescription(
             expanded = expanded,
             notes = notes,
             onEditNotesClicked = onEditNotes,
+            canLoadImages = canLoadImages,
             modifier = Modifier
                 .padding(top = 8.dp)
                 .padding(horizontal = 16.dp)
@@ -703,10 +705,11 @@ private fun MangaSummary(
     notes: String,
     expanded: Boolean,
     onEditNotesClicked: () -> Unit,
+    canLoadImages: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val preferences = remember { Injekt.get<UiPreferences>() }
-    val loadImages = remember { preferences.imagesInDescription.get() }
+    val loadImages = remember { canLoadImages && preferences.imagesInDescription.get() }
     val animProgress by animateFloatAsState(
         targetValue = if (expanded) 1f else 0f,
         label = "summary",

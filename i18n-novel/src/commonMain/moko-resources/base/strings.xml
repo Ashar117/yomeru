@@ -1115,7 +1115,7 @@
     <string name="guide_no_websites_summary">Install an extension for every website you like. Tap to see them.</string>
     <string name="extension_stores_empty">You haven\'t added an extension store yet. Tap + and paste the link of one you trust. Yomeru takes the same links as LNReader, Mihon and Tachiyomi.</string>
     <string name="crash_info">%1$s ran into an unexpected error. To get it fixed, share the log in an issue on GitHub, where everybody can read it. It can contain titles of your books.</string>
-    <string name="restore_only_own">Restore only your own backups. One from somebody else can bring settings and scripts that do harm.</string>
+    <string name="restore_only_own">Restore only your own backups. One from somebody else can bring settings and extensions that do harm.</string>
     <string name="cloud_account">Account</string>
     <string name="cloud_not_signed_in">Not signed in</string>
     <string name="cloud_info">Sign in to keep your library, reading places, highlights, settings and imported books in your own cloud. After a new install or on a new phone, sign in again and everything is back. On a new phone, do it before you add books.</string>
@@ -1142,7 +1142,7 @@
     <string name="cloud_webdav_other">I use another cloud or my own server</string>
     <string name="cloud_webdav_help">Most clouds want an app password here, which you create in their settings, and not the one you log in with.</string>
     <string name="cloud_webdav_address">WebDAV address</string>
-    <string name="cloud_webdav_http">This address has no https, so everybody in the same network can read your password and your library. Use it only for a server at home.</string>
+    <string name="cloud_webdav_http">This address has no https, so everybody in the same network can read your password and your library. Use it only for a server at home. Yomeru then syncs only when you tap \"Sync now\".</string>
     <string name="cloud_webdav_user">E-mail or user name</string>
     <string name="cloud_webdav_password">App password</string>
     <string name="ai_access">AI access</string>

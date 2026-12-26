@@ -2,6 +2,7 @@ package app.yomeru.move
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -80,6 +81,38 @@ class MoveTest {
                 val answer = runCatching { socket.inputStream.readBytes() }.getOrDefault(ByteArray(0))
                 assertEquals(0, answer.count { it == 1.toByte() })
             }
+        }
+    }
+
+    @Test
+    fun `of two phones with the same code only the last one gets everything`() {
+        val isSending = CompletableDeferred<Unit>()
+        var isFirst = true
+        val old = MoveServer(
+            send = { to, _ ->
+                while (isFirst) {
+                    to.write(ByteArray(10_000))
+                    if (!isSending.isCompleted) {
+                        isSending.complete(Unit)
+                    }
+                }
+                ZipOutputStream(to).apply { putNextEntry(ZipEntry("all")) }.finish()
+            },
+            onDone = done::put,
+        )
+        old.use {
+            runBlocking {
+                val code = old.code(listOf("127.0.0.1"))
+                val first = async(Dispatchers.IO) {
+                    runCatching { code.receive(emptySet(), here) { it.readBytes() } }
+                }
+                withTimeout(10.seconds) { isSending.await() }
+                isFirst = false
+                assertEquals(setOf("all"), withTimeout(10.seconds) { code.files().keys })
+                withTimeout(10.seconds) { first.await() }
+            }
+            assertEquals(true, done.poll(5, TimeUnit.SECONDS))
+            assertNull(done.poll(300, TimeUnit.MILLISECONDS))
         }
     }
 

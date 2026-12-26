@@ -1,6 +1,7 @@
 package app.yomeru.cloud
 
 import com.hippo.unifile.UniFile
+import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody
@@ -38,6 +39,9 @@ internal suspend fun CloudStorage.downloadTo(to: OutputStream, file: CloudFile) 
         }
     },
 )
+
+/** Whether everybody on the way through the internet can read what goes there. */
+internal fun HttpUrl.isExposed() = !isHttps && InetAddress.getAllByName(host).none(::isAtHome)
 
 /** Whether nobody but the people in the same network can listen in. */
 internal fun isAtHome(address: InetAddress): Boolean {

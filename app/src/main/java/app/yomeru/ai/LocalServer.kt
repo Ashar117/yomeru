@@ -37,6 +37,10 @@ class LocalServer(
             } catch (e: IOException) {
                 continue
             }
+            if (clients.count { it.inetAddress == client.inetAddress } >= MAX_PER_ADDRESS) {
+                client.close()
+                continue
+            }
             clients += client
             try {
                 threads.execute { handle(client) }
@@ -72,7 +76,9 @@ class LocalServer(
     }
 
     private companion object {
-        // shortcut: somebody in the Wi-Fi can keep all of them busy, count them per address if that ever happens.
         const val MAX_CONNECTIONS = 16
+
+        /** So one device in the Wi-Fi can't keep out the others. */
+        const val MAX_PER_ADDRESS = 8
     }
 }

@@ -19,8 +19,15 @@ internal class ArchiveInputStream(buffer: Long, size: Long) : InputStream() {
     init {
         try {
             Archive.setCharset(archive, Charsets.UTF_8.name().toByteArray())
-            Archive.readSupportFilterAll(archive)
-            Archive.readSupportFormatAll(archive)
+            // Only what books and comics come in, because every other format is one more way to attack the app.
+            Archive.readSupportFilterGzip(archive)
+            Archive.readSupportFilterBzip2(archive)
+            Archive.readSupportFilterXz(archive)
+            Archive.readSupportFormatZip(archive)
+            Archive.readSupportFormat7zip(archive)
+            Archive.readSupportFormatRar(archive)
+            Archive.readSupportFormatRar5(archive)
+            Archive.readSupportFormatTar(archive)
             Archive.readOpenMemoryUnsafe(archive, buffer, size)
         } catch (e: ArchiveException) {
             close()

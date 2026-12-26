@@ -197,6 +197,20 @@ class McpServerTest {
     }
 
     @Test
+    fun `one device can't keep the others out`() {
+        open().use { http ->
+            val busy = List(20) { Socket("127.0.0.1", http.port) }
+            Thread.sleep(200)
+            Socket("127.0.0.1", http.port, InetAddress.getByName("127.0.0.2"), 0).use { other ->
+                other.soTimeout = 2_000
+                other.getOutputStream().write(request().toByteArray())
+                other.getInputStream().bufferedReader().readLine() shouldContain "200"
+            }
+            busy.forEach { it.close() }
+        }
+    }
+
+    @Test
     fun `a web page can't pass for the phone with a name of its own`() {
         open().use { http ->
             http.raw(request("Host: evil.example:8787", "Origin: http://evil.example:8787")) shouldContain "403"

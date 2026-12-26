@@ -108,6 +108,19 @@ class HtmlUtilsTest {
         assertEquals(content, HtmlUtils.normalizeContentForHtml(content, "chapter"))
     }
 
+    @Test
+    fun `sanitizeForRender leaves nothing that changes the page or loads on the side`() {
+        val out = HtmlUtils.sanitizeForRender(
+            """<META http-equiv="refresh" content="0;url=https://a"><base href="https://a/"><link rel="prefetch" """ +
+                """href="https://a"><link rel="stylesheet" href="style.css"><p>Body</p>""",
+            target = RenderTarget.WEB_VIEW,
+            keepEmbeddedCss = true,
+            keepEmbeddedJs = true,
+            blockMedia = false,
+        )
+        assertEquals("""<link rel="stylesheet" href="style.css"><p>Body</p>""", out)
+    }
+
     // ── sanitizeForRender: TEXT_VIEW strips scripts and styles unconditionally ───
 
     @Test

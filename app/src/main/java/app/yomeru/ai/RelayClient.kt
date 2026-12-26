@@ -1,5 +1,6 @@
 package app.yomeru.ai
 
+import app.yomeru.cloud.isExposed
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
@@ -70,6 +71,7 @@ class RelayClient(
         } catch (e: IllegalArgumentException) {
             return@coroutineScope 0
         }
+        if (runCatching { request.url.isExposed() }.getOrDefault(true)) return@coroutineScope 0
         val socket = client.newWebSocket(
             request,
             object : WebSocketListener() {

@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.data.backup.restore.restorers
 import android.content.Context
 import android.util.Log
 import app.yomeru.ai.AiPreferences
+import app.yomeru.story.StoryPreferences
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.backup.create.BackupCreateJob
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
@@ -42,8 +43,9 @@ class PreferenceRestorer(
         val kept = buildSet {
             // The app asks for the fingerprint before these change, and a backup must not be a way around that.
             if (security.useAuthenticator.get()) addAll(listOf(security.useAuthenticator, security.lockAppAfter))
-            // Whoever made a backup file knows the AI link in it, so only the own cloud or old phone may bring one.
-            if (!isSync) addAll(listOf(ai.phoneKey, ai.relay))
+            // Whoever made a backup file knows the AI link in it, so only the own cloud or old phone may bring one. The
+            // same goes for the address that chapters are sent to.
+            if (!isSync) addAll(listOf(ai.phoneKey, ai.relay, StoryPreferences(preferenceStore).address))
         }.map { it.key() }
         restorePreferences(
             preferences.filter { it.key !in kept },

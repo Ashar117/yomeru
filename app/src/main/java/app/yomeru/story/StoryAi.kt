@@ -1,5 +1,6 @@
 package app.yomeru.story
 
+import app.yomeru.cloud.isExposed
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.await
 import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
@@ -22,6 +23,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
+import tachiyomi.core.common.util.lang.withIOContext
 import java.io.IOException
 import kotlin.time.Duration.Companion.minutes
 
@@ -88,6 +90,9 @@ class StoryClient(
     suspend fun ask(instructions: String, question: String): String {
         val url = "${address.trim().trimEnd('/').removeSuffix("/chat/completions")}/chat/completions".toHttpUrlOrNull()
             ?: throw IOException("This is no address of an AI: $address")
+        if (withIOContext { url.isExposed() }) {
+            throw IOException("Outside of your home the address of the AI must start with https.")
+        }
         val body = buildJsonObject {
             put("model", model.trim())
             put("stream", false)
