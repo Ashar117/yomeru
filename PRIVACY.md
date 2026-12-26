@@ -23,7 +23,7 @@ Only this, and only when you use it:
 | You connect a tracker | The titles you track and how far you are | That tracker |
 | You translate a chapter | Its text | The translation service you chose |
 | You let a chapter be read aloud | Its text | The speech app of your phone. Some of them work online |
-| Yomeru looks for a new version, once a day | The request for the page with the versions, with nothing about you | GitHub |
+| Yomeru looks for a new version, whenever you open it and a few times a day | The request for the page with the versions, with nothing about you | GitHub |
 | You open a page in the browser inside Yomeru | The request for that page. Android also checks the address against Google's list of dangerous sites | That website, and Google |
 | You download a font | The request for that font | Google Fonts |
 

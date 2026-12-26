@@ -30,7 +30,7 @@ class AppUpdateJob(private val context: Context, workerParams: WorkerParameters)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // Tomorrow is soon enough for the next try
+            // The next one is soon enough
             logcat(LogPriority.ERROR, e)
         }
         return Result.success()
@@ -43,10 +43,8 @@ class AppUpdateJob(private val context: Context, workerParams: WorkerParameters)
             if (!updaterEnabled) return
 
             val request = PeriodicWorkRequestBuilder<AppUpdateJob>(
-                1,
-                TimeUnit.DAYS,
-                10,
-                TimeUnit.MINUTES,
+                6,
+                TimeUnit.HOURS,
             )
                 .addTag(TAG)
                 .setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED))

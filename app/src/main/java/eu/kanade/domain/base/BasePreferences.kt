@@ -26,7 +26,9 @@ class BasePreferences(
         false,
     )
 
-    val nextAppUpdateCheck: Preference<Long> = preferenceStore.getLong(
+    /** The newest version that Yomeru told about, and when it may do that again. */
+    val toldAppVersion: Preference<String> = preferenceStore.getString(Preference.appStateKey("told_app_version"), "")
+    val nextAppUpdateMessage: Preference<Long> = preferenceStore.getLong(
         Preference.appStateKey("next_app_update_check"),
         0,
     )

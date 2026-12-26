@@ -14,7 +14,7 @@ import tachiyomi.domain.release.service.ReleaseService
 class AppUpdateCheckerTest {
 
     private val store = InMemoryPreferenceStore()
-    private val nextCheck = store.getLong("next", 0)
+    private val nextMessage = store.getLong("next", 0)
     private val messages = store.getBoolean("messages", true)
     private val hasStarted = store.getBoolean("onboarding", true)
     private var newest = "98.0"
@@ -26,7 +26,8 @@ class AppUpdateCheckerTest {
             },
         ),
         mockk<BasePreferences> {
-            every { nextAppUpdateCheck } returns nextCheck
+            every { nextAppUpdateMessage } returns nextMessage
+            every { toldAppVersion } returns store.getString("told", "")
             every { appUpdateMessages } returns messages
             every { shownOnboardingFlow } returns hasStarted
             every { skippedAppVersion } returns store.getString("skipped", "")
@@ -37,7 +38,7 @@ class AppUpdateCheckerTest {
         checker.checkForUpdate(forceCheck = isAsked) is GetApplicationRelease.Result.NewUpdate
     }
 
-    private fun waitDays(days: Int) = nextCheck.set(nextCheck.get() - days * 24 * 60 * 60 * 1000L)
+    private fun waitDays(days: Int) = nextMessage.set(nextMessage.get() - days * 24 * 60 * 60 * 1000L)
 
     @Test
     fun `one message, then three days of peace`() {
@@ -49,6 +50,17 @@ class AppUpdateCheckerTest {
         tellsAboutIt() shouldBe true
         // Somebody who asks always gets an answer.
         tellsAboutIt(isAsked = true) shouldBe true
+    }
+
+    @Test
+    fun `a version that is out a minute later is told at once`() {
+        newest = "0.1"
+        tellsAboutIt() shouldBe false
+        newest = "98.0"
+        tellsAboutIt() shouldBe true
+        newest = "99.0"
+        tellsAboutIt() shouldBe true
+        tellsAboutIt() shouldBe false
     }
 
     @Test
@@ -65,6 +77,7 @@ class AppUpdateCheckerTest {
 
     @Test
     fun `later takes a skip back`() {
+        tellsAboutIt() shouldBe true
         checker.skip("98.0")
         checker.remindLater()
         tellsAboutIt() shouldBe false

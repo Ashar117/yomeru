@@ -1208,7 +1208,7 @@
     <string name="update_skip">Skip this version</string>
     <string name="update_blocked">What to do if Android blocks it</string>
     <string name="update_messages">Tell me about new versions</string>
-    <string name="update_messages_summary">Yomeru looks for one about once a day. It never updates by itself.</string>
+    <string name="update_messages_summary">Yomeru looks for one whenever you open it, and a few times a day. It never updates by itself.</string>
     <string name="add_store">Add a store</string>
     <string name="add_store_link">Link of the store</string>
     <string name="add_store_hint">A link for Mihon, Tachiyomi or LNReader, or the page of a store on GitHub</string>
