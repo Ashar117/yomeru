@@ -165,8 +165,9 @@ class ParseEpubPreview {
         epubReader.fillMetadata(manga, chapter)
 
         val metadataTitle = runCatching { manga.title }.getOrNull()?.takeIf { it.isNotBlank() }
-        val title = metadataTitle
-            ?: chapter.name.takeIf { it.isNotBlank() }
+        // The metadata title is the one of the series, which is for several volumes together.
+        val title = runCatching { chapter.name }.getOrNull()?.takeIf { it.isNotBlank() }
+            ?: metadataTitle
             ?: fileName.removeSuffix(".epub")
 
         val collectionMetadata = extractCollectionMetadata(epubReader)

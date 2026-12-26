@@ -311,7 +311,7 @@ class ImportEpub(
         }
 
         val maxStemLength = (200 - extension.length - 1).coerceAtLeast(1)
-        val stem = orderedTitle.take(maxStemLength).trimEnd(' ', '.', '_').ifBlank { "Volume" }
+        val stem = DiskUtil.truncateToLength(orderedTitle, maxStemLength).trimEnd(' ', '.', '_').ifBlank { "Volume" }
 
         return "$stem.$extension"
     }
