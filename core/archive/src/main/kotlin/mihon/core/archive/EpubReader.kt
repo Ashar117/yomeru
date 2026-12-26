@@ -131,25 +131,22 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
      * Returns all the images contained in every page from the epub.
      */
     private fun getImagesFromPages(pages: List<String>, packageHref: String): List<String> {
-        val result = mutableListOf<String>()
         val basePath = getParentDirectory(packageHref)
-        pages.forEach { page ->
-            val entryPath = resolveZipPath(basePath, page)
-            val document = getInputStream(entryPath)!!.use { Jsoup.parse(it, null, "") }
+        val entryPaths = pages.map { resolveZipPath(basePath, it) }
+        val images = reader.readEntries(entryPaths.toSet()) { entryPath, page ->
             val imageBasePath = getParentDirectory(entryPath)
-
-            document.allElements.forEach {
+            Jsoup.parse(page.inputStream(), null, "").allElements.mapNotNull {
                 when (it.tagName()) {
-                    "img" -> result.add(resolveZipPath(imageBasePath, it.attr("src")))
+                    "img" -> resolveZipPath(imageBasePath, it.attr("src"))
                     "image" -> {
                         val href = it.attr("xlink:href").takeIf { it.isNotBlank() } ?: it.attr("href")
-                        if (href.isNotBlank()) result.add(resolveZipPath(imageBasePath, href))
+                        if (href.isNotBlank()) resolveZipPath(imageBasePath, href) else null
                     }
+                    else -> null
                 }
             }
         }
-
-        return result
+        return entryPaths.flatMap { images[it].orEmpty() }
     }
 
     /**

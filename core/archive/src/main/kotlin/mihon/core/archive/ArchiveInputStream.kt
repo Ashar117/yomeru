@@ -35,23 +35,16 @@ internal class ArchiveInputStream(buffer: Long, size: Long) : InputStream() {
         }
     }
 
-    private val oneByteBuffer = ByteBuffer.allocateDirect(1)
+    private val oneByte = ByteArray(1)
 
-    override fun read(): Int {
-        read(oneByteBuffer)
-        return if (oneByteBuffer.hasRemaining()) oneByteBuffer.get().toUByte().toInt() else -1
-    }
+    override fun read(): Int = if (read(oneByte) == 1) oneByte[0].toUByte().toInt() else -1
 
     override fun read(b: ByteArray, off: Int, len: Int): Int {
+        // Not from the start of [b], because a text reader keeps the first half of a letter there
         val buffer = ByteBuffer.wrap(b, off, len)
-        read(buffer)
-        return if (buffer.hasRemaining()) buffer.remaining() else -1
-    }
-
-    private fun read(buffer: ByteBuffer) {
-        buffer.clear()
         Archive.readData(archive, buffer)
-        buffer.flip()
+        val read = buffer.position() - off
+        return if (read == 0 && len > 0) -1 else read
     }
 
     override fun close() {

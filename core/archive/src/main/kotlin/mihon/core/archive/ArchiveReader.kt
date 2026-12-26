@@ -15,6 +15,14 @@ class ArchiveReader(pfd: ParcelFileDescriptor) : Closeable {
         block(generateSequence { it.getNextEntry() })
     }
 
+    /** Reads all [entryNames] in one go. One by one, each of them would be looked for from the start again. */
+    fun <T> readEntries(entryNames: Set<String>, read: (String, ByteArray) -> T): Map<String, T> =
+        ArchiveInputStream(address, size).use { archive ->
+            generateSequence { archive.getNextEntry() }
+                .filter { it.name in entryNames }
+                .associate { it.name to read(it.name, archive.readBytes()) }
+        }
+
     fun getInputStream(entryName: String): InputStream? {
         val archive = ArchiveInputStream(address, size)
         try {
