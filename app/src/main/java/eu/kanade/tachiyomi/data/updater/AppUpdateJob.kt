@@ -21,12 +21,16 @@ class AppUpdateJob(private val context: Context, workerParams: WorkerParameters)
 
     override suspend fun doWork(): Result {
         val notifier = AppUpdateNotifier(context)
-        // A check would use up the turn of the dialog in the app
+        // The dialog in the app tells about it instead
         if (!notifier.isAllowed()) return Result.success()
 
         try {
-            val result = AppUpdateChecker().checkForUpdate()
-            if (result is GetApplicationRelease.Result.NewUpdate) notifier.show(result.release)
+            val checker = AppUpdateChecker()
+            val result = checker.checkForUpdate()
+            if (result is GetApplicationRelease.Result.NewUpdate) {
+                notifier.show(result.release)
+                checker.remindLater(result.release.version)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

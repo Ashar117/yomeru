@@ -7,12 +7,12 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.window.DialogProperties
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
@@ -39,11 +39,17 @@ fun AppUpdateDialog(
     val preferences = remember { Injekt.get<BasePreferences>() }
     val messages by preferences.appUpdateMessages.collectAsState()
 
-    // It says the same
-    LaunchedEffect(Unit) { context.cancelNotification(Notifications.ID_APP_UPDATE_OUT) }
+    fun answer(save: AppUpdateChecker.() -> Unit) {
+        AppUpdateChecker().save()
+        // It says the same
+        context.cancelNotification(Notifications.ID_APP_UPDATE_OUT)
+        onDismissRequest()
+    }
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        // It can open right under a finger. Without an answer it comes back at the next start.
+        properties = DialogProperties(dismissOnClickOutside = false),
         title = {
             Text(text = stringResource(TDMR.strings.update_is_out, release.version))
         },
@@ -65,27 +71,17 @@ fun AppUpdateDialog(
                 onClick = {
                     AppUpdateDownloadJob.start(context, release.downloadLink)
                     context.toast(MR.strings.update_check_notification_download_in_progress)
-                    onDismissRequest()
+                    answer { remindLater(release.version) }
                 },
             ) {
                 Text(text = stringResource(MR.strings.ext_update))
             }
         },
         dismissButton = {
-            TextButton(
-                onClick = {
-                    AppUpdateChecker().skip(release.version)
-                    onDismissRequest()
-                },
-            ) {
+            TextButton(onClick = { answer { skip(release.version) } }) {
                 Text(text = stringResource(TDMR.strings.update_skip))
             }
-            TextButton(
-                onClick = {
-                    AppUpdateChecker().remindLater()
-                    onDismissRequest()
-                },
-            ) {
+            TextButton(onClick = { answer { remindLater(release.version) } }) {
                 Text(text = stringResource(TDMR.strings.update_later))
             }
         },

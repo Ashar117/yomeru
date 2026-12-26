@@ -41,8 +41,10 @@ class AppUpdateCheckerTest {
     private fun waitDays(days: Int) = nextMessage.set(nextMessage.get() - days * 24 * 60 * 60 * 1000L)
 
     @Test
-    fun `one message, then three days of peace`() {
+    fun `it comes back until somebody answers, then three days of peace`() {
         tellsAboutIt() shouldBe true
+        tellsAboutIt() shouldBe true
+        checker.remindLater("98.0")
         tellsAboutIt() shouldBe false
         waitDays(2)
         tellsAboutIt() shouldBe false
@@ -58,8 +60,10 @@ class AppUpdateCheckerTest {
         tellsAboutIt() shouldBe false
         newest = "98.0"
         tellsAboutIt() shouldBe true
+        checker.remindLater("98.0")
         newest = "99.0"
         tellsAboutIt() shouldBe true
+        checker.remindLater("99.0")
         tellsAboutIt() shouldBe false
     }
 
@@ -67,11 +71,9 @@ class AppUpdateCheckerTest {
     fun `a skipped version stays quiet, the next one doesn't`() {
         tellsAboutIt() shouldBe true
         checker.skip("98.0")
-        waitDays(3)
         tellsAboutIt() shouldBe false
         tellsAboutIt(isAsked = true) shouldBe true
         newest = "99.0"
-        waitDays(3)
         tellsAboutIt() shouldBe true
     }
 
@@ -79,7 +81,7 @@ class AppUpdateCheckerTest {
     fun `later takes a skip back`() {
         tellsAboutIt() shouldBe true
         checker.skip("98.0")
-        checker.remindLater()
+        checker.remindLater("98.0")
         tellsAboutIt() shouldBe false
         waitDays(3)
         tellsAboutIt() shouldBe true
