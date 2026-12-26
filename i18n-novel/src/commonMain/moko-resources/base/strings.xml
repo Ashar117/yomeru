@@ -1115,6 +1115,9 @@
     <string name="guide_no_websites_summary">Install an extension for every website you like. Tap to see them.</string>
     <string name="extension_stores_empty">You haven\'t added an extension store yet. Tap + and paste the link of one you trust. Yomeru takes the same links as LNReader, Mihon and Tachiyomi.</string>
     <string name="crash_info">%1$s ran into an unexpected error. To get it fixed, share the log in an issue on GitHub, where everybody can read it. It can contain titles of your books.</string>
+    <string name="missing_extensions">Get your extensions back?</string>
+    <string name="missing_extensions_info">Your library has books from extensions that this phone doesn\'t have yet: %1$s. Yomeru gets them from your stores.</string>
+    <string name="missing_extensions_failed">This didn\'t work for %1$s. Try again under Browse → Extensions.</string>
     <string name="restore_only_own">Restore only your own backups. One from somebody else can bring settings and extensions that do harm.</string>
     <string name="cloud_account">Account</string>
     <string name="cloud_not_signed_in">Not signed in</string>

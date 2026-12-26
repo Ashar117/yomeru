@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.util.fastForEach
+import app.yomeru.move.MissingExtensionsDialog
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
@@ -156,6 +157,8 @@ object HomeScreen : Screen() {
                     }
                 }
             }
+
+            MissingExtensionsDialog()
 
             val goToNovelsTab = { tabNavigator.current = NovelsTab }
 

@@ -248,9 +248,10 @@ class ExtensionManager(
      * unsubscribed before its completion.
      *
      * @param extension The extension to be installed.
+     * @param isPrivate Whether it only goes into this app, where Android doesn't ask about it.
      */
-    fun installExtension(extension: Extension.Available): Flow<InstallStep> {
-        return installer.downloadAndInstall(extension.apkUrl, extension)
+    fun installExtension(extension: Extension.Available, isPrivate: Boolean = false): Flow<InstallStep> {
+        return installer.downloadAndInstall(extension.apkUrl, extension, isPrivate)
     }
 
     /**

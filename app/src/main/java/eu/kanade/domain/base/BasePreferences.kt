@@ -31,6 +31,12 @@ class BasePreferences(
         false,
     )
 
+    /** Sources in the library whose extensions the user was offered already. */
+    val askedForSources: Preference<Set<String>> = preferenceStore.getStringSet(
+        Preference.appStateKey("asked_for_sources"),
+        emptySet(),
+    )
+
     /** The newest version that Yomeru told about, and when it may do that again. */
     val toldAppVersion: Preference<String> = preferenceStore.getString(Preference.appStateKey("told_app_version"), "")
     val nextAppUpdateMessage: Preference<Long> = preferenceStore.getLong(
