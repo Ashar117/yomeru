@@ -1,6 +1,18 @@
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:enabled="true"
+        android:icon="@drawable/sc_continue_48dp"
+        android:shortcutDisabledMessage="@string/app_not_available"
+        android:shortcutId="continue_reading"
+        android:shortcutLongLabel="@string/continue_reading"
+        android:shortcutShortLabel="@string/continue_reading">
+        <intent
+            android:action="eu.kanade.tachiyomi.CONTINUE_READING"
+            android:targetClass="eu.kanade.tachiyomi.ui.main.MainActivity"
+            android:targetPackage="${applicationId}" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
         android:icon="@drawable/sc_collections_bookmark_48dp"
         android:shortcutDisabledMessage="@string/app_not_available"
         android:shortcutId="show_library"

@@ -60,6 +60,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import app.yomeru.story.StoryOffer
 import app.yomeru.story.StoryPreferences
 import app.yomeru.story.StoryQuestion
 import app.yomeru.story.StorySheet
@@ -113,6 +114,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.ThemeUtils
 import eu.kanade.tachiyomi.ui.reader.viewer.text.textview.NovelViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewViewer
+import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.system.isNightMode
 import eu.kanade.tachiyomi.util.system.openInBrowser
@@ -152,10 +154,12 @@ import androidx.compose.ui.graphics.Color as ComposeColor
 class ReaderActivity : BaseActivity() {
 
     companion object {
-        fun newIntent(context: Context, mangaId: Long?, chapterId: Long?): Intent {
+        /** [percent] is a place in a novel, instead of the one where the user was. */
+        fun newIntent(context: Context, mangaId: Long?, chapterId: Long?, percent: Int? = null): Intent {
             return Intent(context, ReaderActivity::class.java).apply {
                 putExtra("manga", mangaId)
                 putExtra("chapter", chapterId)
+                putExtra("percent", percent)
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
         }
@@ -643,6 +647,11 @@ class ReaderActivity : BaseActivity() {
         }
 
         storyQuestion?.let { StorySheet(it, onDismiss = { storyQuestion = null }) }
+        if (state.viewer is NovelViewer || state.viewer is NovelWebViewViewer) {
+            if (remember { canAskAboutStory() }) {
+                StoryOffer(viewModel.mangaId, onAccept = ::askAboutStory)
+            }
+        }
 
         // Quotes sheet
         val quotesState = remember { mutableStateOf(viewModel.getQuotes()) }
@@ -713,9 +722,17 @@ class ReaderActivity : BaseActivity() {
     }
 
     override fun onPause() {
+        // Nothing that nobody sees should count as read.
         when (val viewer = viewModel.state.value.viewer) {
-            is NovelViewer -> viewer.flushProgress()
-            is NovelWebViewViewer -> viewer.flushProgress()
+            is NovelViewer -> {
+                viewer.stopAutoScroll()
+                viewer.flushProgress()
+            }
+            is NovelWebViewViewer -> {
+                viewer.stopAutoScroll()
+                viewer.flushProgress()
+            }
+            is WebtoonViewer -> viewer.stopAutoScroll()
             else -> {}
         }
 
@@ -869,7 +886,15 @@ class ReaderActivity : BaseActivity() {
         val isNovelViewer = state.viewer is NovelViewer || state.viewer is NovelWebViewViewer
 
         if (isNovelViewer) {
-            var isAutoScrolling by remember { mutableStateOf(false) }
+            var isAutoScrolling by remember(state.menuVisible) {
+                mutableStateOf(
+                    when (val viewer = state.viewer) {
+                        is NovelViewer -> viewer.isAutoScrollActive()
+                        is NovelWebViewViewer -> viewer.isAutoScrollActive()
+                        else -> false
+                    },
+                )
+            }
             val novelPagedModeState by readerPreferences.novelPagedMode.collectAsState()
 
             // Get common callbacks that work for both viewer types
@@ -1005,7 +1030,7 @@ class ReaderActivity : BaseActivity() {
                 onReloadLocal = { viewModel.reloadChapter(fromSource = false) },
                 onReloadSource = { viewModel.reloadChapter(fromSource = true) },
                 onEditBottomBar = { showBottomBarEditor = true },
-                onStory = { askAboutStory() }.takeIf { remember { canAskAboutStory() } },
+                onStory = { ask: String? -> askAboutStory(ask = ask) }.takeIf { remember { canAskAboutStory() } },
 
                 showProgressSlider = showProgressSlider,
                 progressSliderMode = progressSliderMode,
@@ -1421,6 +1446,12 @@ class ReaderActivity : BaseActivity() {
                     val enabled = viewModel.toggleCropBorders()
                     menuToggleToast?.cancel()
                     menuToggleToast = toast(if (enabled) MR.strings.on else MR.strings.off)
+                },
+                onAutoScroll = (state.viewer as? WebtoonViewer)?.let { viewer ->
+                    {
+                        hideMenu()
+                        viewer.startAutoScroll()
+                    }
                 },
                 onClickSettings = viewModel::openSettingsDialog,
             )
@@ -2041,11 +2072,11 @@ class ReaderActivity : BaseActivity() {
 
     fun canAskAboutStory() = StoryPreferences(Injekt.get()).isReady()
 
-    /** Lets the AI tell who [name] is, or without one what has happened up to this place. */
-    fun askAboutStory(name: String? = null) {
+    /** Lets the AI tell who [name] is, something else about the book, or without both what has happened up to here. */
+    fun askAboutStory(name: String? = null, ask: String? = null) {
         val state = viewModel.state.value
         val chapter = state.novelVisibleChapter?.id ?: state.currentChapter?.chapter?.id ?: return
-        storyQuestion = StoryQuestion(state.manga?.id ?: return, chapter, state.novelProgressPercent, name)
+        storyQuestion = StoryQuestion(state.manga?.id ?: return, chapter, state.novelProgressPercent, name, ask)
     }
 
     /** Highlights the [selected] text, or removes the highlights it [touched]. */

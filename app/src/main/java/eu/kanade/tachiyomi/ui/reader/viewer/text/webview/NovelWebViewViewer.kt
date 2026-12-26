@@ -911,8 +911,8 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             isRestoringScroll = false
             return
         }
-        val savedProgress = page.chapter.chapter.last_page_read
-        val isRead = page.chapter.chapter.read
+        val savedProgress = page.chapter.startAt ?: page.chapter.chapter.last_page_read
+        val isRead = page.chapter.startAt == null && page.chapter.chapter.read
 
         val shouldRestore = if (!isRead) {
             savedProgress > 0 && savedProgress <= 100

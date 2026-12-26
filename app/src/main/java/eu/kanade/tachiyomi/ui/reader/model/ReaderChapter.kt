@@ -22,6 +22,9 @@ data class ReaderChapter(val chapter: Chapter) {
 
     var requestedPage: Int = 0
 
+    /** Where a search hit is, in percent. The place that is saved stays the same if somebody only looks something up. */
+    var startAt: Int? = null
+
     private var references = 0
 
     constructor(chapter: tachiyomi.domain.chapter.model.Chapter) : this(chapter.toDbChapter())

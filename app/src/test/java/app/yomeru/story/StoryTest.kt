@@ -2,7 +2,11 @@ package app.yomeru.story
 
 import app.yomeru.story.StorySoFar.Companion.lastPart
 import app.yomeru.story.StorySoFar.Companion.mentions
+import app.yomeru.story.StorySoFar.Companion.passages
+import app.yomeru.story.StorySoFar.Companion.recall
+import app.yomeru.story.StorySoFar.Companion.remember
 import app.yomeru.story.StorySoFar.Companion.upTo
+import app.yomeru.story.StorySoFar.Companion.words
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -14,9 +18,12 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Proxy
+import java.util.Locale
 
 class StoryTest {
 
@@ -56,6 +63,44 @@ class StoryTest {
 
         val japanese = mentions(listOf(1), "田中", limit = 150) { "昨日、田中は東京へ行った。" }
         assertEquals("昨日、田中は東京へ行った。", japanese.single().second)
+    }
+
+    @Test
+    fun `finds the places that a question is about`() = runBlocking {
+        assertEquals(setOf("is", "mara", "brien", "wife"), words("Is Mara’s O'Brien’s wife?", Locale.ENGLISH))
+        assertEquals(emptySet<String>(), words(" ?!", Locale.ENGLISH))
+
+        val texts = (1..100).associateWith { "The day is long.\n\nThe rain falls.\n\nThe sun is back." }.toMutableMap()
+        texts[7] = "The door opens.\n\nMARA gives the ring to Tom.\n\nThe end.\n\nThe night comes."
+        texts[50] = "Tom sleeps.\n\nThe wind blows.\n\nThe dog barks.\n\nThe cat too."
+        val loaded = mutableListOf<Int>()
+        val found = passages(texts.keys.toList(), words("Who gave the ring to Tom?", Locale.ENGLISH), limit = 100) {
+            loaded += it
+            texts[it]
+        }
+        assertEquals("[…]\n\nThe door opens.\n\nMARA gives the ring to Tom.\n\nThe end.", found.first().second)
+        assertEquals(listOf(7, 50), found.map { it.first }.take(2))
+        assertTrue(found.sumOf { it.second.length } < 200, "$found")
+        assertEquals((1..100).toList(), loaded.take(100))
+        assertEquals(emptyList<Any>(), passages(texts.keys.toList(), emptySet(), limit = 100) { texts[it] })
+
+        val chinese = passages(listOf(1), setOf("李明"), limit = 100) { "昨天李明去了北京。" }
+        assertEquals("[…]\n\n昨天李明去了北京。", chinese.single().second)
+    }
+
+    @Test
+    fun `the last story so far is only used for a later place of the same book`(@TempDir folder: File) {
+        val file = File(folder, "story/1.json")
+        assertEquals(null, recall(file, "Book", listOf(1, 2, 3), 50))
+        val memory = StoryMemory("Book", chapterId = 2, percent = 50, text = "Mara left.")
+        remember(file, memory)
+        assertEquals(memory, recall(file, "Book", listOf(1, 2, 3), 0))
+        assertEquals(memory, recall(file, "Book", listOf(1, 2), 50))
+        assertEquals(null, recall(file, "Book", listOf(1, 2), 49))
+        assertEquals(null, recall(file, "Book", listOf(1), 100))
+        assertEquals(null, recall(file, "Another book", listOf(1, 2, 3), 0))
+        file.writeText("half a fi")
+        assertEquals(null, recall(file, "Book", listOf(1, 2, 3), 0))
     }
 
     @Test

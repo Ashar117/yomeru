@@ -1732,8 +1732,8 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
     }
 
     private fun restoreProgress(page: ReaderPage) {
-        val savedProgress = page.chapter.chapter.last_page_read
-        val isRead = page.chapter.chapter.read
+        val savedProgress = page.chapter.startAt ?: page.chapter.chapter.last_page_read
+        val isRead = page.chapter.startAt == null && page.chapter.chapter.read
         logcat(LogPriority.DEBUG) {
             "NovelViewer: Restoring progress, savedProgress=$savedProgress, isRead=$isRead for ${page.chapter.chapter.name}"
         }

@@ -50,7 +50,7 @@ fun ChapterSearchScreenContent(
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
     onOptionsChange: (ChapterSearchOptions) -> Unit,
-    onResultClick: (Chapter) -> Unit,
+    onResultClick: (Chapter, ChapterSearchSnippet) -> Unit,
 ) {
     Scaffold(
         topBar = { scrollBehavior ->
@@ -147,7 +147,7 @@ private fun SearchResults(
     state: ChapterSearchScreen.State,
     totalChapters: Int,
     contentPadding: PaddingValues,
-    onResultClick: (Chapter) -> Unit,
+    onResultClick: (Chapter, ChapterSearchSnippet) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -157,7 +157,7 @@ private fun SearchResults(
             SearchSummary(state = state, totalChapters = totalChapters)
         }
         items(items = state.results, key = { it.chapter.id }) { result ->
-            SearchResultItem(result = result, onClick = { onResultClick(result.chapter) })
+            SearchResultItem(result = result, onClick = { onResultClick(result.chapter, it) })
         }
     }
 }
@@ -202,12 +202,12 @@ private fun SearchSummary(
 @Composable
 private fun SearchResultItem(
     result: ChapterSearchResult,
-    onClick: () -> Unit,
+    onClick: (ChapterSearchSnippet) -> Unit,
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable { onClick(result.snippets.first()) }
             .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -226,13 +226,13 @@ private fun SearchResultItem(
             )
         }
         result.snippets.forEach { snippet ->
-            SnippetText(snippet = snippet)
+            SnippetText(snippet = snippet, modifier = Modifier.clickable { onClick(snippet) })
         }
     }
 }
 
 @Composable
-private fun SnippetText(snippet: ChapterSearchSnippet) {
+private fun SnippetText(snippet: ChapterSearchSnippet, modifier: Modifier = Modifier) {
     val highlight = SpanStyle(
         color = MaterialTheme.colorScheme.primary,
         fontWeight = FontWeight.Bold,
@@ -250,6 +250,6 @@ private fun SnippetText(snippet: ChapterSearchSnippet) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
-        modifier = Modifier.padding(top = MaterialTheme.padding.extraSmall),
+        modifier = modifier.fillMaxWidth().padding(top = MaterialTheme.padding.extraSmall),
     )
 }

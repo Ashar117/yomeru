@@ -1115,6 +1115,7 @@
     <string name="guide_no_websites_summary">Install an extension for every website you like. Tap to see them.</string>
     <string name="extension_stores_empty">You haven\'t added an extension store yet. Tap + and paste the link of one you trust. Yomeru takes the same links as LNReader, Mihon and Tachiyomi.</string>
     <string name="crash_info">%1$s ran into an unexpected error. To get it fixed, share the log in an issue on GitHub, where everybody can read it. It can contain titles of your books.</string>
+    <string name="continue_reading">Continue reading</string>
     <string name="missing_extensions">Get your extensions back?</string>
     <string name="missing_extensions_info">Your library has books from extensions that this phone doesn\'t have yet: %1$s. Yomeru gets them from your stores.</string>
     <string name="missing_extensions_failed">This didn\'t work for %1$s. Try again under Browse → Extensions.</string>
@@ -1224,8 +1225,12 @@
     <string name="story_so_far">Story so far</string>
     <string name="story_summary">An AI tells you what happened before the place where you are, and who somebody is</string>
     <string name="story_who">Who is this?</string>
+    <string name="story_ask">Ask about the book</string>
+    <string name="story_ask_info">Nothing from later chapters is told.</string>
+    <string name="story_offer">You last read this %1$d days ago. Shall the AI tell you what happened so far?</string>
+    <string name="story_tell">Tell me</string>
     <string name="story_from">By %1$s, from “%2$s” up to your place in “%3$s”. An AI can be wrong.</string>
-    <string name="story_info">You come back to a novel and forgot half of it? In the menu ⋮ of a novel, tap Story so far. Or press on a name, and then on Who is this? The AI only gets what you have read, and nothing that comes after.</string>
+    <string name="story_info">You come back to a novel and forgot half of it? In the menu ⋮ of a novel, tap Story so far or Ask about the book. Or press on a name, and then on Who is this? The AI only gets what you have read, and nothing that comes after.</string>
     <string name="story_ai">Which AI</string>
     <string name="story_off">None</string>
     <string name="story_gemini">Gemini (free with a Google account)</string>

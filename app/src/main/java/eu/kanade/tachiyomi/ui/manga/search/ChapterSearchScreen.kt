@@ -43,6 +43,7 @@ import uy.kohesive.injekt.api.get
 import java.util.concurrent.atomic.AtomicLong
 import java.util.regex.PatternSyntaxException
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.roundToInt
 
 /**
  * Searches the text of every downloaded chapter (or every chapter of an imported entry) of one entry.
@@ -70,8 +71,9 @@ class ChapterSearchScreen(
             onQueryChange = viewModel::updateQuery,
             onSearch = { viewModel.search() },
             onOptionsChange = viewModel::updateOptions,
-            onResultClick = { chapter ->
-                context.startActivity(ReaderActivity.newIntent(context, chapter.mangaId, chapter.id))
+            onResultClick = { chapter, place ->
+                val percent = (place.position * 100).roundToInt()
+                context.startActivity(ReaderActivity.newIntent(context, chapter.mangaId, chapter.id, percent))
             },
         )
     }

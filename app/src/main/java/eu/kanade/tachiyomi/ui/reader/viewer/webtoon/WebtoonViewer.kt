@@ -19,8 +19,11 @@ import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.NavigationRegion
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import tachiyomi.core.common.util.system.logcat
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -72,8 +75,12 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
      */
     private var currentPage: Any? = null
 
+    private val preferences = Injekt.get<ReaderPreferences>()
+
+    private var autoScroll: Job? = null
+
     private val threshold: Int =
-        Injekt.get<ReaderPreferences>()
+        preferences
             .readerHideThreshold
             .get()
             .threshold
@@ -106,12 +113,14 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
                     val lastIndex = layoutManager.findLastEndVisibleItemPosition()
                     val lastItem = adapter.items.getOrNull(lastIndex)
                     if (lastItem is ChapterTransition.Next && lastItem.to == null) {
+                        stopAutoScroll()
                         activity.showMenu()
                     }
                 }
             },
         )
-        recycler.tapListener = { event ->
+        recycler.tapListener = f@{ event ->
+            if (stopAutoScroll()) return@f
             val viewPosition = IntArray(2)
             recycler.getLocationOnScreen(viewPosition)
             val viewPositionRelativeToWindow = IntArray(2)
@@ -279,6 +288,35 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
                 is ChapterTransition -> onTransitionSelected(item)
             }
         }
+    }
+
+    /** Until somebody taps on the strip. A finger that moves it only holds it up. */
+    fun startAutoScroll() {
+        stopAutoScroll()
+        recycler.keepScreenOn = true
+        autoScroll = scope.launch {
+            var rest = 0f
+            var last = awaitFrame()
+            while (true) {
+                val now = awaitFrame()
+                if (recycler.scrollState == RecyclerView.SCROLL_STATE_IDLE) {
+                    val dpPerSecond = preferences.novelAutoScrollLevel() * 30
+                    rest += dpPerSecond * activity.resources.displayMetrics.density * (now - last) / 1_000_000_000
+                    recycler.scrollBy(0, rest.toInt())
+                    rest -= rest.toInt()
+                }
+                last = now
+            }
+        }
+    }
+
+    /** Returns whether there was anything to stop. */
+    fun stopAutoScroll(): Boolean {
+        val job = autoScroll ?: return false
+        job.cancel()
+        autoScroll = null
+        recycler.keepScreenOn = false
+        return true
     }
 
     /**

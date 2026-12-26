@@ -182,6 +182,16 @@ private fun ColumnScope.WebtoonViewerSettings(viewModel: ReaderSettingsViewModel
         pref = viewModel.preferences.cropBordersWebtoon,
     )
 
+    val autoScrollSpeed by viewModel.preferences.novelAutoScrollSpeed.collectAsState()
+    SliderItem(
+        label = stringResource(TDMR.strings.pref_novel_auto_scroll_speed),
+        value = autoScrollSpeed,
+        valueRange = 2..20,
+        valueString = "${autoScrollSpeed / 2f}",
+        onChange = { viewModel.preferences.novelAutoScrollSpeed.set(it) },
+        pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+    )
+
     if (expert) {
         val dualPageSplitWebtoon by viewModel.preferences.dualPageSplitWebtoon.collectAsState()
         CheckboxItem(

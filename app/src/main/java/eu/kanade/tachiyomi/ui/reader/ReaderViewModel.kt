@@ -401,7 +401,9 @@ class ReaderViewModel @JvmOverloads constructor(
                 val source = sourceManager.getOrStub(manga.source)
                 loader = ChapterLoader(context, downloadManager, downloadProvider, manga, source)
 
-                loadChapter(loader!!, chapterList.first { chapterId == it.chapter.id })
+                val chapter = chapterList.first { chapterId == it.chapter.id }
+                chapter.startAt = savedState.remove<Int>("percent")
+                loadChapter(loader!!, chapter)
             } catch (e: Throwable) {
                 if (e is CancellationException) {
                     throw e
@@ -799,6 +801,7 @@ class ReaderViewModel @JvmOverloads constructor(
      */
     fun saveNovelProgress(page: ReaderPage, progressPercentage: Int, backwardJumpAllowancePercent: Int = 10) {
         val selectedChapter = page.chapter
+        if (selectedChapter.startAt != null && progressPercentage > 0) selectedChapter.startAt = progressPercentage
 
         if (incognitoMode) return
 

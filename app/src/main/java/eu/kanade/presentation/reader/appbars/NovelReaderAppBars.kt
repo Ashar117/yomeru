@@ -118,7 +118,7 @@ fun NovelReaderAppBars(
     onReloadLocal: () -> Unit,
     onReloadSource: () -> Unit,
     onEditBottomBar: () -> Unit,
-    onStory: (() -> Unit)?,
+    onStory: ((ask: String?) -> Unit)?,
 
     // Progress slider
     showProgressSlider: Boolean,
@@ -376,7 +376,7 @@ private fun NovelReaderTopBar(
     onReloadLocal: () -> Unit,
     onReloadSource: () -> Unit,
     onEditBottomBar: () -> Unit,
-    onStory: (() -> Unit)?,
+    onStory: ((ask: String?) -> Unit)?,
     onRetranslate: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -407,7 +407,8 @@ private fun NovelReaderTopBar(
                         ),
                     )
                     if (onStory != null) {
-                        add(AppBar.OverflowAction(stringResource(TDMR.strings.story_so_far), onStory))
+                        add(AppBar.OverflowAction(stringResource(TDMR.strings.story_so_far)) { onStory(null) })
+                        add(AppBar.OverflowAction(stringResource(TDMR.strings.story_ask)) { onStory("") })
                     }
                     add(
                         AppBar.OverflowAction(
