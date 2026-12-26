@@ -24,11 +24,14 @@ import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.InstallStep
 import eu.kanade.tachiyomi.util.system.isOnline
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import mihon.core.viewmodel.StateViewModel
+import mihon.domain.extension.interactor.GetExtensionStores
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.source.repository.SourceRepository
 import tachiyomi.domain.source.service.SourceManager
@@ -38,6 +41,7 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The library comes with the account, but Android lets no app bring other apps along. So whoever logs in on a new phone
@@ -47,6 +51,7 @@ class MissingExtensionsViewModel(
     private val extensionManager: ExtensionManager = Injekt.get(),
     private val sourceManager: SourceManager = Injekt.get(),
     private val sourceRepository: SourceRepository = Injekt.get(),
+    private val getExtensionStores: GetExtensionStores = Injekt.get(),
     preferences: BasePreferences = Injekt.get(),
     private val context: Application = Injekt.get(),
 ) : StateViewModel<MissingExtensionsViewModel.State>(State()) {
@@ -64,9 +69,14 @@ class MissingExtensionsViewModel(
     init {
         viewModelScope.launchIO {
             sourceManager.isInitialized.first { it }
-            sourceRepository.getSourcesWithFavoriteCount()
-                .map { all -> all.map { it.first }.filter { it.isStub }.map { it.id }.toSet() }
-                .distinctUntilChanged()
+            combine(
+                sourceRepository.getSourcesWithFavoriteCount()
+                    .map { all -> all.map { it.first }.filter { it.isStub }.map { it.id }.toSet() }
+                    .distinctUntilChanged(),
+                // After a login they come later than the books.
+                getExtensionStores.subscribe().distinctUntilChanged(),
+            ) { sources, _ -> sources }
+                .debounce(2.seconds)
                 .collectLatest(::look)
         }
     }
@@ -75,7 +85,7 @@ class MissingExtensionsViewModel(
         if (state.value.done != null || state.value.failed.isNotEmpty()) return
         val new = sources.filter { it.toString() !in asked.get() }.toSet()
         // Without a network it would only complain at every start.
-        if (new.isNotEmpty() && context.isOnline()) extensionManager.findAvailableExtensions()
+        if (new.isNotEmpty() && context.isOnline()) extensionManager.findAvailableExtensions(forceRefresh = true)
         mutableState.value = State(extensionsFor(new, extensionManager.availableExtensionsFlow.value))
     }
 
