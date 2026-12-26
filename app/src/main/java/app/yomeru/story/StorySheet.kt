@@ -3,6 +3,7 @@ package app.yomeru.story
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -36,6 +37,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import eu.kanade.presentation.components.AdaptiveSheet
+import eu.kanade.presentation.components.imeAwareDialogProperties
 import kotlinx.coroutines.CancellationException
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.i18n.MR
@@ -49,10 +51,11 @@ fun StorySheet(question: StoryQuestion, onDismiss: () -> Unit) {
     val questions = remember { listOf(question).filter { it.ask != "" }.toMutableStateList() }
     val answers = remember { mutableStateListOf<Pair<String, String>>() }
 
-    AdaptiveSheet(onDismissRequest = onDismiss) {
+    AdaptiveSheet(onDismissRequest = onDismiss, properties = imeAwareDialogProperties) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(MaterialTheme.padding.large),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
