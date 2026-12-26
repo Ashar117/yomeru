@@ -15,6 +15,7 @@ import mihon.core.archive.EpubReader
 import mihon.core.archive.epubReader
 import org.jsoup.nodes.Element
 import tachiyomi.source.local.metadata.fillMetadata
+import tachiyomi.source.local.metadata.series
 import java.io.File
 import java.io.IOException
 
@@ -211,19 +212,14 @@ class ParseEpubPreview {
             val packageDoc = epubReader.getPackageDocument(packageHref)
             val metadata = packageDoc.selectFirst("metadata") ?: return CollectionMetadata(null, null)
 
-            val collectionMeta = metadata.selectFirst("meta[property=belongs-to-collection], meta[name=calibre:series]")
+            val collectionMeta = metadata.series() ?: metadata.selectFirst("meta[name=calibre:series]")
+                ?: return CollectionMetadata(null, null)
 
-            val collection = collectionMeta
-                ?.attr("content")
-                ?.takeIf { it.isNotBlank() }
-                ?: collectionMeta
-                    ?.text()
-                    ?.trim()
-                    ?.takeIf { it.isNotBlank() }
+            val collection = collectionMeta.attr("content").takeIf { it.isNotBlank() }
+                ?: collectionMeta.text().trim().takeIf { it.isNotBlank() }
 
-            val refinedPosition = collectionMeta
-                ?.attr("id")
-                ?.takeIf { it.isNotBlank() }
+            val refinedPosition = collectionMeta.id()
+                .takeIf { it.isNotBlank() }
                 ?.let { collectionId ->
                     metadata.selectFirst(
                         "meta[refines='#$collectionId'][property=group-position], " +

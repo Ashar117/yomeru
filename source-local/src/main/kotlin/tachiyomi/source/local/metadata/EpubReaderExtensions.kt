@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.lang.normalizeHtmlDescription
 import mihon.core.archive.EpubReader
+import org.jsoup.nodes.Element
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -42,7 +43,7 @@ fun EpubReader.fillMetadata(manga: SManga, chapter: SChapter) {
         subjects
     }
 
-    val collection = doc.select("meta[property=belongs-to-collection]").firstOrNull()?.text()
+    val collection = doc.series()?.text()
 
     val currentTitle = runCatching { manga.title }.getOrNull()
     if (!collection.isNullOrBlank() && currentTitle.isNullOrBlank()) {
@@ -86,6 +87,15 @@ fun EpubReader.fillMetadata(manga: SManga, chapter: SChapter) {
     }
 
     extractCoverUrl(manga, doc, ref)
+}
+
+/**
+ * The series that a book belongs to. A "set" is none, because that is how lists like "The 100 best novels" are written
+ * down, and books that only share one of those aren't volumes of the same story.
+ */
+fun Element.series(): Element? {
+    val sets = select("meta[property=collection-type]").filter { it.text() == "set" }.map { it.attr("refines") }
+    return select("meta[property=belongs-to-collection]").firstOrNull { "#${it.id()}" !in sets }
 }
 
 /**
