@@ -82,12 +82,17 @@ class MissingExtensionsViewModel(
     }
 
     private suspend fun look(sources: Set<Long>) {
-        if (state.value.done != null || state.value.failed.isNotEmpty()) return
-        val new = sources.filter { it.toString() !in asked.get() }.toSet()
         // Without a network it would only complain at every start.
-        if (new.isNotEmpty() && context.isOnline()) extensionManager.findAvailableExtensions(forceRefresh = true)
-        mutableState.value = State(extensionsFor(new, extensionManager.availableExtensionsFlow.value))
+        if (sources.any(::isNew) && context.isOnline()) extensionManager.findAvailableExtensions(forceRefresh = true)
+        extensionManager.availableExtensionsFlow.collect { available ->
+            mutableState.update {
+                if (it.done != null || it.failed.isNotEmpty()) return@update it
+                State(extensionsFor(sources.filter(::isNew).toSet(), available))
+            }
+        }
     }
+
+    private fun isNew(source: Long) = source.toString() !in asked.get()
 
     fun dismiss() {
         rememberAnswer()
