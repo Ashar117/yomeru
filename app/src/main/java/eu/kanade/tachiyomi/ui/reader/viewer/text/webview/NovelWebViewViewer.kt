@@ -2942,6 +2942,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
 
     private fun startAutoScroll() {
         isAutoScrolling = true
+        webView.keepScreenOn = true
         autoScrollStartAttempt = 0
         issueAutoScrollStart(++autoScrollSession)
     }
@@ -2975,8 +2976,15 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                     // Clamp so a long background gap (or first frame) can't jump the page.
                     if (dt > 0.05) dt = 0.05;
                     s.acc += s.pxPerSec * dt;
-                    var whole = Math.floor(s.acc);
-                    if (whole > 0) { window.scrollBy(0, whole); s.acc -= whole; }
+                    // In pixels of the screen, because one of the page is about three of them. An old WebView
+                    // can't do that and doesn't move until it's a whole one.
+                    var dots = window.devicePixelRatio || 1;
+                    var move = Math.floor(s.acc * dots) / dots;
+                    if (move > 0) {
+                        var from = window.scrollY;
+                        window.scrollBy(0, move);
+                        s.acc = Math.min(s.acc - (window.scrollY - from), 1);
+                    }
                     s.raf = requestAnimationFrame(step);
                 }
                 s.raf = requestAnimationFrame(step);
@@ -3003,7 +3011,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                     if (autoScrollStartAttempt < AUTO_SCROLL_MAX_START_ATTEMPTS) {
                         issueAutoScrollStart(session)
                     } else {
-                        isAutoScrolling = false
+                        stopAutoScroll()
                         logcat(LogPriority.WARN) { "NovelWebViewViewer: autoscroll failed to start, giving up" }
                     }
                 }
@@ -3013,6 +3021,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
 
     fun stopAutoScroll() {
         isAutoScrolling = false
+        webView.keepScreenOn = false
         ++autoScrollSession
         evaluateJavascriptSafe(
             """

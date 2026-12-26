@@ -34,6 +34,7 @@ import eu.kanade.tachiyomi.ui.reader.quote.Quote
 import eu.kanade.tachiyomi.ui.reader.quote.findHighlights
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
+import eu.kanade.tachiyomi.ui.reader.viewer.autoScroll
 import eu.kanade.tachiyomi.ui.reader.viewer.text.NovelConfig
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.ChapterQueue
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.ContentConfig
@@ -58,7 +59,6 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -84,7 +84,6 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
     private val fontManager: FontManager by injectLazy()
     private val libraryPreferences: tachiyomi.domain.library.service.LibraryPreferences by injectLazy()
     private val contentPipeline = ContentPipeline(preferences)
-    private var isAutoScrolling = false
     private var autoScrollJob: Job? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -1978,42 +1977,27 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
     }
 
     fun startAutoScroll() {
-        // Pref is half-steps (speed x2); level is 1.0..10.0 in 0.5 increments.
-        val level = preferences.novelAutoScrollLevel()
-        isAutoScrolling = true
-
         autoScrollJob?.cancel()
+        scrollView.keepScreenOn = true
         autoScrollJob = scope.launch {
-            // Accumulate the fractional per-tick amount so half-step speeds (and levels below 1px per
-            // tick) still scroll smoothly instead of truncating to 0. Instant per-tick scroll matches
-            // the WebView path; smoothScrollBy re-arms a ~250ms animation every 50ms and juddered.
-            var acc = 0f
-            while (isActive && isAutoScrolling) {
-                acc += level
-                val step = acc.toInt()
-                if (step > 0) {
-                    scrollView.scrollBy(0, step)
-                    acc -= step
-                }
-                delay(50L)
-            }
+            autoScroll({ preferences.novelAutoScrollLevel() * 20 }) { scrollView.scrollBy(0, it) }
         }
     }
 
     fun stopAutoScroll() {
-        isAutoScrolling = false
         autoScrollJob?.cancel()
+        scrollView.keepScreenOn = false
     }
 
     fun toggleAutoScroll() {
-        if (isAutoScrolling) {
+        if (isAutoScrollActive()) {
             stopAutoScroll()
         } else {
             startAutoScroll()
         }
     }
 
-    fun isAutoScrollActive(): Boolean = isAutoScrolling
+    fun isAutoScrollActive(): Boolean = autoScrollJob?.isActive == true
 
     fun scrollToTop() {
         scrollView.scrollTo(0, 0)

@@ -19,9 +19,9 @@ import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.NavigationRegion
+import eu.kanade.tachiyomi.ui.reader.viewer.autoScroll
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import tachiyomi.core.common.util.system.logcat
@@ -295,18 +295,11 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
         stopAutoScroll()
         recycler.keepScreenOn = true
         autoScroll = scope.launch {
-            var rest = 0f
-            var last = awaitFrame()
-            while (true) {
-                val now = awaitFrame()
-                if (recycler.scrollState == RecyclerView.SCROLL_STATE_IDLE) {
-                    val dpPerSecond = preferences.novelAutoScrollLevel() * 30
-                    rest += dpPerSecond * activity.resources.displayMetrics.density * (now - last) / 1_000_000_000
-                    recycler.scrollBy(0, rest.toInt())
-                    rest -= rest.toInt()
-                }
-                last = now
-            }
+            autoScroll({
+                val isHeld = recycler.scrollState != RecyclerView.SCROLL_STATE_IDLE
+                val dpPerSecond = if (isHeld) 0f else preferences.novelAutoScrollLevel() * 30
+                dpPerSecond * activity.resources.displayMetrics.density
+            }) { recycler.scrollBy(0, it) }
         }
     }
 
