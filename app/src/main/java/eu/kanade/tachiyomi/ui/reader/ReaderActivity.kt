@@ -721,6 +721,14 @@ class ReaderActivity : BaseActivity() {
         readingModeToast?.cancel()
     }
 
+    /** A tap on a new chapter's notification can come while another one is open. The voice's only brings that back. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.flags and Intent.FLAG_ACTIVITY_SINGLE_TOP != 0) return
+        finish()
+        startActivity(intent)
+    }
+
     override fun onPause() {
         // Nothing that nobody sees should count as read.
         when (val viewer = viewModel.state.value.viewer) {
