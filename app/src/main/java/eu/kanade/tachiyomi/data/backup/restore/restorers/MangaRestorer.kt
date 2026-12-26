@@ -11,6 +11,8 @@ import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupTracking
 import eu.kanade.tachiyomi.data.backup.models.readingTimeFromHistory
 import eu.kanade.tachiyomi.ui.reader.quote.QuoteManager
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import tachiyomi.data.AlternativeTitlesColumnAdapter
@@ -23,6 +25,9 @@ import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.interactor.FetchInterval
 import tachiyomi.domain.manga.interactor.GetMangaByUrlAndSourceId
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.source.model.JS_SOURCE_MARKER
+import tachiyomi.domain.source.model.StubSource
+import tachiyomi.domain.source.repository.StubSourceRepository
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.InsertTrack
@@ -34,6 +39,7 @@ import uy.kohesive.injekt.api.get
 import java.util.Date
 import kotlin.math.max
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 
 class MangaRestorer(
     private val database: Database = Injekt.get(),
@@ -44,6 +50,7 @@ class MangaRestorer(
     private val getTracks: GetTracks = Injekt.get(),
     private val insertTrack: InsertTrack = Injekt.get(),
     private val sourceManager: SourceManager = Injekt.get(),
+    private val stubSourceRepository: StubSourceRepository = Injekt.get(),
     private val quoteManager: QuoteManager = QuoteManager(Injekt.get<Application>()),
     fetchInterval: FetchInterval = Injekt.get(),
 ) {
@@ -109,12 +116,32 @@ class MangaRestorer(
         return restoredManga.id
     }
 
-    private fun restoreQuotes(manga: Manga, backupManga: BackupManga, isMerged: Boolean) {
+    private suspend fun restoreQuotes(manga: Manga, backupManga: BackupManga, isMerged: Boolean) {
         if (backupManga.quotes.isEmpty() && !isMerged) return
-        val sourceName = sourceManager.get(manga.source)?.toString() ?: backupManga.quotesSource.ifEmpty { return }
+        rememberSource(manga.source, backupManga.quotesSource)
+        val sourceName = sourceManager.getOrStub(manga.source).toString()
         val existing = quoteManager.getQuotes(sourceName, manga.title)
         val quotes = if (isMerged) backupManga.quotes else (existing + backupManga.quotes).distinctBy { it.id }
         if (quotes != existing) quoteManager.saveQuotes(sourceName, manga.title, quotes)
+    }
+
+    /**
+     * A phone without the extension knows only the number of a source, while the highlights are under its name. The next
+     * backup wouldn't find them there, and the sync would take them for deleted on every phone.
+     */
+    private suspend fun rememberSource(id: Long, fullName: String) {
+        if ((sourceManager.getOrStub(id) as? StubSource)?.isInvalid != true) return
+        val name = fullName.removeSuffix(JS_SOURCE_MARKER)
+        val lang = name.substringAfterLast(" (", "").removeSuffix(")").ifEmpty { return }
+        stubSourceRepository.upsertStubSource(
+            id = id,
+            lang = lang.lowercase(),
+            name = name.substringBeforeLast(" ("),
+            isNovel = true,
+            isJs = name != fullName,
+        )
+        // The source manager hears about it a moment later.
+        withTimeoutOrNull(5.seconds) { while (sourceManager.getOrStub(id).toString() != fullName) delay(20) }
     }
 
     /**
@@ -253,7 +280,7 @@ class MangaRestorer(
             .partition { it.id > 0 }
 
         insertNewChapters(newChapters)
-        updateExistingChapters(existingChapters)
+        updateExistingChapters(existingChapters, isMerged)
     }
 
     private fun Chapter.forComparison() =
@@ -281,7 +308,7 @@ class MangaRestorer(
         }
     }
 
-    private suspend fun updateExistingChapters(chapters: List<Chapter>) {
+    private suspend fun updateExistingChapters(chapters: List<Chapter>, isMerged: Boolean) {
         database.transaction {
             chapters.forEach { chapter ->
                 database.chaptersQueries.update(
@@ -293,7 +320,7 @@ class MangaRestorer(
                     bookmark = chapter.bookmark,
                     lastPageRead = chapter.lastPageRead,
                     chapterNumber = null,
-                    sourceOrder = null,
+                    sourceOrder = chapter.sourceOrder.takeIf { isMerged },
                     dateFetch = null,
                     dateUpload = null,
                     chapterId = chapter.id,

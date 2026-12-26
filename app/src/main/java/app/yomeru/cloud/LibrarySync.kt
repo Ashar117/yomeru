@@ -3,6 +3,7 @@ package app.yomeru.cloud
 import com.hippo.unifile.UniFile
 import java.io.File
 import java.io.IOException
+import java.util.Locale
 import kotlin.random.Random
 
 /** What [LibrarySync] needs from the library on this phone. */
@@ -116,7 +117,9 @@ class LibrarySync(
         val number = (parents.maxOfOrNull { it.number } ?: 0) + 1
         // Nobody would read a name with more digits, but the clean-up below would take the real files along.
         if (number > MAX_NUMBER) throw IOException("Please delete ${newest?.name} in the folder Yomeru/library")
+        // Not with the digits of Arabic or Persian, which no phone would read.
         val name = "%06d %s %08x %s.tachibk".format(
+            Locale.ROOT,
             number,
             device,
             Random.nextInt(),

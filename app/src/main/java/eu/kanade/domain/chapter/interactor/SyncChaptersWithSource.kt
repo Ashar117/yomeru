@@ -1,5 +1,7 @@
 package eu.kanade.domain.chapter.interactor
 
+import android.app.Application
+import app.yomeru.cloud.CloudAccount
 import eu.kanade.domain.chapter.model.copyFromSChapter
 import eu.kanade.domain.chapter.model.toSChapter
 import eu.kanade.domain.manga.interactor.GetExcludedScanlators
@@ -10,6 +12,7 @@ import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.ui.reader.quote.quoteManager
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -25,7 +28,10 @@ import tachiyomi.domain.chapter.service.ChapterRecognition
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.translation.repository.TranslatedChapterRepository
+import tachiyomi.source.local.LocalNovelSource
 import tachiyomi.source.local.isLocal
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import java.lang.Long.max
 import java.util.TreeSet
 import kotlin.time.Clock
@@ -58,7 +64,9 @@ class SyncChaptersWithSource(
         manualFetch: Boolean = false,
         fetchWindow: Pair<Long, Long> = Pair(0, 0),
     ): List<Chapter> {
-        if (rawSourceChapters.isEmpty() && !source.isLocal()) {
+        val dbChapters = getChaptersByMangaId.await(manga.id)
+        // An imported entry without files is most likely waiting for them, and its chapters know what was read.
+        if (rawSourceChapters.isEmpty() && (!source.isLocal() || dbChapters.isNotEmpty())) {
             throw NoChaptersException()
         }
 
@@ -82,15 +90,16 @@ class SyncChaptersWithSource(
                     .copy(mangaId = manga.id, sourceOrder = i.toLong())
             }
 
-        val dbChapters = getChaptersByMangaId.await(manga.id)
-
         val newChapters = mutableListOf<Chapter>()
         val updatedChapters = mutableListOf<Chapter>()
         val removedChapters = dbChapters.filterNot { dbChapter ->
             sourceChapters.any { sourceChapter ->
                 dbChapter.url == sourceChapter.url
             }
-        }
+        }.takeUnless {
+            (source.isLocal() || source.id == LocalNovelSource.ID) && Injekt.get<CloudAccount>().isIncomplete
+        }.orEmpty()
+        val renamedChapters = mutableMapOf<String, String>()
 
         // Used to not set upload date of older chapters
         // to a higher value than newer chapters
@@ -137,6 +146,7 @@ class SyncChaptersWithSource(
                         downloadManager.renameChapter(source, manga, dbChapter, chapter)
                     }
                     if (dbChapter.name != chapter.name) {
+                        renamedChapters[dbChapter.name] = chapter.name
                         translatedChapterRepository.renameChapter(
                             source.toString(),
                             manga.title,
@@ -160,6 +170,10 @@ class SyncChaptersWithSource(
                     updatedChapters.add(toChangeChapter)
                 }
             }
+        }
+
+        if (renamedChapters.isNotEmpty()) {
+            Injekt.get<Application>().quoteManager.renameChapters(source.toString(), manga.title, renamedChapters)
         }
 
         // Return if there's nothing to add, delete, or update to avoid unnecessary db transactions.

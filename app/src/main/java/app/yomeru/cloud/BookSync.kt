@@ -3,6 +3,8 @@ package app.yomeru.cloud
 import com.hippo.unifile.UniFile
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import logcat.LogPriority
+import tachiyomi.core.common.util.system.logcat
 import java.io.File
 
 /**
@@ -67,11 +69,14 @@ class BookSync(
                         storage.upload(path, file, there[path])
                         uploaded[path] = stamp
                     }
-                    Step.DOWNLOAD -> {
+                    Step.DOWNLOAD -> try {
                         val file = there.getValue(path)
                         val copy = folders.save(path, file.size) { storage.downloadTo(it, file) }
                         known[path] = Known(copy.stamp(), file.stamp())
                         onDownloaded(path, copy)
+                    } catch (e: NoFileException) {
+                        // One bad name must not hold up all the other files.
+                        logcat(LogPriority.WARN, e) { "This phone can't take $path" }
                     }
                 }
             }

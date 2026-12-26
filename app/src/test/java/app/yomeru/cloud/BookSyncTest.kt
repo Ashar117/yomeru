@@ -126,6 +126,18 @@ class BookSyncTest {
     }
 
     @Test
+    fun `a file with the name of a book deletes neither the book nor holds up the rest`() {
+        val a = Phone("a").apply {
+            write("Book", "a file")
+            write("Other/1.html", "other")
+        }
+        val b = Phone("b").apply { write("Book/1.html", "book") }
+        a.sync()
+        b.sync()
+        assertEquals(mapOf("Book/1.html" to "book", "Other/1.html" to "other"), b.files())
+    }
+
+    @Test
     fun `an emptied cloud gets all books again`() {
         val a = Phone("a").apply { write("Book/1.html", "1") }
         a.sync()

@@ -44,16 +44,26 @@ class ImportFolder(private val context: Context) : DefaultLifecycleObserver {
     }
 
     private fun importNew() {
+        if (EpubImportJob.progress.value != null) return
         val folder = Injekt.get<StorageManager>().getImportDirectory() ?: return
         val books = booksIn(mapOf("import" to folder).files())
         val new = tries.next(books.keys)
         if (new.isEmpty()) return
         val names = new.associateBy { books.getValue(it).file.uri }
-        val parsed = ParseEpubPreview().parseSelected(context, names.keys.toList())
-        tries.done((names - parsed.files.map { it.uri }.toSet()).values)
-        EpubImportJob.start(context, novelsOf(parsed.files), errors = parsed.errors) { novel ->
-            tries.done(novel.files.mapNotNull { names[it.uri] })
+        val parsed = names.map { (uri, name) ->
+            tries.begin(listOf(name))
+            ParseEpubPreview().parseSelected(context, listOf(uri)).also {
+                if (it.files.isEmpty()) tries.done(listOf(name)) else tries.survived(name)
+            }
         }
+        fun namesOf(novel: EpubImportJob.Novel) = novel.files.mapNotNull { names[it.uri] }
+        EpubImportJob.start(
+            context,
+            novelsOf(parsed.flatMap { it.files }),
+            errors = parsed.flatMap { it.errors },
+            onStart = { tries.begin(namesOf(it)) },
+            onDone = { tries.done(namesOf(it)) },
+        )
     }
 }
 
@@ -65,17 +75,20 @@ internal class Tries(store: PreferenceStore) {
 
     private val known = store.getStringSet(Preference.appStateKey("import_folder_known"), emptySet())
     private val tried = store.getStringSet(Preference.appStateKey("import_folder_tried"), emptySet())
-    private var running = emptySet<String>()
 
-    /** Which of [books], and these are all that are there, need an import now. */
+    /** Which of [books], and these are all that are there, need an import. */
     fun next(books: Set<String>): Set<String> {
-        val new = books - known.get() - running
-        if (new.isEmpty()) return new
-        known.set((known.get() intersect books) + (new intersect tried.get()))
-        tried.set((tried.get() intersect books) + new)
-        running += new
-        return new
+        listOf(known, tried).forEach { it.set(it.get() intersect books) }
+        return books - known.get()
     }
+
+    /** The app opens them now. If it doesn't get to the end twice, that was it. */
+    fun begin(books: Collection<String>) {
+        known.set(known.get() + (books intersect tried.get()))
+        tried.set(tried.get() + books)
+    }
+
+    fun survived(book: String) = tried.set(tried.get() - book)
 
     fun done(books: Collection<String>) = known.set(known.get() + books)
 }

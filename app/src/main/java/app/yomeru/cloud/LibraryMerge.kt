@@ -129,8 +129,12 @@ private fun mergeChapter(base: BackupChapter?, here: BackupChapter?, theirs: Bac
         progress.distinct().size == 3 -> maxOf(here.lastPageRead, theirs.lastPageRead)
         else -> pick(progress[0], progress[1], progress[2])
     }
-    if (read == here.read && bookmark == here.bookmark && lastPageRead == here.lastPageRead) return null
+    // A new chapter moves all the others. With their old places the list would get mixed up.
+    val place = if (base == null) here.sourceOrder else pick(base.sourceOrder, here.sourceOrder, theirs.sourceOrder)
+    val isSame = read == here.read && bookmark == here.bookmark && lastPageRead == here.lastPageRead
+    if (isSame && place == here.sourceOrder) return null
     return here.apply {
+        sourceOrder = place
         this.read = read
         this.bookmark = bookmark
         this.lastPageRead = lastPageRead

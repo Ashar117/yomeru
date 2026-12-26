@@ -31,15 +31,22 @@ class ImportFolderTest {
     }
 
     @Test
-    fun `a book that Android cut off gets a second try and no third one`() {
+    fun `a book that crashes the app gets a second try and no third one, and the rest still comes`() {
         val store = InMemoryPreferenceStore()
-        val folder = setOf("done", "cut off")
+        val folder = setOf("done", "crashes", "waits")
+        repeat(2) {
+            val app = Tries(store)
+            assertEquals(setOf("crashes", "waits"), app.next(folder) - "done")
+            app.begin(listOf("done"))
+            app.done(listOf("done"))
+            app.begin(listOf("crashes"))
+        }
         val app = Tries(store)
-        assertEquals(folder, app.next(folder))
-        app.done(listOf("done"))
-        assertEquals(setOf("new"), app.next(folder + "new"), "the other one is still being imported")
-        app.done(listOf("new"))
-        assertEquals(setOf("cut off"), Tries(store).next(folder + "new"))
-        assertEquals(emptySet<String>(), Tries(store).next(folder + "new"))
+        assertEquals(setOf("waits"), app.next(folder))
+        // Looking into it is no try, if the app survives that.
+        app.begin(listOf("waits"))
+        app.survived("waits")
+        app.begin(listOf("waits"))
+        assertEquals(setOf("waits"), Tries(store).next(folder))
     }
 }

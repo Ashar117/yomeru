@@ -11,6 +11,7 @@ import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
+import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -33,7 +34,7 @@ class ComputerSetup(
     @Synchronized
     fun open() {
         wrongGuesses = 0
-        code.value = "%06d".format(SecureRandom().nextInt(1_000_000))
+        code.value = "%06d".format(Locale.ROOT, SecureRandom().nextInt(1_000_000))
     }
 
     @Synchronized

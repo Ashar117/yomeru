@@ -45,6 +45,22 @@ class LibraryMergeTest {
         book { readingTime = times.map { (day, time) -> BackupReadingTime(day, time) } }
 
     @Test
+    fun `a new chapter moves the others on the second phone too`() {
+        fun list(vararg urls: String) = book {
+            chapters = urls.mapIndexed { place, url -> chapter(url).apply { sourceOrder = place.toLong() } }
+        }
+        fun places(base: BackupManga?, here: BackupManga, theirs: BackupManga) =
+            mergeEntry(base, here, theirs)!!.chapters.associate { it.url to it.sourceOrder }
+
+        assertEquals(
+            mapOf("3" to 0L, "2" to 1L, "1" to 2L),
+            places(list("2", "1"), list("2", "1"), list("3", "2", "1")),
+        )
+        // This phone has looked for new chapters itself since and knows better.
+        assertEquals(emptyMap<String, Long>(), places(list("1"), list("3", "2", "1"), list("2", "1")))
+    }
+
+    @Test
     fun `highlights are part of a backup`() {
         val book = book {
             quotes = listOf(Quote("id", "Chapter 1", "Text", 12, 3, 45), quote("without place"))

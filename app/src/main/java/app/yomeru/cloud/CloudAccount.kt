@@ -60,6 +60,9 @@ class CloudAccount(private val context: Application, store: PreferenceStore) {
     /** What the sync does right now, or null if there is none. */
     val progress: StateFlow<String?> = _progress.asStateFlow()
 
+    /** Whether files of the library may still be missing on this phone. */
+    val isIncomplete get() = progress.value != null || preferences.waiting.get() > 0
+
     private val dir = File(context.filesDir, "cloud")
 
     /** Only one thing at a time may bring a library in from elsewhere. */

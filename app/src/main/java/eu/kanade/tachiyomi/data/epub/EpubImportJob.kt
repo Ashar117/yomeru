@@ -9,6 +9,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkerParameters
 import eu.kanade.domain.manga.interactor.ImportEpub
 import eu.kanade.domain.manga.interactor.ParseEpubPreview
@@ -48,6 +49,7 @@ class EpubImportJob(private val context: Context, workerParams: WorkerParameters
         val addToLibrary: Boolean,
         val categoryId: Long?,
         val errors: List<String>,
+        val onStart: (Novel) -> Unit,
         val onDone: (Novel) -> Unit,
     )
 
@@ -100,7 +102,10 @@ class EpubImportJob(private val context: Context, workerParams: WorkerParameters
             results.emit(result)
             Result.success()
         } catch (e: CancellationException) {
-            current?.run { novels.forEach(onDone) }
+            // Android also stops an import that goes on in the background for long, and the rest needs another try.
+            val isFromUser = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                stopReason == WorkInfo.STOP_REASON_CANCELLED_BY_APP
+            if (isFromUser) current?.run { novels.forEach(onDone) }
             throw e
         } finally {
             progress.value = null
@@ -111,6 +116,7 @@ class EpubImportJob(private val context: Context, workerParams: WorkerParameters
     private suspend fun import(request: Request): ImportEpub.Result {
         val errors = request.errors.toMutableList()
         val done = request.novels.mapNotNull { novel ->
+            request.onStart(novel)
             val files = if (novel.files.all { it.fileName.endsWith(".html") || it.fileName.endsWith(".txt") }) {
                 // Web pages are often chapters, and as files of their own each would count as a volume.
                 listOfNotNull(convert(novel.files, novel.title, errors))
@@ -230,8 +236,8 @@ class EpubImportJob(private val context: Context, workerParams: WorkerParameters
         val results = MutableSharedFlow<ImportEpub.Result>()
 
         /**
-         * [errors] are what went wrong before, and show up in the result. [onDone] is called for each novel that doesn't
-         * need another try, so not when Android closes the app before.
+         * [errors] are what went wrong before, and show up in the result. [onStart] is called before a novel is opened,
+         * and [onDone] for each one that doesn't need another try, so not when Android closes the app before.
          */
         fun start(
             context: Context,
@@ -239,10 +245,11 @@ class EpubImportJob(private val context: Context, workerParams: WorkerParameters
             addToLibrary: Boolean = true,
             categoryId: Long? = null,
             errors: List<String> = emptyList(),
+            onStart: (Novel) -> Unit = {},
             onDone: (Novel) -> Unit = {},
         ) {
             val work = OneTimeWorkRequestBuilder<EpubImportJob>().addTag(TAG).build()
-            requests[work.id] = Request(novels, addToLibrary, categoryId, errors, onDone)
+            requests[work.id] = Request(novels, addToLibrary, categoryId, errors, onStart, onDone)
             progress.compareAndSet(null, Progress(novels.firstOrNull()?.title.orEmpty(), "Starting"))
             context.workManager.enqueueUniqueWork(TAG, ExistingWorkPolicy.APPEND_OR_REPLACE, work)
         }

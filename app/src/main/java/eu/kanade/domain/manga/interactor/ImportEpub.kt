@@ -5,6 +5,7 @@ import android.net.Uri
 import com.hippo.unifile.UniFile
 import eu.kanade.domain.chapter.interactor.SyncChaptersWithSource
 import eu.kanade.domain.manga.model.toSManga
+import eu.kanade.tachiyomi.util.storage.DiskUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
@@ -284,8 +285,8 @@ class ImportEpub(
     private suspend fun folderNameFor(localNovelsDir: UniFile, baseName: String): String {
         val safeBase = sanitizeFileName(baseName).ifBlank { "Imported EPUB" }
         val suffix = "-" + UUID.randomUUID().toString().substring(0, 8)
-        val maxBaseLength = (200 - suffix.length).coerceAtLeast(1)
-        val trimmedBase = safeBase.take(maxBaseLength).trimEnd(' ', '.', '_')
+        // Android counts bytes, and a Japanese letter has three of them.
+        val trimmedBase = DiskUtil.truncateToLength(safeBase, 200 - suffix.length).trimEnd(' ', '.', '_')
         val inLibrary = mangaRepository.getFavoriteSourceAndUrl()
             .mapNotNull { (source, url) -> url.takeIf { source == LOCAL_NOVEL_SOURCE_ID } }
         return lostFolder(trimmedBase, inLibrary) { localNovelsDir.findFile(it) != null } ?: "$trimmedBase$suffix"

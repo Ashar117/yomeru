@@ -85,6 +85,8 @@ suspend fun Folders.save(path: String, size: Long? = null, write: suspend (Outpu
     val folder = parts.subList(1, parts.lastIndex).fold(getValue(parts.first())) { parent, name ->
         parent.findFile(name)?.takeIf { it.isDirectory } ?: parent.createDirectory(name).orFail(name)
     }
+    // Putting the file there would delete a whole book, and the sync would do the same on all other phones.
+    if (folder.findFile(parts.last())?.isDirectory == true) throw NoFileException("There is a folder at $path")
     // Under its real name only once it is complete, because half a book would never be downloaded again.
     val temporary = parts.last() + PART
     folder.findFile(temporary)?.delete()

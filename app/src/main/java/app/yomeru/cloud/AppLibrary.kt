@@ -53,6 +53,7 @@ class AppLibrary(private val context: Context) : Library {
 
     private class Contents {
         val hashes = linkedMapOf<Key, Long>()
+        val sizes = mutableMapOf<Key, Int>()
         val categories = mutableListOf<BackupCategory>()
         val stores = mutableListOf<BackupExtensionStore>()
     }
@@ -96,10 +97,18 @@ class AppLibrary(private val context: Context) : Library {
             }
         }
 
-        val changed =
-            new.hashes.filter { (key, hash) -> old.hashes[key] != hash }.keys + (old.hashes.keys - new.hashes.keys)
+        // An entry only has the numbers of its categories. If one of them means something else now, all can be different.
+        fun Contents.numbers() = categories.map { it.order to it.key }.toSet()
+        val isRenumbered = (old.numbers() - new.numbers()).isNotEmpty()
+        val changed = new.hashes.filter { (key, hash) -> isRenumbered || old.hashes[key] != hash }.keys +
+            (old.hashes.keys - new.hashes.keys)
         val mangaRestorer = MangaRestorer()
-        changed.chunked(MAX_IN_MEMORY).forEach { chunk ->
+        // By size, because one entry can have more chapters than a hundred others.
+        var size = 0
+        changed.groupBy { key ->
+            size += maxOf(old.sizes[key] ?: 0, new.sizes[key] ?: 0)
+            size / MAX_IN_MEMORY
+        }.values.forEach { chunk ->
             val keys = chunk.toSet()
             val entries = keys.mapNotNull { getMangaByUrlAndSourceId.await(it.url, it.source) }
             val here = MangaBackupCreator()(entries, BackupOptions())
@@ -165,7 +174,10 @@ class AppLibrary(private val context: Context) : Library {
     private suspend fun scan(file: File) = Contents().apply {
         read(file) { number, data ->
             when (number) {
-                ENTRY -> hashes[key(data)] = hash(data)
+                ENTRY -> key(data).let {
+                    hashes[it] = hash(data)
+                    sizes[it] = data.size
+                }
                 CATEGORY -> categories += parser.decodeFromByteArray(BackupCategory.serializer(), data)
                 STORE -> stores += parser.decodeFromByteArray(BackupExtensionStore.serializer(), data)
             }
@@ -201,6 +213,7 @@ class AppLibrary(private val context: Context) : Library {
         const val CATEGORY = 2
         const val STORE = 106
 
-        const val MAX_IN_MEMORY = 500
+        /** In bytes of the file. In memory they need about ten times as much. */
+        const val MAX_IN_MEMORY = 4_000_000
     }
 }

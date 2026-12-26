@@ -281,6 +281,14 @@ class QuoteManager(private val context: Context) {
             }
         }
 
+    /** Highlights find their chapter by its name, so they have to follow when the website changes it. */
+    fun renameChapters(sourceName: String, novelTitle: String, names: Map<String, String>) =
+        withNovelLock(sourceName, novelTitle) {
+            val quotes = loadQuotes(sourceName, novelTitle)
+            val renamed = quotes.map { it.copy(chapterName = names[it.chapterName] ?: it.chapterName) }
+            if (renamed != quotes) saveQuotes(sourceName, novelTitle, renamed)
+        }
+
     /**
      * Move a novel's quotes to a different source and/or title (e.g. on migration).
      * Denies the move if a quotes file already exists at the destination.
