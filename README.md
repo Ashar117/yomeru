@@ -1,8 +1,8 @@
 <p align="center"><img src=".github/banner.jpg" alt="Yomeru: light novels, manga, and the PDF you gave up on. One app that reads them all."></p>
 
-<p align="center"><a href="https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.2.0.apk"><img src=".github/download.png" width="270" alt="Download Yomeru 1.2.0 for Android"></a></p>
+<p align="center"><a href="https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.2.1.apk"><img src=".github/download.png" width="270" alt="Download Yomeru 1.2.1 for Android"></a></p>
 
-<p align="center">Free and open source. No ads, no tracking, no account needed.<br>Android 8.0 or later, 72 MB.</p>
+<p align="center">Free and open source. No ads, no tracking, no account needed.<br>Android 8.0 or later, 43 MB.</p>
 
 **Yomeru** (読める, "can read") is an Android app for people who read everything: web novels, manga, manhwa, and the 900 page PDF somebody sent them. It turns your files into real e-books, reads online through the extensions you know from Mihon, Tachiyomi and LNReader, and keeps all of it in one library.
 
@@ -200,11 +200,12 @@ No ads, no tracking, no server of ours. [Privacy](PRIVACY.md) says what leaves y
 
 Every version stays here, as an app to install and as the code it was built from.
 
-- **1.2.0**, 25 December 2026: an AI tells you the story so far or who somebody is, if you want it to, Kindle files without copy protection become books, a folder that imports by itself, and a tap at the edge turns the page. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.2.0.apk), [code](https://github.com/Ashar117/yomeru/tree/6ff6632e80b7ffb5dec83ed35a829d55f1e603d9)
+- **1.2.1**, 26 December 2026: signing in to Koofr says exactly what to do and no longer locks you out, and the download is 43 instead of 72 MB. If Android ever blocks an update, the GitHub page says what to do. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.2.1.apk), [code](https://github.com/Ashar117/yomeru/tree/aae4747d7597c1c042ab43ebc48c7a3bf096e3d5)
 
 <details>
 <summary><b>All older versions</b></summary>
 
+- **1.2.0**, 25 December 2026: an AI tells you the story so far or who somebody is, if you want it to, Kindle files without copy protection become books, a folder that imports by itself, and a tap at the edge turns the page. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.2.0.apk), [code](https://github.com/Ashar117/yomeru/tree/6ff6632e80b7ffb5dec83ed35a829d55f1e603d9)
 - **1.1.3**, 25 December 2026: move to a new phone with a code, a backup in your own Google account, an account that is easy to create, a message about new versions that lets you choose, an AI is connected with a code and a double-click, reading time by day, week and book, fewer settings, extension stores in one step, and more security fixes. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.3.apk), [code](https://github.com/Ashar117/yomeru/tree/24cf9324db46d4557853d66d8b6c388ea9ff84d6)
 - **1.1.2**, 25 December 2026: the first start is one simple page, PDF chapters in the right order, HTML and text files become books, nine more fonts with OpenDyslexic among them, a message when a new version is out, a help page, and many security fixes. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.2.apk), [code](https://github.com/Ashar117/yomeru/tree/d0bd79ae98acabe2b3b202821688b8dc97466530)
 - **1.1.1**, 25 December 2026: a new logo, an open book in front of a golden moon. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.1.apk), [code](https://github.com/Ashar117/yomeru/tree/872cc2b2b94f2ef5bfff9fae6b022745bf102f67)
