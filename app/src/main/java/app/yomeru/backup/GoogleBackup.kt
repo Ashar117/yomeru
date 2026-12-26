@@ -56,7 +56,8 @@ class GoogleBackup(private val context: Context) {
     companion object {
         private const val MAX_SIZE = 24_000_000L
 
-        /** When [file] was made. Android puts files back with a time in seconds where milliseconds belong. */
-        fun timeOf(file: File) = file.lastModified().let { if (it < 100_000_000_000) it * 1000 else it }
+        /** When [file] was made. Each time Android puts it back, it writes seconds where milliseconds belong. */
+        fun timeOf(file: File) =
+            generateSequence(file.lastModified()) { it * 1000 }.first { it == 0L || it >= 100_000_000_000 }
     }
 }

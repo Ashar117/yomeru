@@ -72,6 +72,17 @@ Kindle files work as `.mobi`, `.prc`, `.azw` and `.azw3`, as long as they have n
 
 </details>
 
+### If Android blocks it
+
+Android has started to block apps whose developer isn't registered with Google, first in a few countries, and in 2027 everywhere. That includes new versions of apps you already have. Yomeru isn't registered, but you can allow such apps on your phone. You do this only once:
+
+1. In the settings of your phone, open **About phone** and tap **Build number** seven times. On a Samsung phone, it is in there under **Software information**. That turns on the **Developer options**.
+2. Open **System**, **Developer options**, turn on **Allow apps from unverified developers**, and follow what your phone says. On a Samsung phone, the **Developer options** are at the end of the settings. Your phone makes you wait for 24 hours, so that nobody can rush you into it.
+3. After that, choose whether it stays on for seven days or for good. Updates need it too.
+4. Install Yomeru again and tap **Install anyway**.
+
+[Google's page about it](https://support.google.com/android/answer/17588095) has the same steps. If somebody calls you and wants you to do this, hang up: that is what the wait is for.
+
 ### The import folder
 
 Give Yomeru a folder of your own under **More**, **Settings**, **Data and storage**. In it you find a folder with the name `import`. Copy your books there, from a computer for example, and the next time you open Yomeru, they get into your library by themselves.
@@ -105,6 +116,14 @@ Good to know:
 
 Create an account or sign in under **More**, **Backup, account and AI**, or on the first page. From then on your cloud has your library, categories, read marks and reading places, history, highlights, settings, and the books you imported.
 
+The account is with [Koofr](https://koofr.eu), which has 10 GB for free and wants no card:
+
+1. Tap **Create a free account** and make an account at Koofr.
+2. Open [Koofr's password page](https://app.koofr.net/app/admin/preferences/password) and scroll down to **App passwords**. Type `Yomeru`, tap **Generate**, then **Copy**. Koofr makes this password up. The one you log in with doesn't work in apps.
+3. Back in Yomeru, type the e-mail of your Koofr account, paste the password and tap **Login**.
+
+If it says that the cloud is locked, or **error 429** in 1.2.0 and older, there were too many wrong tries. Koofr then lets nobody in for an hour. Wait that long, and try once more with a new app password.
+
 <details>
 <summary><b>How it behaves, and which clouds work</b></summary>
 
@@ -117,31 +136,7 @@ These don't come along: extension apps (install them again, the links of your st
 
 Don't share the folder `Yomeru` of your cloud with anybody. The logins of your trackers are in it.
 
-The account is with [Koofr](https://koofr.eu), which has 10 GB for free and wants no card. **Create a free account** shows you the three steps: make the account, create an [app password](https://app.koofr.net/app/admin/preferences/password), and fill it in together with your e-mail. With **I have an account**, Nextcloud, your own server and every other cloud that speaks WebDAV work too.
-
-</details>
-
-### Google sign-in
-
-Signing in with Google is built in, but hidden, because Google only signs people in to apps that somebody has registered. One person has to do this once, then it works for everybody who installs this app:
-
-<details>
-<summary><b>The four steps</b></summary>
-
-1. Create a project in the [Google Cloud console](https://console.cloud.google.com/projectcreate). The name doesn't matter, and it costs nothing.
-2. Turn on the [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) for it.
-3. Fill in the [Google Auth Platform](https://console.cloud.google.com/auth/overview) form: any name, your e-mail, and **External** as audience. If it asks for a privacy page, use `https://github.com/Ashar117/yomeru/blob/main/PRIVACY.md`. Then press **Publish app** under **Audience**. Without that, everybody has to sign in again every week.
-4. Under [Clients](https://console.cloud.google.com/auth/clients), create a client of the type **Android** with this package name and this SHA-1:
-
-```text
-app.yomeru
-```
-
-```text
-66:4E:0E:94:63:13:93:E8:29:88:08:23:A1:1F:11:49:90:7B:56:B1
-```
-
-Then set `IS_REGISTERED` in [GoogleDrive.kt](app/src/main/java/app/yomeru/cloud/GoogleDrive.kt) to `true` and build a new version, and **Sign in with Google** shows up. It can take some minutes until Google knows about the app. If you build Yomeru yourself, use the SHA-1 of your own key.
+With **I have an account**, Nextcloud, your own server and every other cloud that speaks WebDAV work too.
 
 </details>
 
@@ -213,7 +208,7 @@ Every version stays here, as an app to install and as the code it was built from
 - **1.1.3**, 25 December 2026: move to a new phone with a code, a backup in your own Google account, an account that is easy to create, a message about new versions that lets you choose, an AI is connected with a code and a double-click, reading time by day, week and book, fewer settings, extension stores in one step, and more security fixes. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.3.apk), [code](https://github.com/Ashar117/yomeru/tree/24cf9324db46d4557853d66d8b6c388ea9ff84d6)
 - **1.1.2**, 25 December 2026: the first start is one simple page, PDF chapters in the right order, HTML and text files become books, nine more fonts with OpenDyslexic among them, a message when a new version is out, a help page, and many security fixes. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.2.apk), [code](https://github.com/Ashar117/yomeru/tree/d0bd79ae98acabe2b3b202821688b8dc97466530)
 - **1.1.1**, 25 December 2026: a new logo, an open book in front of a golden moon. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.1.apk), [code](https://github.com/Ashar117/yomeru/tree/872cc2b2b94f2ef5bfff9fae6b022745bf102f67)
-- **1.1.0**, 25 December 2026: sign in with Google or another cloud of yours and get everything back on a new phone, sync between phones, AI access, and a new logo. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.0.apk), [code](https://github.com/Ashar117/yomeru/tree/2944e3850c33c302ff77c02507661ed1face8fca)
+- **1.1.0**, 25 December 2026: sign in to a cloud of yours and get everything back on a new phone, sync between phones, AI access, and a new logo. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.0.apk), [code](https://github.com/Ashar117/yomeru/tree/2944e3850c33c302ff77c02507661ed1face8fca)
 - **1.0.3**, 24 December 2026: highlights, time left in the chapter and the book, a sleep timer for reading aloud, reading aloud goes on when the phone is locked, slide to select in the library and in Updates. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.0.3.apk), [code](https://github.com/Ashar117/yomeru/tree/1393ddd22478d7fd285c32f214b8e5ef04f8c92a)
 - **1.0.2**, 24 December 2026: imports go on in the background, imported books start with chapter 1, jump to a chapter by its number. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.0.2.apk), [code](https://github.com/Ashar117/yomeru/tree/ce8d673a5fc2e6a3ee9988a1cc5e714f9a5224f8)
 - **1.0.1**, 24 December 2026: hold a chapter and slide to select many at once. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.0.1.apk), [code](https://github.com/Ashar117/yomeru/tree/aee084dc75c0b66ca4e358dcae042e1044785481)
@@ -237,8 +232,8 @@ With JDK 17 or later, the Android SDK installed and `ANDROID_HOME` set:
 ./gradlew :app:testDebugUnitTest :app:assembleRelease
 ```
 
-The apps are written to `app/build/outputs/apk/release/`.
-They are signed with the debug key of the computer that built them, unless a `keystore.properties` file names another key.
+The app is written to `app/build/outputs/apk/release/`. It is for phones. An emulator on a computer needs one that was built with `-Pabi=x86_64`.
+It is signed with the debug key of the computer that built it, unless a `keystore.properties` file names another key.
 Android only installs an update that has the same key as the app it replaces.
 
 Most of what Yomeru adds is in `app/src/main/java/app/yomeru`: the import in `pdf`, the accounts in `cloud`, the move to a new phone in `move`, the backups to Google in `backup`, and the AI access in `ai`, with its tools in `LibraryTools` and the relay in [`server`](server). **Story so far** is in `story`, and can be taken out by deleting that folder and the few lines that don't compile any more. To add another kind of account, implement `CloudStorage` and put it into the list in `CloudAccount`.

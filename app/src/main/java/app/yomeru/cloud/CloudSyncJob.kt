@@ -34,6 +34,9 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 
 /** Syncs when the app is opened, when it is left, and when somebody asks for it. */
 class CloudSyncJob(private val context: Context, workerParams: WorkerParameters) :
@@ -77,7 +80,14 @@ class CloudSyncJob(private val context: Context, workerParams: WorkerParameters)
         } catch (e: Throwable) {
             // Whatever is in the cloud, it must not take the app down every time it starts.
             logcat(LogPriority.ERROR, e) { "Sync failed" }
-            val canPass = e is IOException && e !is SignInNeededException
+            // Each opening of the app would be another wrong try, and they lock the account for all phones.
+            val pause = when (e) {
+                is SignInNeededException -> 1.days
+                is TooManyTriesException -> 1.hours
+                else -> Duration.ZERO
+            }
+            account.preferences.pausedUntil.set(System.currentTimeMillis() + pause.inWholeMilliseconds)
+            val canPass = e is IOException && pause == Duration.ZERO
             if (canPass && !isManual && runAttemptCount < MAX_RETRIES) return Result.retry()
             val message = e.message ?: e.toString()
             // Once is enough, because the next syncs will run into the same.
@@ -127,7 +137,11 @@ class CloudSyncJob(private val context: Context, workerParams: WorkerParameters)
             isManual: Boolean = false,
             delaySeconds: Long = 0,
         ) {
-            if (Injekt.get<CloudAccount>().storage == null) return
+            val account = Injekt.get<CloudAccount>()
+            if (account.storage == null) return
+            // No pause is longer than a day, unless the clock was wrong.
+            val pause = account.preferences.pausedUntil.get() - System.currentTimeMillis()
+            if (!isManual && pause in 1..1.days.inWholeMilliseconds) return
             // Files that wait for Wi-Fi must not hold up the library.
             val name = "$TAG $network"
             val states = context.workManager.getWorkInfosForUniqueWork(name).get().map { it.state }

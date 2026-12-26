@@ -145,9 +145,16 @@ class WebDavFiles(
         if (response.isSuccessful || response.code == accept) return response
         response.close()
         throw when (response.code) {
-            401 -> SignInNeededException("The cloud doesn't accept this user name and password")
+            401 -> SignInNeededException(
+                "The cloud doesn't accept this login. Create a new app password there and sign in with that one. " +
+                    "Don't try too often, or it locks you out for an hour.",
+            )
             403 -> IOException("The cloud doesn't let you save files at this address")
             404, 405, 409, 501 -> IOException(NO_FOLDER)
+            429 -> TooManyTriesException(
+                "The cloud is locked for now, because there were too many wrong tries. " +
+                    "Wait an hour, then try once more.",
+            )
             507 -> IOException("Your cloud is full")
             else -> IOException("The cloud answered with error ${response.code} ${response.message}".trim())
         }

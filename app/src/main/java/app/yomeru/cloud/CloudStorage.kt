@@ -25,7 +25,7 @@ interface CloudStorage {
     /** Remembers the choice in the settings, so it must stay the same. */
     val id: String
 
-    /** How the user signs in, like "Sign in with Google". */
+    /** How the user signs in, like "I have an account". */
     val title: StringResource
 
     /** What the user needs for it. */
@@ -56,3 +56,6 @@ interface CloudStorage {
 
 /** The account doesn't let Yomeru in any more. Only the user can change that. */
 class SignInNeededException(message: String) : IOException(message)
+
+/** The cloud doesn't let anybody into this account for a while, not even with the right password. */
+class TooManyTriesException(message: String) : IOException(message)

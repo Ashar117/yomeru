@@ -26,7 +26,7 @@ be783b4b81352e6ace9c7bdbe0a9559cf83b3c9fd24dcd9f1480c5989fb2337d
 - A link in a browser or a message can't add an extension store, an account or a tracker without asking you.
 - An online chapter or a book can't run programs in the reader, unless you turn on **Enable embedded JS**. An imported book can't load anything from the internet, so nobody notices that you read it.
 - The AI access can only be reached with your link, only from your own Wi-Fi or your relay, and only while it is on. It can't delete anything, and you can undo what it changed.
-- Yomeru can see only its own files in your Google Drive.
+- In your Google Drive, Yomeru sees only the one file you picked for it.
 - Moving to a new phone is encrypted, and only the phone that scans the code gets in. The code works once and only while the page with it is open. If your phone has a screen lock, Yomeru asks for it before it shows the code.
 - A full backup file never installs extensions, never signs you in to a cloud and never changes your AI link, because the file could be from somebody else.
 

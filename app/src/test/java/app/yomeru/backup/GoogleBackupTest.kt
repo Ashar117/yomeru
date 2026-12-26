@@ -10,7 +10,8 @@ class GoogleBackupTest {
     @Test
     fun `a file that Android put back is not from 1970`(@TempDir dir: File) {
         val file = File(dir, "library.tachibk").apply { createNewFile() }
-        for (time in listOf(1_798_236_000L, 1_798_236_000_000L)) {
+        // Twice, once, never
+        for (time in listOf(1_798_236L, 1_798_236_000L, 1_798_236_000_000L)) {
             file.setLastModified(time)
             GoogleBackup.timeOf(file) shouldBe 1_798_236_000_000L
         }

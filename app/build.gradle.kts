@@ -32,8 +32,8 @@ android {
     defaultConfig {
         applicationId = "app.yomeru"
 
-        versionCode = 33
-        versionName = "1.2.0"
+        versionCode = 34
+        versionName = "1.2.1"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getLatestCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getLatestCommitSha()}\"")
@@ -89,6 +89,9 @@ android {
 
             isProfileable = true
 
+            // One of these two is in every phone. An emulator on a computer needs -Pabi=x86_64
+            ndk.abiFilters += (findProperty("abi") as String? ?: "armeabi-v7a,arm64-v8a").split(',')
+
             proguardFiles("proguard-android-optimize.txt", "proguard-rules.pro")
 
             buildConfigField("String", "BUILD_TIME", "\"${getBuildTime(useLatestCommitTime = true)}\"")
@@ -138,15 +141,6 @@ android {
 
     sourceSets {
         getByName("benchmark").res.directories.add("src/debug/res")
-    }
-
-    splits {
-        abi {
-            isEnable = true
-            isUniversalApk = true
-            reset()
-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
-        }
     }
 
     packaging {
@@ -336,9 +330,6 @@ dependencies {
 
     // Logging
     implementation(libs.logcat)
-
-    // Sign-in for Google Drive
-    implementation(libs.playServices.auth)
 
     // Shows and scans the code for a new phone, and doesn't need Google for it
     implementation(libs.zxing)

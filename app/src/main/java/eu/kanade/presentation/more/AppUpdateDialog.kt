@@ -12,10 +12,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
 import eu.kanade.tachiyomi.data.updater.AppUpdateDownloadJob
+import eu.kanade.tachiyomi.data.updater.GITHUB_REPO
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.toast
 import tachiyomi.domain.release.model.Release
@@ -33,6 +35,7 @@ fun AppUpdateDialog(
     onDismissRequest: () -> Unit,
 ) {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val preferences = remember { Injekt.get<BasePreferences>() }
     val messages by preferences.appUpdateMessages.collectAsState()
 
@@ -47,6 +50,9 @@ fun AppUpdateDialog(
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(text = release.info)
+                TextButton(onClick = { uriHandler.openUri("https://github.com/$GITHUB_REPO#if-android-blocks-it") }) {
+                    Text(text = stringResource(TDMR.strings.update_blocked))
+                }
                 LabeledCheckbox(
                     label = stringResource(TDMR.strings.update_messages),
                     checked = messages,

@@ -32,6 +32,11 @@ class CloudPreferences(store: PreferenceStore) {
     val lastSync = store.getLong(Preference.appStateKey("cloud_last_sync"), 0)
     val lastError = store.getString(Preference.appStateKey("cloud_last_error"), "")
 
+    /** Until when the app leaves the cloud alone, unless the user asks for a sync. */
+    val pausedUntil = store.getLong(Preference.appStateKey("cloud_paused_until"), 0)
+
+    val problem = listOf(lastError, pausedUntil)
+
     /** How many books and other files wait for Wi-Fi. */
     val waiting = store.getInt(Preference.appStateKey("cloud_waiting"), 0)
 
@@ -45,8 +50,7 @@ class CloudAccount(private val context: Application, store: PreferenceStore) {
     val preferences = CloudPreferences(store)
 
     /** Every kind of account Yomeru offers. A new one only has to be added here. */
-    val storages: List<CloudStorage> =
-        listOfNotNull(GoogleDrive(context, preferences).takeIf { GoogleDrive.IS_REGISTERED }, WebDav(preferences))
+    val storages: List<CloudStorage> = listOf(WebDav(preferences))
 
     /** Where the user is signed in. */
     val storage get() = storages.find { it.id == preferences.storage.get() }
@@ -65,7 +69,7 @@ class CloudAccount(private val context: Application, store: PreferenceStore) {
     suspend fun signIn(storage: CloudStorage, account: String) {
         mutex.withLock {
             if (storage.id != preferences.storage.get() || account != preferences.account.get()) forgetSync()
-            preferences.lastError.delete()
+            preferences.problem.forEach { it.delete() }
             preferences.account.set(account)
             preferences.storage.set(storage.id)
         }
@@ -90,7 +94,7 @@ class CloudAccount(private val context: Application, store: PreferenceStore) {
         val old = storage
         mutex.withLock {
             forgetSync()
-            (preferences.login + preferences.lastError).forEach { it.delete() }
+            (preferences.login + preferences.problem).forEach { it.delete() }
         }
         old?.signOut()
     }
@@ -147,7 +151,7 @@ class CloudAccount(private val context: Application, store: PreferenceStore) {
             loadNewFiles(changed)
             preferences.waiting.set(waiting)
             preferences.lastSync.set(System.currentTimeMillis())
-            preferences.lastError.delete()
+            preferences.problem.forEach { it.delete() }
             waiting
         } finally {
             _progress.value = null

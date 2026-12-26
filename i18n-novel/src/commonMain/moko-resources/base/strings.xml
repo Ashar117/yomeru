@@ -1126,8 +1126,6 @@
     <string name="cloud_waiting">%1$d files wait for Wi-Fi</string>
     <string name="cloud_sync_now">Sync now</string>
     <string name="cloud_sync_now_summary">It also happens whenever you open or leave the app. This button sends books over mobile data too.</string>
-    <string name="cloud_google">Sign in with Google</string>
-    <string name="cloud_google_summary">Pick your account, done. Your library goes into your Google Drive, where Yomeru only sees its own files.</string>
     <string name="cloud_sign_up">Create a free account</string>
     <string name="cloud_sign_up_summary">With Koofr: 10 GB for your books, no card needed</string>
     <string name="cloud_webdav">I have an account</string>
@@ -1135,8 +1133,12 @@
     <string name="cloud_koofr_help">Koofr keeps your books for free, up to 10 GB. You do this only once:</string>
     <string name="cloud_koofr_account">Make an account at Koofr</string>
     <string name="cloud_koofr_password">Create an app password</string>
+    <string name="cloud_koofr_password_help">On that page, scroll down to “App passwords”, type Yomeru, tap “Generate” and then “Copy”. Koofr makes this password up. One of your own doesn\'t work in apps.</string>
     <string name="cloud_koofr_paste">Come back and fill in your e-mail and that app password:</string>
     <string name="cloud_koofr_sign_in">Use the e-mail of your Koofr account and an app password, not the one you log in with.</string>
+    <string name="cloud_koofr_user">E-mail of your Koofr account</string>
+    <string name="cloud_koofr_no_email">Koofr wants your whole e-mail here, not a user name.</string>
+    <string name="cloud_koofr_no_app_password">This isn\'t an app password, because those have at least 16 characters. Tap “Create an app password”, let Koofr make one, and copy it.</string>
     <string name="cloud_webdav_other">I use another cloud or my own server</string>
     <string name="cloud_webdav_help">Most clouds want an app password here, which you create in their settings, and not the one you log in with.</string>
     <string name="cloud_webdav_address">WebDAV address</string>
@@ -1204,6 +1206,7 @@
     <string name="stats_no_books">No books here</string>
 
     <string name="update_skip">Skip this version</string>
+    <string name="update_blocked">What to do if Android blocks it</string>
     <string name="update_messages">Tell me about new versions</string>
     <string name="update_messages_summary">Yomeru looks for one about once a day. It never updates by itself.</string>
     <string name="add_store">Add a store</string>
