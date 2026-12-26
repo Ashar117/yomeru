@@ -376,8 +376,6 @@ class ImportEpub(
         description: String?,
         genres: List<String>,
     ) {
-        if (author.isNullOrBlank() && description.isNullOrBlank() && genres.isEmpty()) return
-
         val detailsFile = novelDir.createFile("details.json") ?: return
         val payload = detailsJson(title, author, description, genres)
         detailsFile.openOutputStream().use { it.write(payload.toByteArray()) }
