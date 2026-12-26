@@ -12,7 +12,7 @@
 | --- | --- |
 | A PDF on a phone is a photo of a page. Tiny letters, zoom in, drag, repeat. | The PDF becomes a real e-book, with its chapters, paragraphs and pictures, in your font, your size, and dark at night. The biggest one so far had 21,682 pages. |
 | Novels in one app, manga in another, your own files in a third. | One library, one history, one backup. |
-| You come back after a month. Who was that again? | **Story so far** lets an AI tell you what happened, and it only gets the text up to your page. |
+| You come back after a month. Who was that again? | **Story so far** lets an AI tell you what happened and answer your questions, and it only gets the text up to your page. |
 | 900 chapters to mark as read, one tap each. | Hold one, slide, done. |
 | New phone, everything gone. | The old phone shows a code, the new one scans it, and everything comes over. No account, no cable, no cloud. |
 | You have to sign up before you can read a page. | Install it, open a book, read. |
@@ -34,9 +34,9 @@ As of December 2026. Mihon and LNReader have been around for years and far more 
 
 - **Your own books.** PDF, EPUB, Kindle files without copy protection, HTML and text. Open one, share one, or copy fifty into a folder and they import themselves.
 - **Online.** Add the store you trust, install an extension, then browse, read and download novels and manga. It looks for new chapters and keeps your trackers up to date. Yomeru comes with no sources and hosts no content.
-- **A reader you want to stay in.** One chapter flows into the next, auto-scroll, a night button, highlights, time left in the chapter and the book, twelve fonts with OpenDyslexic among them, and reading aloud with a sleep timer.
+- **A reader you want to stay in.** One chapter flows into the next, novels and strips scroll by themselves if you want, a night button, highlights, time left in the chapter and the book, twelve fonts with OpenDyslexic among them, and reading aloud with a sleep timer.
 - **Your reading in numbers.** Time by day, week and month, the books it went into, and which ones you finished, put aside or never opened.
-- **Nothing gets lost.** A copy in your own Google account, all your books in your Google Drive if you like, or an account that keeps two phones the same.
+- **Nothing gets lost.** A copy in your own Google account, all your books in your Google Drive if you like, or an account that keeps two phones the same. On a new phone, one tap brings your extensions back.
 - **An AI as a librarian, if you want one.** Let Claude, or a model on your own computer, sort your books, find the ones you dropped halfway and answer questions about them. It's off until you turn it on, it can't delete anything, and you can undo what it did.
 
 ## Getting started
@@ -59,10 +59,12 @@ Your phone may say that Google Play Protect hasn't seen this app before, because
 10. **Listen:** tap the page, then the speaker. Play reads the chapter from its beginning, the eye reads from the page you are on. It reads on when the phone is locked. The moon next to the play button is a sleep timer.
 11. **Mark many chapters at once:** on a book's page, hold a chapter and slide up or down, then use the bar at the bottom. To reach far, hold the first chapter, scroll or jump, and hold the last one. The button at the top selects all. Sliding works in the library and in **Updates** too.
 12. **Jump to a chapter:** tap **#** at the top of a book's page and type the number.
-13. **See what you read:** **More**, **Statistics** shows your reading time by day, week and month, the books it went into, and which ones you finished, put aside or never opened.
-14. **Settings:** you see what most people need. **Expert options** at the end of the list shows all the others.
-15. **Forgot what happened?** See [Story so far](#story-so-far).
-16. **Keep everything:** see [Backup and a new phone](#backup-and-a-new-phone).
+13. **Let it scroll:** tap the page, then ▶. It works in novels and in manhwa strips. In a strip, tap to stop, and set the speed behind the gear.
+14. **Go on from your home screen:** hold the icon of Yomeru and tap **Continue reading**.
+15. **See what you read:** **More**, **Statistics** shows your reading time by day, week and month, the books it went into, and which ones you finished, put aside or never opened.
+16. **Settings:** you see what most people need. **Expert options** at the end of the list shows all the others.
+17. **Forgot what happened?** See [Story so far](#story-so-far).
+18. **Keep everything:** see [Backup and a new phone](#backup-and-a-new-phone).
 
 A PDF that has its own list of chapters keeps it. Otherwise Yomeru looks for the titles in the text. Scanned PDFs, which are only pictures of pages, can't be converted.
 
@@ -132,7 +134,9 @@ If it says that the cloud is locked, or **error 429** in 1.2.0 and older, there 
 - **When:** whenever you open or leave the app. Books wait for Wi-Fi, unless you tap **Sync now**.
 - **Something went wrong:** the last ten states of the library stay in the folder `Yomeru/library` of your cloud. They are ordinary backups, which you can download and restore under **Data and storage**.
 
-These don't come along: extension apps (install them again, the links of your stores are still there), downloaded online chapters, translations, and covers you chose by hand for online books.
+Android lets no app bring other apps along, so extension apps have to be installed again. Your stores come with the account, and Yomeru offers to get all extensions that your library needs with one tap.
+
+These don't come along: downloaded online chapters, translations, and covers you chose by hand for online books.
 
 Don't share the folder `Yomeru` of your cloud with anybody. The logins of your trackers are in it.
 
@@ -178,6 +182,10 @@ Good to know:
 ## Story so far
 
 You come back to a novel after a month and forgot half of it? Open it, tap the page, then **⋮** and **Story so far**. An AI sums up what happened up to the place where you are. Or hold a name and tap **Who is this?**, which can be behind the three dots.
+
+**Ask about the book**, in the same menu, answers whatever else you want to know, like why two people don't talk to each other any more. Yomeru looks for the places in what you have read that fit your question, and you can ask on from there.
+
+After two weeks away, Yomeru offers the story so far by itself. It remembers what it told you the last time, so the beginning of a long series doesn't get lost.
 
 The AI only gets the text up to your place, and Yomeru tells it to use nothing else. If it knows a famous novel by heart, it could still slip.
 
