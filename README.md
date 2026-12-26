@@ -1,29 +1,55 @@
-<img src=".github/logo.svg" width="96" alt="">
+<p align="center"><img src=".github/banner.jpg" alt="Yomeru: light novels, manga, and the PDF you gave up on. One app that reads them all."></p>
 
-# Yomeru
+<p align="center"><a href="https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.2.0.apk"><img src=".github/download.png" width="270" alt="Download Yomeru 1.2.0 for Android"></a></p>
 
-One Android app for light novels, manga and manhwa.
+<p align="center">Free and open source. No ads, no tracking, no account needed.<br>Android 8.0 or later, 72 MB.</p>
 
-- **Your own books:** import a PDF, EPUB, Kindle, HTML or text file, or copy them into a folder and they import themselves. PDFs are rebuilt with real chapters, real paragraphs and their illustrations, so they read like an e-book and not like a picture of a page.
-- **Online:** add extensions the way you do in Mihon or Tachiyomi, then browse, read and download novels and manga. LNReader plugins work too.
-- **Reader:** scroll straight from one chapter into the next, auto-scroll, a night mode button, highlights, time left in the chapter and the book, twelve fonts with OpenDyslexic among them, sizes and themes, read aloud with a sleep timer, translation, and it remembers where you stopped. Page turning is there too, but still experimental.
-- **Library:** categories, reading history, new chapter checks, trackers and backups.
-- **New phone:** the old one shows a code, the new one scans it, and everything comes over. No account, no cable, no cloud.
-- **Backup:** your phone keeps a copy of your library in your own Google account, and if you like, Yomeru keeps all your books in your Google Drive too. An account that syncs between phones is there as well, but nobody needs one to read.
-- **Story so far:** you come back to a novel after weeks, and an AI tells you what happened up to your place, or who somebody is. It is off until you pick an AI.
-- **AI access:** let Claude, or an AI that runs on your own computer, see what you read, sort your books and answer questions about them. It takes a code and a double-click.
+**Yomeru** (読める, "can read") is an Android app for people who read everything: web novels, manga, manhwa, and the 900 page PDF somebody sent them. It turns your files into real e-books, reads online through the extensions you know from Mihon, Tachiyomi and LNReader, and keeps all of it in one library.
 
-**[Download Yomeru 1.2.0](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.2.0.apk)** (72 MB)
+## What it fixes
 
-Your phone may say that Google Play Protect hasn't seen this app before, because Yomeru isn't from the Play Store. Tap **Scan app**, and a moment later it tells you whether the app looks safe. Leave Play Protect on: you don't have to turn anything off for Yomeru.
+| Sound familiar? | In Yomeru |
+| --- | --- |
+| A PDF on a phone is a photo of a page. Tiny letters, zoom in, drag, repeat. | The PDF becomes a real e-book, with its chapters, paragraphs and pictures, in your font, your size, and dark at night. The biggest one so far had 21,682 pages. |
+| Novels in one app, manga in another, your own files in a third. | One library, one history, one backup. |
+| You come back after a month. Who was that again? | **Story so far** lets an AI tell you what happened, and it only gets the text up to your page. |
+| 900 chapters to mark as read, one tap each. | Hold one, slide, done. |
+| New phone, everything gone. | The old phone shows a code, the new one scans it, and everything comes over. No account, no cable, no cloud. |
+| You have to sign up before you can read a page. | Install it, open a book, read. |
 
-Needs Android 8.0 or later. Yomeru comes with no sources and hosts no content.
+## Next to the apps you may know
+
+| | Yomeru | [Mihon](https://github.com/mihonapp/mihon) | [LNReader](https://github.com/LNReader/lnreader) | Kindle app |
+| --- | :---: | :---: | :---: | :---: |
+| Novels from websites, with extensions | ✅ | – | ✅ | – |
+| Manga and manhwa, with extensions | ✅ | ✅ | – | – |
+| Your PDFs, as text with chapters | ✅ | – | – | sent through Amazon |
+| Your EPUBs | ✅ | pictures only | ✅ | sent through Amazon |
+| Works without an account | ✅ | ✅ | ✅ | – |
+| Open source | ✅ | ✅ | ✅ | – |
+
+As of December 2026. Mihon and LNReader have been around for years and far more people test them, so if you only read manga or only web novels, you're in good hands there. Yomeru is for the ones who read all of it.
+
+## What you get
+
+- **Your own books.** PDF, EPUB, Kindle files without copy protection, HTML and text. Open one, share one, or copy fifty into a folder and they import themselves.
+- **Online.** Add the store you trust, install an extension, then browse, read and download novels and manga. It looks for new chapters and keeps your trackers up to date. Yomeru comes with no sources and hosts no content.
+- **A reader you want to stay in.** One chapter flows into the next, auto-scroll, a night button, highlights, time left in the chapter and the book, twelve fonts with OpenDyslexic among them, and reading aloud with a sleep timer.
+- **Your reading in numbers.** Time by day, week and month, the books it went into, and which ones you finished, put aside or never opened.
+- **Nothing gets lost.** A copy in your own Google account, all your books in your Google Drive if you like, or an account that keeps two phones the same.
+- **An AI as a librarian, if you want one.** Let Claude, or a model on your own computer, sort your books, find the ones you dropped halfway and answer questions about them. It's off until you turn it on, it can't delete anything, and you can undo what it did.
 
 ## Getting started
+
+Your phone may say that Google Play Protect hasn't seen this app before, because Yomeru isn't from the Play Store. Tap **Scan app**, and a moment later it tells you whether the app looks safe. Leave Play Protect on: you don't have to turn anything off for Yomeru.
 
 1. Open Yomeru. The first page asks where you want to start: read a book you have, find something online, or bring everything over from another phone. You don't need an account, and nothing on that page is a must. **More**, **Help** tells you where everything is later.
 2. **Read a file:** in **Library**, tap **Import books** (in the menu once you have some). You can also open or share a file to Yomeru from any other app. The import goes on when you leave the app, and a notification tells you when the book is ready. For many books, see [The import folder](#the-import-folder).
 3. **Read online:** open **Browse**, then **Novel Extensions** or **Manga Extensions**, tap **Add a store**, and paste the link of a store you trust. Yomeru takes the links for LNReader, Mihon and Tachiyomi, the **Add** buttons of their websites, and the page of a store on GitHub, and shows you what is in it before you add it. Install an extension from it, then open it under **Novel Sources** or **Manga Sources**. For another store later, tap **Extension stores**, then **+**.
+
+<details>
+<summary><b>The rest of the tour: night mode, fonts, highlights, listening, marking many chapters, file types</b></summary>
+
 4. **Read offline:** tap the download arrow next to a chapter. Downloads wait for Wi-Fi unless you turn that off in **More**, **Settings**, **Downloads**. If the queue says it is paused, open it and tap **Resume**.
 5. **Read at night:** tap the page, then the moon. To make the whole app dark, use **More**, **Settings**, **Appearance**.
 6. **Scroll or turn pages:** tap the page, then the gear, then the hand, and choose **Scrolling** or **Pages**. With pages, swipe, or tap the right edge for the next page and the left one to go back.
@@ -44,6 +70,8 @@ Web pages work as `.html` and as `.mhtml`, which is what Chrome on a phone saves
 
 Kindle files work as `.mobi`, `.prc`, `.azw` and `.azw3`, as long as they have no copy protection. What you buy from Amazon usually has it, and Yomeru doesn't remove it.
 
+</details>
+
 ### The import folder
 
 Give Yomeru a folder of your own under **More**, **Settings**, **Data and storage**. In it you find a folder with the name `import`. Copy your books there, from a computer for example, and the next time you open Yomeru, they get into your library by themselves.
@@ -52,7 +80,10 @@ The files stay where they are, and none is imported twice. If a book is there in
 
 ## Backup and a new phone
 
-All of this is under **More**, **Backup, account and AI**. You can use one of them, or all.
+All of this is under **More**, **Backup, account and AI**. You can use one of them, or all. Move with a code, keep a copy in your Google account, save everything to Google Drive, or sign in and have it the same on all your phones.
+
+<details>
+<summary><b>The four ways next to each other</b></summary>
 
 | | What it keeps | What you do |
 | --- | --- | --- |
@@ -68,9 +99,14 @@ Good to know:
 - Android decides when it saves your library to Google: about once a day, while the phone charges, sleeps and is on Wi-Fi.
 - Besides that, Yomeru saves a backup into its own folder every 12 hours and keeps the last four. Choose a folder of your own for it under **More**, **Settings**, **Data and storage**, because Android deletes the other one together with the app.
 
+</details>
+
 ## Account and sync
 
 Create an account or sign in under **More**, **Backup, account and AI**, or on the first page. From then on your cloud has your library, categories, read marks and reading places, history, highlights, settings, and the books you imported.
+
+<details>
+<summary><b>How it behaves, and which clouds work</b></summary>
 
 - **New phone, or you deleted the app:** install Yomeru and sign in on the first page. Do this before you add books.
 - **Two phones:** sign in on both. Changes from both come together, and if you read the same book on both, the farther place counts.
@@ -83,9 +119,14 @@ Don't share the folder `Yomeru` of your cloud with anybody. The logins of your t
 
 The account is with [Koofr](https://koofr.eu), which has 10 GB for free and wants no card. **Create a free account** shows you the three steps: make the account, create an [app password](https://app.koofr.net/app/admin/preferences/password), and fill it in together with your e-mail. With **I have an account**, Nextcloud, your own server and every other cloud that speaks WebDAV work too.
 
+</details>
+
 ### Google sign-in
 
 Signing in with Google is built in, but hidden, because Google only signs people in to apps that somebody has registered. One person has to do this once, then it works for everybody who installs this app:
+
+<details>
+<summary><b>The four steps</b></summary>
 
 1. Create a project in the [Google Cloud console](https://console.cloud.google.com/projectcreate). The name doesn't matter, and it costs nothing.
 2. Turn on the [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) for it.
@@ -102,11 +143,16 @@ app.yomeru
 
 Then set `IS_REGISTERED` in [GoogleDrive.kt](app/src/main/java/app/yomeru/cloud/GoogleDrive.kt) to `true` and build a new version, and **Sign in with Google** shows up. It can take some minutes until Google knows about the app. If you build Yomeru yourself, use the SHA-1 of your own key.
 
+</details>
+
 ## AI access
 
 Turn it on under **More**, **Backup, account and AI**, **AI access**. An AI with your link can list your books and chapters, read them, search in them, see your highlights and history, create categories, move books, mark chapters and write notes. It can't delete anything. Everything it changes is listed on the same page, where you can undo it.
 
 Ask things like "Which books did I stop halfway?", "Sort my library by genre", "Mark everything up to chapter 120 as read" or "What happened in the last five chapters I read?"
+
+<details>
+<summary><b>Connect one: on your computer, or Claude on the web and phone</b></summary>
 
 **With an AI on your computer,** in the same Wi-Fi as your phone:
 
@@ -132,17 +178,24 @@ Good to know:
 - What an AI reads goes to the company that runs it, and stays at home only with a model on your own computer.
 - It works while the notification **AI access is on** is there. After a long time with the screen off, a phone falls asleep. Then turn the screen on and ask again.
 
+</details>
+
 ## Story so far
 
 You come back to a novel after a month and forgot half of it? Open it, tap the page, then **⋮** and **Story so far**. An AI sums up what happened up to the place where you are. Or hold a name and tap **Who is this?**, which can be behind the three dots.
 
 The AI only gets the text up to your place, and Yomeru tells it to use nothing else. If it knows a famous novel by heart, it could still slip.
 
+<details>
+<summary><b>Pick an AI, free or your own</b></summary>
+
 It is off until you pick an AI under **More**, **Backup, account and AI**, **Story so far**:
 
 - **Gemini** is free with a Google account. Tap **Get a key**, create one, copy it and paste it into Yomeru. With a free key, Google may learn from the text.
 - **Claude**, **ChatGPT** and **DeepSeek** work the same way, but you pay the company for what you use.
 - **On my own computer** is for [Ollama](https://ollama.com) and [LM Studio](https://lmstudio.ai). Then nothing leaves your home.
+
+</details>
 
 ## Privacy and security
 
@@ -153,6 +206,10 @@ No ads, no tracking, no server of ours. [Privacy](PRIVACY.md) says what leaves y
 Every version stays here, as an app to install and as the code it was built from.
 
 - **1.2.0**, 25 December 2026: an AI tells you the story so far or who somebody is, if you want it to, Kindle files without copy protection become books, a folder that imports by itself, and a tap at the edge turns the page. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.2.0.apk), [code](https://github.com/Ashar117/yomeru/tree/6ff6632e80b7ffb5dec83ed35a829d55f1e603d9)
+
+<details>
+<summary><b>All older versions</b></summary>
+
 - **1.1.3**, 25 December 2026: move to a new phone with a code, a backup in your own Google account, an account that is easy to create, a message about new versions that lets you choose, an AI is connected with a code and a double-click, reading time by day, week and book, fewer settings, extension stores in one step, and more security fixes. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.3.apk), [code](https://github.com/Ashar117/yomeru/tree/24cf9324db46d4557853d66d8b6c388ea9ff84d6)
 - **1.1.2**, 25 December 2026: the first start is one simple page, PDF chapters in the right order, HTML and text files become books, nine more fonts with OpenDyslexic among them, a message when a new version is out, a help page, and many security fixes. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.2.apk), [code](https://github.com/Ashar117/yomeru/tree/d0bd79ae98acabe2b3b202821688b8dc97466530)
 - **1.1.1**, 25 December 2026: a new logo, an open book in front of a golden moon. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.1.apk), [code](https://github.com/Ashar117/yomeru/tree/872cc2b2b94f2ef5bfff9fae6b022745bf102f67)
@@ -165,9 +222,14 @@ Every version stays here, as an app to install and as the code it was built from
 - **The base**, 23 December 2026: Tsundoku v0.3.4, unchanged. [Code](https://github.com/Ashar117/yomeru/tree/1d5a1092c8c6df917f04a9c25c41504ad77b71d9)
 - **0.1.0**, 23 December 2026: the first try, a PDF to EPUB converter that needed another app to read with. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-0.1.0.apk), [code](https://github.com/Ashar117/yomeru/tree/4dd485a76ce1f57066f984d3d81fbbcbd5f7de09)
 
+</details>
+
 Yomeru tells you when there is a newer version, from 1.1.3 on with a notification too. It never updates by itself: choose **Update**, **Later** or **Skip this version**. You can turn the messages off under **More**, **About**. A new version installs over the older one and keeps everything. To go back to an older one, make a backup, remove Yomeru, install the old version, choose a folder and restore the backup.
 
 ## Build
+
+<details>
+<summary><b>Commands, signing and where things are</b></summary>
 
 With JDK 17 or later, the Android SDK installed and `ANDROID_HOME` set:
 
@@ -181,6 +243,8 @@ Android only installs an update that has the same key as the app it replaces.
 
 Most of what Yomeru adds is in `app/src/main/java/app/yomeru`: the import in `pdf`, the accounts in `cloud`, the move to a new phone in `move`, the backups to Google in `backup`, and the AI access in `ai`, with its tools in `LibraryTools` and the relay in [`server`](server). **Story so far** is in `story`, and can be taken out by deleting that folder and the few lines that don't compile any more. To add another kind of account, implement `CloudStorage` and put it into the list in `CloudAccount`.
 
+</details>
+
 ## Credits
 
 Yomeru is a changed version of [Tsundoku](https://github.com/tsundoku-otaku/tsundoku) v0.3.4, which is built on [Mihon](https://github.com/mihonapp/mihon) and Tachiyomi.
@@ -189,6 +253,8 @@ Please don't report problems with Yomeru to them.
 Tracker logins still use the API registrations of those projects.
 
 The fonts in the app are free for everybody under the SIL Open Font License: [OpenDyslexic](https://opendyslexic.org), and Atkinson Hyperlegible, Comic Neue, EB Garamond, Gelasio, Lexend, Libre Baskerville, Literata and Lora from [Google Fonts](https://fonts.google.com). Their authors are named in [OFL.txt](app/src/main/assets/fonts/OFL.txt).
+
+The pictures on this page: book covers from [Standard Ebooks](https://standardebooks.org) (public domain), and a page of [Pepper&Carrot](https://www.peppercarrot.com), episode 6, by David Revoy, English by Alex Gryson, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cropped.
 
 ## License
 
