@@ -269,6 +269,9 @@ The pictures on this page: book covers from [Standard Ebooks](https://standardeb
 ## License
 
 Copyright © 2015 Javier Tomás<br>
-Copyright © 2024 Mihon Open Source Project
+Copyright © 2024 Mihon Open Source Project<br>
+Copyright © 2026 Ashar117, for the parts that Yomeru adds
 
 Licensed under the [Apache License, Version 2.0](LICENSE).
+Anyone may use, change and share the code without asking, companies too, as long as these names and the [NOTICE](NOTICE) file stay with it.
+It comes without any guarantee, and you use it at your own risk.
