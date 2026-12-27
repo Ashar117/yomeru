@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.data.download.DownloadCache
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.source.local.isLocal
+import tachiyomi.source.local.isLocalNovel
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -11,7 +12,7 @@ import uy.kohesive.injekt.api.get
  * Returns a copy of the list with not downloaded chapters removed.
  */
 fun List<Chapter>.filterDownloaded(manga: Manga): List<Chapter> {
-    if (manga.isLocal()) return this
+    if (manga.isLocal() || manga.isLocalNovel()) return this
 
     val downloadCache: DownloadCache = Injekt.get()
 

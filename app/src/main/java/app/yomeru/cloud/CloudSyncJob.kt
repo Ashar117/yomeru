@@ -33,6 +33,7 @@ import tachiyomi.core.common.util.system.logcat
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -91,7 +92,10 @@ class CloudSyncJob(private val context: Context, workerParams: WorkerParameters)
             if (pause > Duration.ZERO) account.pauseFor(pause)
             val canPass = e is IOException && pause == Duration.ZERO
             if (canPass && !isManual && runAttemptCount < MAX_RETRIES) return Result.retry()
-            val message = e.message ?: e.toString()
+            val message = when (e) {
+                is SocketTimeoutException -> "The cloud took too long to answer"
+                else -> e.message ?: e.toString()
+            }
             // Once is enough, because the next syncs will run into the same.
             if (account.preferences.lastError.get() != message) notifyFailed(message)
             account.preferences.lastError.set(message)

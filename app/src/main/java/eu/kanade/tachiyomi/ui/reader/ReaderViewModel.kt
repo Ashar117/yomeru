@@ -240,6 +240,8 @@ class ReaderViewModel @JvmOverloads constructor(
                                 (manga.unreadFilterRaw == Manga.CHAPTER_SHOW_UNREAD && it.read) ||
                                 (
                                     manga.downloadedFilterRaw == Manga.CHAPTER_SHOW_DOWNLOADED &&
+                                        !manga.isLocal() &&
+                                        !manga.isLocalNovel() &&
                                         !downloadManager.isChapterDownloaded(
                                             it.name,
                                             it.scanlator,

@@ -203,6 +203,7 @@ object SettingsAccountScreen : SearchableSettings {
         }
 
         val current = cloud.storages.find { it.id == storage }
+        val isUnencrypted = current is WebDav && address.startsWith("http://", ignoreCase = true)
         val items = if (current == null) {
             listOf(
                 Preference.PreferenceItem.InfoPreference(stringResource(TDMR.strings.cloud_info)),
@@ -222,10 +223,10 @@ object SettingsAccountScreen : SearchableSettings {
                     ).joinToString("\n"),
                 ),
                 Preference.PreferenceItem.InfoPreference(stringResource(TDMR.strings.cloud_webdav_http))
-                    .takeIf { current is WebDav && address.startsWith("http://", ignoreCase = true) },
+                    .takeIf { isUnencrypted },
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(TDMR.strings.cloud_sync_now),
-                    subtitle = stringResource(TDMR.strings.cloud_sync_now_summary),
+                    subtitle = stringResource(TDMR.strings.cloud_sync_now_summary).takeUnless { isUnencrypted },
                     onClick = {
                         if (context.isOnline()) {
                             scope.launchIO { CloudSyncJob.start(context, isManual = true) }
