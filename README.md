@@ -1,6 +1,6 @@
 <p align="center"><img src=".github/banner.jpg" alt="Yomeru: light novels, manga, and the PDF you gave up on. One app that reads them all."></p>
 
-<p align="center"><a href="https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.3.0.apk"><img src=".github/download.png" width="270" alt="Download Yomeru 1.3.0 for Android"></a></p>
+<p align="center"><a href="https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.3.1.apk"><img src=".github/download.png" width="270" alt="Download Yomeru 1.3.1 for Android"></a></p>
 
 <p align="center">Free and open source. No ads, no tracking, no account needed.<br>Android 8.0 or later, 43 MB.</p>
 
@@ -212,11 +212,12 @@ No ads, no tracking, no server of ours. [Privacy](PRIVACY.md) says what leaves y
 
 Every version stays here, as an app to install and as the code it was built from.
 
-- **1.3.0**, 26 December 2026: ask an AI anything about your book, and it only knows what you have read, a story so far that remembers, one tap that brings your extensions back on a new phone, smooth auto-scroll that now works in manhwa too, search results that open at the right place, a message about new versions right away, and many small holes closed. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.3.0.apk), [code](https://github.com/Ashar117/yomeru/tree/ae38cd572c4154c191f6ec4741a396414fbe24d9)
+- **1.3.1**, 26 December 2026: your own books open even when "Downloaded only" is on, and a cloud that takes too long says so. New since 1.3.0: ask an AI anything about your book, extensions back on a new phone with one tap, and smooth auto-scroll. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.3.1.apk), [code](https://github.com/Ashar117/yomeru/tree/25a5103f3582a207624cf25203520e444018235a)
 
 <details>
 <summary><b>All older versions</b></summary>
 
+- **1.3.0**, 26 December 2026: ask an AI anything about your book, and it only knows what you have read, a story so far that remembers, one tap that brings your extensions back on a new phone, smooth auto-scroll that now works in manhwa too, search results that open at the right place, a message about new versions right away, and many small holes closed. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.3.0.apk), [code](https://github.com/Ashar117/yomeru/tree/ae38cd572c4154c191f6ec4741a396414fbe24d9)
 - **1.2.1**, 26 December 2026: signing in to Koofr says exactly what to do and no longer locks you out, and the download is 43 instead of 72 MB. If Android ever blocks an update, the GitHub page says what to do. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.2.1.apk), [code](https://github.com/Ashar117/yomeru/tree/aae4747d7597c1c042ab43ebc48c7a3bf096e3d5)
 - **1.2.0**, 25 December 2026: an AI tells you the story so far or who somebody is, if you want it to, Kindle files without copy protection become books, a folder that imports by itself, and a tap at the edge turns the page. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.2.0.apk), [code](https://github.com/Ashar117/yomeru/tree/6ff6632e80b7ffb5dec83ed35a829d55f1e603d9)
 - **1.1.3**, 25 December 2026: move to a new phone with a code, a backup in your own Google account, an account that is easy to create, a message about new versions that lets you choose, an AI is connected with a code and a double-click, reading time by day, week and book, fewer settings, extension stores in one step, and more security fixes. [App](https://github.com/Ashar117/yomeru/raw/downloads/Yomeru-1.1.3.apk), [code](https://github.com/Ashar117/yomeru/tree/24cf9324db46d4557853d66d8b6c388ea9ff84d6)
