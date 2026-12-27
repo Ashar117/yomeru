@@ -104,7 +104,7 @@ class StoryTest {
     }
 
     @Test
-    fun `asks in the way all AIs understand, and explains what goes wrong`() = runBlocking {
+    fun `asks in the way all AIs understand, and explains what goes wrong`() = runBlocking<Unit> {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         var status = 200
         val said = "<think>Hm.\\nWell.</think>\\n# So far\\n**Mara** left."
